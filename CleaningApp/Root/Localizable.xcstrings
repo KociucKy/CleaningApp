@@ -3065,6 +3065,12 @@
             "state" : "new",
             "value" : "Reschedule task"
           }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zmień termin zadania"
+          }
         }
       }
     },
@@ -3120,6 +3126,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Undo reschedule"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cofnij zmianę terminu"
           }
         }
       }
@@ -3217,6 +3229,12 @@
             "state" : "new",
             "value" : "New date"
           }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nowa data"
+          }
         }
       }
     },
@@ -3227,6 +3245,12 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "Reschedule %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zmiana terminu: %@"
           }
         }
       }
