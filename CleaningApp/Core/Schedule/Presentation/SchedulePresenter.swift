@@ -150,6 +150,36 @@ final class SchedulePresenter {
 		} catch {}
 	}
 
+	func reschedule(
+		_ task: ScheduleTaskRow,
+		for scheduledDate: Date,
+		rescheduledAt: Date = Date()
+	) {
+		guard task.status == .planned else {
+			return
+		}
+
+		do {
+			try interactor.rescheduleScheduledTask(
+				id: task.id,
+				for: scheduledDate,
+				rescheduledAt: rescheduledAt
+			)
+			fetchSchedule(today: rescheduledAt)
+		} catch {}
+	}
+
+	func undoReschedule(_ task: ScheduleTaskRow, restoredAt: Date = Date()) {
+		guard task.canUndoReschedule else {
+			return
+		}
+
+		do {
+			try interactor.undoRescheduleScheduledTask(id: task.id, restoredAt: restoredAt)
+			fetchSchedule(today: restoredAt)
+		} catch {}
+	}
+
 	func undoSkip(_ task: ScheduleTaskRow, restoredAt: Date = Date()) {
 		guard task.status == .skipped else {
 			return
@@ -206,6 +236,11 @@ final class SchedulePresenter {
 	) -> [ScheduleWeekday: [ScheduleTaskRow]] {
 		let roomsByID = Dictionary(uniqueKeysWithValues: rooms.map { ($0.id, $0) })
 		let tasksByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
+		let sourceOccurrenceIDsWithPlannedSuccessors = Set(
+			scheduledTasks
+				.filter { $0.status == .planned }
+				.compactMap(\.sourceOccurrenceId)
+		)
 
 		return scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
 				guard week.contains(occurrence.scheduledDate),
@@ -221,9 +256,12 @@ final class SchedulePresenter {
 					id: occurrence.id,
 					name: task.name,
 					roomName: room.name,
+					scheduledDate: occurrence.scheduledDate,
 					duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
 					symbolName: room.kind.symbolName,
-					status: occurrence.status
+					status: occurrence.status,
+					canUndoReschedule: occurrence.status == .postponed
+						&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id)
 				)
 			)
 		}

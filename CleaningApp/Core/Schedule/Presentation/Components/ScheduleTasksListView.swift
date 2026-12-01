@@ -11,8 +11,11 @@ struct ScheduleTasksListView: View {
 	let isReadOnly: Bool
 	let onComplete: (ScheduleTaskRow) -> Void
 	let onSkip: (ScheduleTaskRow) -> Void
+	let onReschedule: (ScheduleTaskRow, Date) -> Void
+	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
+	@State private var taskToReschedule: ScheduleTaskRow?
 	
 	// MARK: - Body
 	
@@ -31,6 +34,13 @@ struct ScheduleTasksListView: View {
 		}
 		.containerRelativeFrame(.horizontal)
 		.animation(.snappy, value: tasks)
+		.sheet(item: $taskToReschedule) { task in
+			ScheduleTaskRescheduleView(task: task) { scheduledDate in
+				withAnimation(.snappy) {
+					onReschedule(task, scheduledDate)
+				}
+			}
+		}
 	}
 
 	// MARK: - Views
@@ -76,6 +86,16 @@ struct ScheduleTasksListView: View {
 		case .planned:
 			Button(
 				String(localized: .init(
+					"schedule.action.reschedule",
+					defaultValue: "Reschedule task"
+				)),
+				systemImage: "calendar.badge.clock"
+			) {
+				taskToReschedule = task
+			}
+
+			Button(
+				String(localized: .init(
 					"schedule.action.skip",
 					defaultValue: "Skip task"
 				)),
@@ -99,7 +119,22 @@ struct ScheduleTasksListView: View {
 				}
 			}
 
-		case .completed, .postponed, .cancelled:
+		case .postponed:
+			if task.canUndoReschedule {
+				Button(
+					String(localized: .init(
+						"schedule.action.undo_reschedule",
+						defaultValue: "Undo reschedule"
+					)),
+					systemImage: "arrow.uturn.backward"
+				) {
+					withAnimation(.snappy) {
+						onUndoReschedule(task)
+					}
+				}
+			}
+
+		case .completed, .cancelled:
 			EmptyView()
 		}
 	}
@@ -108,7 +143,8 @@ struct ScheduleTasksListView: View {
 		ScheduleTaskCardView(
 			task: task,
 			isReadOnly: isReadOnly,
-			onRetryButtonTapped: onRetry
+			onRetryButtonTapped: onRetry,
+			onUndoRescheduleButtonTapped: onUndoReschedule
 		)
 	}
 }
@@ -138,6 +174,8 @@ struct ScheduleTasksListView: View {
 			isReadOnly: false,
 			onComplete: { _ in },
 		onSkip: { _ in },
+		onReschedule: { _, _ in },
+		onUndoReschedule: { _ in },
 		onRetry: { _ in },
 		onUncomplete: { _ in }
 	)

@@ -3057,6 +3057,23 @@
         }
       }
     },
+    "schedule.action.reschedule" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reschedule task"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zmień termin zadania"
+          }
+        }
+      }
+    },
     "schedule.action.retry" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -3098,6 +3115,23 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Cofnij ukończenie"
+          }
+        }
+      }
+    },
+    "schedule.action.undo_reschedule" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Undo reschedule"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cofnij zmianę terminu"
           }
         }
       }
@@ -3183,6 +3217,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Harmonogram"
+          }
+        }
+      }
+    },
+    "schedule.reschedule.date" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "New date"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nowa data"
+          }
+        }
+      }
+    },
+    "schedule.reschedule.title" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reschedule %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zmiana terminu: %@"
           }
         }
       }
@@ -3334,7 +3402,7 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "needs_review",
             "value" : "%1$@, %2$@, %3$lld min"
           }
         }

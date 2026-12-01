@@ -150,6 +150,25 @@ struct CoreInteractor {
 		)
 	}
 
+	func rescheduleScheduledTask(
+		id: UUID,
+		for scheduledDate: Date,
+		rescheduledAt: Date
+	) throws {
+		try cleaningScheduleCoordinator.reschedule(
+			scheduledTaskId: id,
+			for: scheduledDate,
+			rescheduledAt: rescheduledAt
+		)
+	}
+
+	func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {
+		try cleaningScheduleCoordinator.undoReschedule(
+			scheduledTaskId: id,
+			restoredAt: restoredAt
+		)
+	}
+
 	func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws {
 		try cleaningScheduleCoordinator.undoSkip(scheduledTaskId: id, restoredAt: restoredAt)
 	}

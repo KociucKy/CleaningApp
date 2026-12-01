@@ -196,6 +196,60 @@ final class CleaningScheduleCoordinator {
         try skippedTaskManager.delete(skippedTask)
     }
 
+    func reschedule(
+        scheduledTaskId: UUID,
+        for scheduledDate: Date,
+        rescheduledAt: Date
+    ) throws {
+        guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
+        }
+        guard scheduledTask.status == .planned else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
+        }
+
+        let targetDate = calendar.startOfDay(for: scheduledDate)
+        guard targetDate != calendar.startOfDay(for: scheduledTask.scheduledDate) else {
+            throw CleaningScheduleCoordinatorError.rescheduleDateMatchesOriginalDate
+        }
+
+        scheduledTask.status = .postponed
+        scheduledTask.updatedAt = rescheduledAt
+        try scheduledTaskManager.update(scheduledTask)
+        try scheduledTaskManager.save(
+            ScheduledTask(
+                taskId: scheduledTask.taskId,
+                scheduledDate: targetDate,
+                originalScheduledDate: scheduledTask.originalScheduledDate,
+                sourceOccurrenceId: scheduledTask.id,
+                createdAt: rescheduledAt,
+                updatedAt: rescheduledAt
+            )
+        )
+    }
+
+    func undoReschedule(scheduledTaskId: UUID, restoredAt: Date) throws {
+        guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
+        }
+        guard scheduledTask.status == .postponed else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
+        }
+        guard var successor = try scheduledTaskManager.fetchAll().first(where: {
+            $0.sourceOccurrenceId == scheduledTaskId && $0.status == .planned
+        }) else {
+            throw CleaningScheduleCoordinatorError.rescheduleSuccessorNotFound
+        }
+
+        scheduledTask.status = .planned
+        scheduledTask.updatedAt = restoredAt
+        try scheduledTaskManager.update(scheduledTask)
+
+        successor.status = .cancelled
+        successor.updatedAt = restoredAt
+        try scheduledTaskManager.update(successor)
+    }
+
     @discardableResult
     func endDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
         let endDate = calendar.startOfDay(for: endedAt)
