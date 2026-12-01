@@ -12,6 +12,7 @@ struct ScheduleTasksListView: View {
 	let onComplete: (ScheduleTaskRow) -> Void
 	let onSkip: (ScheduleTaskRow) -> Void
 	let onReschedule: (ScheduleTaskRow, Date) -> Void
+	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
 	@State private var taskToReschedule: ScheduleTaskRow?
@@ -118,7 +119,22 @@ struct ScheduleTasksListView: View {
 				}
 			}
 
-		case .completed, .postponed, .cancelled:
+		case .postponed:
+			if task.canUndoReschedule {
+				Button(
+					String(localized: .init(
+						"schedule.action.undo_reschedule",
+						defaultValue: "Undo reschedule"
+					)),
+					systemImage: "arrow.uturn.backward"
+				) {
+					withAnimation(.snappy) {
+						onUndoReschedule(task)
+					}
+				}
+			}
+
+		case .completed, .cancelled:
 			EmptyView()
 		}
 	}
@@ -127,7 +143,8 @@ struct ScheduleTasksListView: View {
 		ScheduleTaskCardView(
 			task: task,
 			isReadOnly: isReadOnly,
-			onRetryButtonTapped: onRetry
+			onRetryButtonTapped: onRetry,
+			onUndoRescheduleButtonTapped: onUndoReschedule
 		)
 	}
 }
@@ -158,6 +175,7 @@ struct ScheduleTasksListView: View {
 			onComplete: { _ in },
 		onSkip: { _ in },
 		onReschedule: { _, _ in },
+		onUndoReschedule: { _ in },
 		onRetry: { _ in },
 		onUncomplete: { _ in }
 	)

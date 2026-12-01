@@ -36,6 +36,9 @@ struct ScheduleView: View {
 						onReschedule: { task, scheduledDate in
 							presenter.reschedule(task, for: scheduledDate)
 						},
+						onUndoReschedule: { task in
+							presenter.undoReschedule(task)
+						},
 						onRetry: { task in
 							presenter.undoSkip(task)
 						},

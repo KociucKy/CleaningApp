@@ -122,6 +122,8 @@ struct SchedulePresenterTests {
             rescheduledAt: Date
         ) throws {}
 
+        func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {}
+
         func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws {}
 
         func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {

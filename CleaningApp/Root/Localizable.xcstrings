@@ -3113,6 +3113,17 @@
         }
       }
     },
+    "schedule.action.undo_reschedule" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Undo reschedule"
+          }
+        }
+      }
+    },
     "schedule.action.undo_skip" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3367,7 +3378,7 @@
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "needs_review",
             "value" : "%1$@, %2$@, %3$lld min"
           }
         }

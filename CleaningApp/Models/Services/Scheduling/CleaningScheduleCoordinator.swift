@@ -228,6 +228,28 @@ final class CleaningScheduleCoordinator {
         )
     }
 
+    func undoReschedule(scheduledTaskId: UUID, restoredAt: Date) throws {
+        guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
+        }
+        guard scheduledTask.status == .postponed else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
+        }
+        guard var successor = try scheduledTaskManager.fetchAll().first(where: {
+            $0.sourceOccurrenceId == scheduledTaskId && $0.status == .planned
+        }) else {
+            throw CleaningScheduleCoordinatorError.rescheduleSuccessorNotFound
+        }
+
+        scheduledTask.status = .planned
+        scheduledTask.updatedAt = restoredAt
+        try scheduledTaskManager.update(scheduledTask)
+
+        successor.status = .cancelled
+        successor.updatedAt = restoredAt
+        try scheduledTaskManager.update(successor)
+    }
+
     @discardableResult
     func endDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
         let endDate = calendar.startOfDay(for: endedAt)

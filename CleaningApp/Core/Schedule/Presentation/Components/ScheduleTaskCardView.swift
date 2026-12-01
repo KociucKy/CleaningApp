@@ -10,13 +10,15 @@ struct ScheduleTaskCardView: View {
 	let task: ScheduleTaskRow
 	let isReadOnly: Bool
 	let onRetryButtonTapped: (ScheduleTaskRow) -> Void
+	let onUndoRescheduleButtonTapped: (ScheduleTaskRow) -> Void
 	
 	// MARK: - Body
 	
 	var body: some View {
 		let isCompleted = task.status == .completed
 		let isSkipped = task.status == .skipped
-		let isInactive = isCompleted || isSkipped
+		let isMuted = isSkipped || task.status == .postponed
+		let isInactive = isCompleted || isMuted
 		let accessibilityLabel = String(localized: .init(
 			"schedule.task.accessibility_label",
 			defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes"
@@ -25,9 +27,9 @@ struct ScheduleTaskCardView: View {
 		HStack(spacing: FKSpacing.large) {
 			Image(systemName: task.symbolName)
 				.font(FKTypography.sectionHeader)
-				.foregroundStyle(isSkipped ? AnyShapeStyle(.secondary) : AnyShapeStyle(.accent.gradient))
+				.foregroundStyle(isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.accent.gradient))
 				.padding(FKSpacing.default)
-				.background((isSkipped ? Color.secondary : Color.accentColor).opacity(0.2), in: .circle)
+				.background((isMuted ? Color.secondary : Color.accentColor).opacity(0.2), in: .circle)
 				.frame(width: 28)
 				.scaleEffect(isInactive ? 0.9 : 1)
 				.symbolEffect(.bounce, value: task.status)
@@ -50,7 +52,7 @@ struct ScheduleTaskCardView: View {
 			if task.status != .planned {
 				Text(task.statusDescription)
 					.font(FKTypography.secondaryLabel)
-					.foregroundStyle(task.status == .postponed ? .orange : .secondary)
+					.foregroundStyle(.secondary)
 					.transition(.opacity)
 			}
 			trailingAction
@@ -72,7 +74,7 @@ struct ScheduleTaskCardView: View {
 	@ViewBuilder
 	private var trailingAction: some View {
 		ZStack {
-				if task.status == .skipped {
+			if task.status == .skipped {
 					if !isReadOnly {
 						Button {
 							onRetryButtonTapped(task)
@@ -86,6 +88,18 @@ struct ScheduleTaskCardView: View {
 						)))
 						.transition(.scale.combined(with: .opacity))
 					}
+			} else if task.canUndoReschedule, !isReadOnly {
+				Button {
+					onUndoRescheduleButtonTapped(task)
+				} label: {
+					Image(systemName: "arrow.uturn.backward")
+				}
+				.buttonStyle(.borderless)
+				.accessibilityLabel(String(localized: .init(
+					"schedule.action.undo_reschedule",
+					defaultValue: "Undo reschedule"
+				)))
+				.transition(.scale.combined(with: .opacity))
 			} else {
 				Image(systemName: task.status == .completed ? "checkmark" : "circle")
 					.font(FKTypography.sectionHeader)
@@ -111,6 +125,7 @@ struct ScheduleTaskCardView: View {
 			status: .planned
 			),
 			isReadOnly: false,
-			onRetryButtonTapped: { _ in }
+			onRetryButtonTapped: { _ in },
+			onUndoRescheduleButtonTapped: { _ in }
 	)
 }

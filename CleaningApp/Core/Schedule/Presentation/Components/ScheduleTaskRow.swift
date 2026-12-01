@@ -13,6 +13,7 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     let duration: Int
     let symbolName: String
     let status: ScheduledTaskStatus
+    let canUndoReschedule: Bool
 
     var statusDescription: String {
         switch status {
@@ -33,7 +34,8 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         scheduledDate: Date = .now,
         duration: Int,
         symbolName: String,
-        status: ScheduledTaskStatus
+        status: ScheduledTaskStatus,
+        canUndoReschedule: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -42,5 +44,6 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         self.duration = duration
         self.symbolName = symbolName
         self.status = status
+        self.canUndoReschedule = canUndoReschedule
     }
 }
