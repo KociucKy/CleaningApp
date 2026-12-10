@@ -79,6 +79,7 @@ final class SchedulingService {
             tasks: input.tasks,
             horizon: horizon,
             preservedOccurrences: analysis.preservedOccurrences,
+            completedTasks: input.completedTasks,
             dailyLimit: input.dailyLimit,
             calendar: input.calendar
         )
@@ -131,6 +132,7 @@ final class SchedulingService {
             tasks: input.tasks,
             horizon: horizon,
             preservedOccurrences: analysis.preservedOccurrences,
+            completedTasks: input.completedTasks,
             dailyLimit: input.dailyLimit,
             calendar: input.calendar
         )

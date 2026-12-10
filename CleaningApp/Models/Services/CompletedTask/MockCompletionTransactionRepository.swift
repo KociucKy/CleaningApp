@@ -15,7 +15,8 @@ final class MockCompletionTransactionRepository: CompletionTransactionRepository
     func apply(
         schedule: ScheduleMutation,
         inserting completionToInsert: CompletedTask?,
-        deleting completionToDelete: CompletedTask?
+        deleting completionToDelete: CompletedTask?,
+        updating completionToUpdate: CompletedTask?
     ) throws {
         let scheduledMapper = ScheduledTaskMapper()
         let completionMapper = CompletedTaskMapper()
@@ -31,6 +32,12 @@ final class MockCompletionTransactionRepository: CompletionTransactionRepository
                 throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
             }
             completions.remove(at: index)
+        }
+        if let completionToUpdate {
+            guard let index = completions.firstIndex(where: { $0.id == completionToUpdate.id }) else {
+                throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
+            }
+            completions[index] = completionMapper.toEntity(completionToUpdate)
         }
         try scheduledRepository.apply(
             updates: schedule.occurrencesToUpdate.map(scheduledMapper.toEntity),

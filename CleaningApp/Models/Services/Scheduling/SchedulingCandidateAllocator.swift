@@ -11,12 +11,14 @@ final class SchedulingCandidateAllocator {
         tasks: [RoomTask],
         horizon: SchedulingHorizon,
         preservedOccurrences: [ScheduledTask],
+        completedTasks: [CompletedTask] = [],
         dailyLimit: Int,
         calendar: Calendar
     ) -> SchedulingAllocationResult {
         var dayStates = makeDayStates(
             days: horizon.days,
             preservedOccurrences: preservedOccurrences,
+            completedTasks: completedTasks,
             tasks: tasks,
             dailyLimit: dailyLimit,
             calendar: calendar
@@ -71,6 +73,7 @@ final class SchedulingCandidateAllocator {
     private func makeDayStates(
         days: [Date],
         preservedOccurrences: [ScheduledTask],
+        completedTasks: [CompletedTask],
         tasks: [RoomTask],
         dailyLimit: Int,
         calendar: Calendar
@@ -88,11 +91,14 @@ final class SchedulingCandidateAllocator {
             let load = occurrences.reduce(into: 0) { result, occurrence in
                 result += durationsByTaskID[occurrence.taskId] ?? 0
             }
+            let completedTaskIDs = completedTasks.filter {
+                calendar.isDate($0.completedAt, inSameDayAs: day)
+            }.map(\.taskId)
 
             return DayState(
                 date: day,
                 load: load,
-                taskIDs: Set(occurrences.map(\.taskId)),
+                taskIDs: Set(occurrences.map(\.taskId)).union(completedTaskIDs),
                 isExclusive: occurrences.contains {
                     (durationsByTaskID[$0.taskId] ?? 0) > dailyLimit
                 }

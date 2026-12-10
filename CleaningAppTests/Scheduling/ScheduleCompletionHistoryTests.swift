@@ -149,6 +149,31 @@ struct ScheduleCompletionHistoryTests {
         #expect(try scheduled.fetchSingle(for: successor.id) == nil)
     }
 
+    @Test func swiftDataEditFailureRollsBackOccurrenceDate() throws {
+        let container = try ModelContainer(
+            for: ScheduledTaskEntity.self, CompletedTaskEntity.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let originalDate = Date(timeIntervalSince1970: 1_000_000)
+        let occurrence = ScheduledTask(taskId: UUID(), scheduledDate: originalDate, status: .completed)
+        try scheduled.save(occurrence)
+        let moved = ScheduledTask(
+            id: occurrence.id, taskId: occurrence.taskId, scheduledDate: originalDate.addingTimeInterval(86_400),
+            originalScheduledDate: occurrence.originalScheduledDate, status: .completed,
+            createdAt: occurrence.createdAt, updatedAt: occurrence.updatedAt
+        )
+        let missingHistory = CompletedTask(taskId: occurrence.taskId, scheduledTaskId: occurrence.id)
+
+        #expect(throws: CleaningScheduleCoordinatorError.completedTaskHistoryNotFound) {
+            try SwiftDataCompletionTransactionRepository(container: container).apply(
+                schedule: ScheduleMutation(occurrencesToUpdate: [moved]),
+                inserting: nil, deleting: nil, updating: missingHistory
+            )
+        }
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.scheduledDate == originalDate)
+    }
+
     @Test func legacyRoomQueryIncludesLinkedRecordsWithoutInventingSnapshots() throws {
         let container = try ModelContainer(
             for: CompletedTaskEntity.self,

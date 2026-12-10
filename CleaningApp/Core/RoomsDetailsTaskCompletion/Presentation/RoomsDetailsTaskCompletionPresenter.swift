@@ -52,10 +52,13 @@ final class RoomsDetailsTaskCompletionPresenter {
         )
 		do {
 			try interactor.saveCompletedTask(completedTask)
+			router.dismissScreen()
 		} catch {
-			print("Error")
+			router.showError(message: String(localized: .init(
+				"rooms_details_task_completion.error.save",
+				defaultValue: "The task could not be completed. Please try again."
+			)))
 		}
-		router.dismissScreen()
 	}
 
 	func onPresetSelected(offset: TimeInterval) {

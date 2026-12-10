@@ -112,6 +112,19 @@ struct ActivityLogPresenterTests {
         #expect(try #require(interactor.updatedCompletion).scheduledTaskId == occurrenceID)
     }
 
+    @Test func editFailureShowsErrorAndKeepsEditorOpen() {
+        let completion = CompletedTask(taskId: UUID())
+        let interactor = TestInteractor(completions: [completion])
+        interactor.updateError = TestError.failed
+        let router = TestRouter()
+        let presenter = ActivityLogEditPresenter(interactor: interactor, router: router, completedTask: completion)
+
+        presenter.onSaveButtonTapped()
+
+        #expect(router.errorMessages.count == 1)
+        #expect(!router.dismissed)
+    }
+
     @Test func linkedDeletionExplainsScheduleImpact() {
         let completion = CompletedTask(taskId: UUID(), scheduledTaskId: UUID())
         let router = TestRouter()
@@ -208,6 +221,7 @@ struct ActivityLogPresenterTests {
         var completions: [CompletedTask]
         var fetchError: Error?
         var deleteError: Error?
+        var updateError: Error?
         private(set) var fetchOffsets: [Int] = []
         private(set) var deletedCompletionIDs: [UUID] = []
         private(set) var updatedCompletion: CompletedTask?
@@ -235,7 +249,10 @@ struct ActivityLogPresenterTests {
             return Array(completions.dropFirst(offset).prefix(limit))
         }
 
-        func updateCompletedTask(_ item: CompletedTask) throws { updatedCompletion = item }
+        func updateCompletedTask(_ item: CompletedTask) throws {
+            if let updateError { throw updateError }
+            updatedCompletion = item
+        }
 
         func deleteCompletedTask(_ item: CompletedTask) throws {
             if let deleteError {
@@ -251,8 +268,9 @@ struct ActivityLogPresenterTests {
         var deleteConfirmation: (@MainActor @Sendable () -> Void)?
         private(set) var errorMessages: [String] = []
         private(set) var restoresSchedule: Bool?
+        private(set) var dismissed = false
 
-        func dismissScreen() {}
+        func dismissScreen() { dismissed = true }
 
         func showDeleteConfirmation(restoresSchedule: Bool, onConfirm: @escaping @MainActor @Sendable () -> Void) {
             self.restoresSchedule = restoresSchedule

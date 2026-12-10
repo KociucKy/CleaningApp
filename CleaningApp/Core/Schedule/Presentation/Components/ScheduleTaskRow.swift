@@ -15,6 +15,7 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     let status: ScheduledTaskStatus
     let canUndoReschedule: Bool
     let isBacklog: Bool
+    let historyOnlyCompletionID: UUID?
 
     var statusDescription: String {
         switch status {
@@ -40,7 +41,8 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         symbolName: String,
         status: ScheduledTaskStatus,
         canUndoReschedule: Bool = false,
-        isBacklog: Bool = false
+        isBacklog: Bool = false,
+        historyOnlyCompletionID: UUID? = nil
     ) {
         self.id = id
         self.name = name
@@ -51,5 +53,6 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         self.status = status
         self.canUndoReschedule = canUndoReschedule
         self.isBacklog = isBacklog
+        self.historyOnlyCompletionID = historyOnlyCompletionID
     }
 }

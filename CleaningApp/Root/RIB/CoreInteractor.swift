@@ -14,6 +14,7 @@ struct CoreInteractor {
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	private let completionHistoryService: CompletionHistoryService
+	private let completionReconciliationService: CompletionReconciliationService
 	private let notificationScheduler: any NotificationScheduling
 	private let completionTrendService: any CompletionTrendServicing
 	private let onboardingState: OnboardingState
@@ -32,6 +33,7 @@ struct CoreInteractor {
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
 		completionHistoryService = container.resolve(CompletionHistoryService.self)!
+		completionReconciliationService = container.resolve(CompletionReconciliationService.self)!
 		notificationScheduler = container.resolve(NotificationScheduling.self)!
 		completionTrendService = container.resolve(CompletionTrendServicing.self)!
 		onboardingState = container.resolve(OnboardingState.self)!
@@ -104,6 +106,10 @@ struct CoreInteractor {
 
 	func fetchAllScheduledTasks() throws -> [ScheduledTask] {
 		try scheduledTaskManager.fetchAll()
+	}
+
+	func deleteHistoryOnlyCompletion(id: UUID) throws {
+		try completionReconciliationService.deleteHistoryOnly(id: id)
 	}
 
 	func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
@@ -226,11 +232,11 @@ struct CoreInteractor {
 	}
 
 	func saveCompletedTask(_ item: CompletedTask) throws {
-		try completedTaskManager.save(item)
+		try completionReconciliationService.record(item, recordedAt: Date())
 	}
 
 	func updateCompletedTask(_ item: CompletedTask) throws {
-		try completedTaskManager.update(item)
+		try completionReconciliationService.edit(item, editedAt: Date())
 	}
 
 	func deleteCompletedTask(_ item: CompletedTask) throws {

@@ -29,6 +29,7 @@ final class SchedulePresenter {
 			let rooms = try interactor.fetchAllRooms()
 			let tasks = try interactor.fetchAllRoomTasks()
 				let scheduledTasks = try interactor.fetchAllScheduledTasks()
+				let completedTasks = try interactor.fetchAllCompletedTasks()
 				let startDate = calendar.startOfDay(for: today)
 				guard let currentWeek = currentWeek(containing: startDate, calendar: calendar) else {
 					return nil
@@ -41,6 +42,7 @@ final class SchedulePresenter {
 				rooms: rooms,
 				tasks: tasks,
 				scheduledTasks: scheduledTasks,
+					completedTasks: completedTasks,
 					backlogIDs: Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id)),
 					week: currentWeek,
 				calendar: calendar
@@ -132,11 +134,15 @@ final class SchedulePresenter {
 		}
 
 		do {
-			_ = try interactor.uncompleteScheduledTask(
-				id: task.id,
-				uncompletedAt: uncompletedAt,
-				dailyLimit: interactor.dailyScheduleLimit()
-			)
+			if let completionID = task.historyOnlyCompletionID {
+				try interactor.deleteHistoryOnlyCompletion(id: completionID)
+			} else {
+				_ = try interactor.uncompleteScheduledTask(
+					id: task.id,
+					uncompletedAt: uncompletedAt,
+					dailyLimit: interactor.dailyScheduleLimit()
+				)
+			}
 			fetchSchedule(today: uncompletedAt)
 			} catch {
 				router.showError(message: String(localized: .init(
@@ -252,6 +258,7 @@ final class SchedulePresenter {
 		rooms: [Room],
 		tasks: [RoomTask],
 		scheduledTasks: [ScheduledTask],
+		completedTasks: [CompletedTask],
 		backlogIDs: Set<UUID>,
 		week: DateInterval,
 		calendar: Calendar
@@ -263,23 +270,34 @@ final class SchedulePresenter {
 				.filter { $0.status == .planned }
 				.compactMap(\.sourceOccurrenceId)
 		)
+		let completionByOccurrenceID = Dictionary(
+			completedTasks.compactMap { completion in
+				completion.scheduledTaskId.map { ($0, completion) }
+			},
+			uniquingKeysWith: { first, second in
+				first.completedAt <= second.completedAt ? first : second
+			}
+		)
 
-		return scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
+		var result = scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
+			let completion = completionByOccurrenceID[occurrence.id]
+			let displayDate = occurrence.status == .completed && completion?.taskId == occurrence.taskId
+				? completion?.completedAt ?? occurrence.scheduledDate : occurrence.scheduledDate
 				guard occurrence.status != .cancelled,
-					week.contains(occurrence.scheduledDate),
+					week.contains(displayDate),
 				let task = tasksByID[occurrence.taskId],
 				let room = roomsByID[task.roomId]
 			else {
 				return
 			}
 
-			let weekday = ScheduleWeekday(date: occurrence.scheduledDate, calendar: calendar)
+			let weekday = ScheduleWeekday(date: displayDate, calendar: calendar)
 			result[weekday, default: []].append(
 				ScheduleTaskRow(
 					id: occurrence.id,
 					name: task.name,
 					roomName: room.name,
-					scheduledDate: occurrence.scheduledDate,
+					scheduledDate: displayDate,
 					duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
 					symbolName: room.kind.symbolName,
 					status: occurrence.status,
@@ -289,5 +307,24 @@ final class SchedulePresenter {
 				)
 			)
 		}
+		let scheduledIDs = Set(scheduledTasks.map(\.id))
+		for completion in completedTasks {
+			guard completion.scheduledTaskId.map({ !scheduledIDs.contains($0) }) ?? true,
+				  week.contains(completion.completedAt),
+				  let task = tasksByID[completion.taskId],
+				  let room = roomsByID[task.roomId] else { continue }
+			let weekday = ScheduleWeekday(date: completion.completedAt, calendar: calendar)
+			result[weekday, default: []].append(ScheduleTaskRow(
+				id: completion.id,
+				name: task.name,
+				roomName: room.name,
+				scheduledDate: completion.completedAt,
+				duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
+				symbolName: room.kind.symbolName,
+				status: .completed,
+				historyOnlyCompletionID: completion.id
+			))
+		}
+		return result
 	}
 }

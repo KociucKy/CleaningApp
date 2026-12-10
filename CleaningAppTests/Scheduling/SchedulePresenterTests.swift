@@ -102,6 +102,10 @@ struct SchedulePresenterTests {
             scheduledTasks
         }
 
+        func fetchAllCompletedTasks() throws -> [CompletedTask] { [] }
+
+        func deleteHistoryOnlyCompletion(id: UUID) throws {}
+
         func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
             SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
         }

@@ -48,7 +48,10 @@ final class ActivityLogEditPresenter {
             try interactor.updateCompletedTask(updatedTask)
             router.dismissScreen()
         } catch {
-            return
+            router.showError(message: String(localized: .init(
+                "activity_log.error.edit",
+                defaultValue: "The completion could not be updated. Please try again."
+            )))
         }
     }
 }
