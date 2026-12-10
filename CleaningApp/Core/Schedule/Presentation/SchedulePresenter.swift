@@ -41,6 +41,7 @@ final class SchedulePresenter {
 				rooms: rooms,
 				tasks: tasks,
 				scheduledTasks: scheduledTasks,
+					backlogIDs: Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id)),
 					week: currentWeek,
 				calendar: calendar
 			)
@@ -188,7 +189,17 @@ final class SchedulePresenter {
 		do {
 			try interactor.undoSkipScheduledTask(id: task.id, restoredAt: restoredAt)
 			fetchSchedule(today: restoredAt)
-		} catch {}
+			} catch CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled {
+				router.showError(message: String(localized: .init(
+					"schedule.error.undo_skip_handled",
+					defaultValue: "This task cannot be restored because its replacement was already completed or skipped."
+				)))
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.undo_skip",
+					defaultValue: "The skipped task could not be restored. Please try again."
+				)))
+			}
 	}
 
 	private func generateSchedule(today: Date) {
@@ -231,6 +242,7 @@ final class SchedulePresenter {
 		rooms: [Room],
 		tasks: [RoomTask],
 		scheduledTasks: [ScheduledTask],
+		backlogIDs: Set<UUID>,
 		week: DateInterval,
 		calendar: Calendar
 	) -> [ScheduleWeekday: [ScheduleTaskRow]] {
@@ -243,7 +255,8 @@ final class SchedulePresenter {
 		)
 
 		return scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
-				guard week.contains(occurrence.scheduledDate),
+				guard occurrence.status != .cancelled,
+					week.contains(occurrence.scheduledDate),
 				let task = tasksByID[occurrence.taskId],
 				let room = roomsByID[task.roomId]
 			else {
@@ -261,7 +274,8 @@ final class SchedulePresenter {
 					symbolName: room.kind.symbolName,
 					status: occurrence.status,
 					canUndoReschedule: occurrence.status == .postponed
-						&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id)
+							&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id),
+						isBacklog: backlogIDs.contains(occurrence.id)
 				)
 			)
 		}

@@ -62,8 +62,8 @@ struct SchedulePresenterTests {
         var polishCalendar = Calendar(identifier: .gregorian)
         polishCalendar.locale = Locale(identifier: "pl")
 
-        #expect(ScheduleView.Weekday.monday.localizedName(in: polishCalendar) == "Poniedziałek")
-        #expect(ScheduleView.Weekday.thursday.localizedShortName(in: polishCalendar) == "Czw.")
+        #expect(ScheduleWeekday.monday.localizedName(in: polishCalendar) == "Poniedziałek")
+        #expect(ScheduleWeekday.thursday.localizedShortName(in: polishCalendar) == "Czw.")
     }
 
     // MARK: - Private
@@ -100,6 +100,10 @@ struct SchedulePresenterTests {
 
         func fetchAllScheduledTasks() throws -> [ScheduledTask] {
             scheduledTasks
+        }
+
+        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
+            SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
         }
 
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {}
@@ -141,5 +145,7 @@ struct SchedulePresenterTests {
         }
     }
 
-    private final class TestRouter: ScheduleRouter {}
+    private final class TestRouter: ScheduleRouter {
+        func showError(message: String) {}
+    }
 }

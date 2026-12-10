@@ -13,26 +13,23 @@ struct SchedulingInvariantValidatorTests {
 
     // MARK: - Tests
 
-    @Test(
-        arguments: [
+    @Test func makeMutation_satisfiesPlanningInvariants() throws {
+        let scenarios = [
             SchedulingScenario.balancedWeek,
             SchedulingScenario.existingAndOverdueWork,
             SchedulingScenario.capacityPressure,
             SchedulingScenario.longTask
         ]
-    )
-    func makeMutation_satisfiesPlanningInvariants(
-        scenario: SchedulingScenario
-    ) throws {
-        let mutation = service.makeMutation(input: scenario.input)
-
-        #expect(
-            SchedulingInvariantValidator.violations(
-                for: mutation,
-                input: scenario.input,
-                service: service
-            ).isEmpty
-        )
+        for scenario in scenarios {
+            let mutation = service.makeMutation(input: scenario.input)
+            #expect(
+                SchedulingInvariantValidator.violations(
+                    for: mutation,
+                    input: scenario.input,
+                    service: service
+                ).isEmpty
+            )
+        }
     }
 
     // MARK: - Private

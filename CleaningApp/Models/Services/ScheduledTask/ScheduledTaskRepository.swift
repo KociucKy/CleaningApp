@@ -12,12 +12,17 @@ protocol ScheduledTaskRepository {
     func save(_ item: ScheduledTaskEntity) throws
     func update(_ item: ScheduledTaskEntity) throws
     func delete(_ item: ScheduledTaskEntity) throws
+    func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws
 }
 
 // MARK: - SwiftDataScheduledTaskRepository
 
 @MainActor
 final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
+    private enum BatchError: Error {
+        case occurrenceNotFound
+        case occurrenceAlreadyExists
+    }
     // MARK: - Properties
 
     private let container: ModelContainer
@@ -93,5 +98,33 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
 
         mainContext.delete(existingEntity)
         try mainContext.save()
+    }
+
+    func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws {
+        do {
+            try mainContext.transaction {
+                for item in updates {
+                    guard let existing = try fetchSingle(for: item.id) else {
+                        throw BatchError.occurrenceNotFound
+                    }
+                    existing.taskId = item.taskId
+                    existing.scheduledDate = item.scheduledDate
+                    existing.originalScheduledDate = item.originalScheduledDate
+                    existing.statusEncoded = item.statusEncoded
+                    existing.sourceOccurrenceId = item.sourceOccurrenceId
+                    existing.createdAt = item.createdAt
+                    existing.updatedAt = item.updatedAt
+                }
+                for item in insertions {
+                    guard try fetchSingle(for: item.id) == nil else {
+                        throw BatchError.occurrenceAlreadyExists
+                    }
+                    mainContext.insert(item)
+                }
+            }
+        } catch {
+            mainContext.rollback()
+            throw error
+        }
     }
 }

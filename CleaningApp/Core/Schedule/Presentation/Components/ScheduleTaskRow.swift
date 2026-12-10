@@ -14,13 +14,17 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     let symbolName: String
     let status: ScheduledTaskStatus
     let canUndoReschedule: Bool
+    let isBacklog: Bool
 
     var statusDescription: String {
         switch status {
 		case .planned: String(localized: .init("schedule.status.planned", defaultValue: "Planned"))
 		case .completed: String(localized: .init("schedule.status.completed", defaultValue: "Completed"))
 		case .skipped: String(localized: .init("schedule.status.skipped", defaultValue: "Skipped"))
-		case .postponed: String(localized: .init("schedule.status.postponed", defaultValue: "Backlog"))
+		case .postponed:
+            isBacklog
+                ? String(localized: .init("schedule.status.postponed", defaultValue: "Backlog"))
+                : String(localized: .init("schedule.status.moved", defaultValue: "Postponed"))
 		case .cancelled: String(localized: .init("schedule.status.cancelled", defaultValue: "Cancelled"))
         }
     }
@@ -35,7 +39,8 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         duration: Int,
         symbolName: String,
         status: ScheduledTaskStatus,
-        canUndoReschedule: Bool = false
+        canUndoReschedule: Bool = false,
+        isBacklog: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -45,5 +50,6 @@ struct ScheduleTaskRow: Identifiable, Equatable {
         self.symbolName = symbolName
         self.status = status
         self.canUndoReschedule = canUndoReschedule
+        self.isBacklog = isBacklog
     }
 }

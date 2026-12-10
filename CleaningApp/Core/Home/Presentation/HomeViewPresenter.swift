@@ -11,6 +11,7 @@ final class HomeViewPresenter {
 	private(set) var tasks: [RoomTask] = []
 	private(set) var scheduledTasks: [ScheduledTask] = []
 	private(set) var scheduledTaskRows: [HomeScheduledTaskRow] = []
+	private(set) var backlogOccurrenceIDs: Set<UUID> = []
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 
@@ -23,7 +24,7 @@ final class HomeViewPresenter {
 	}
 
 	var backlogScheduledTaskCount: Int {
-		scheduledTasks.filter { $0.status == .postponed }.count
+		backlogOccurrenceIDs.count
 	}
 
 	var plannedScheduledTaskRows: [HomeScheduledTaskRow] {
@@ -31,7 +32,7 @@ final class HomeViewPresenter {
 	}
 
 	var backlogScheduledTaskRows: [HomeScheduledTaskRow] {
-		scheduledTaskRows.filter { $0.status == .postponed }
+		scheduledTaskRows.filter { backlogOccurrenceIDs.contains($0.id) }
 	}
 
 	// MARK: - Init
@@ -54,6 +55,7 @@ final class HomeViewPresenter {
 			rooms = try interactor.fetchAllRooms()
 			tasks = try interactor.fetchAllRoomTasks()
 			scheduledTasks = try interactor.fetchAllScheduledTasks()
+			backlogOccurrenceIDs = Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id))
 			scheduledTaskRows = makeScheduledTaskRows(tasks: tasks, scheduledTasks: scheduledTasks)
 		} catch {}
 	}

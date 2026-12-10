@@ -11,7 +11,9 @@ final class SchedulingCandidateGenerator {
         analysis: SchedulingOccurrenceAnalysis,
         horizon: SchedulingHorizon
     ) -> [SchedulingCandidate] {
-        let tasksByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
+        let tasksByID = Dictionary(uniqueKeysWithValues: tasks.filter {
+            !analysis.invalidTaskIDs.contains($0.id)
+        }.map { ($0.id, $0) })
         let backlogCandidates = makeCandidates(
             from: earliestOccurrencesByTask(analysis.backlogOccurrences),
             tasksByID: tasksByID,
@@ -40,6 +42,7 @@ final class SchedulingCandidateGenerator {
         recurrenceCalculator: SchedulingRecurrenceCalculator
     ) -> [SchedulingCandidate] {
         input.tasks
+            .filter { !analysis.invalidTaskIDs.contains($0.id) }
             .sorted { $0.id.uuidString < $1.id.uuidString }
             .flatMap { task -> [SchedulingCandidate] in
                 let activationDate = max(

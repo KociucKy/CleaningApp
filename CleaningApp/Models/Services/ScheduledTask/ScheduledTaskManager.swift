@@ -64,4 +64,11 @@ final class ScheduledTaskManager {
     func delete(_ item: ScheduledTask) throws {
         try repository.delete(mapper.toEntity(item))
     }
+
+    func apply(_ mutation: ScheduleMutation) throws {
+        try repository.apply(
+            updates: mutation.occurrencesToUpdate.map(mapper.toEntity),
+            insertions: mutation.occurrencesToCreate.map(mapper.toEntity)
+        )
+    }
 }

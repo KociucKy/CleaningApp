@@ -4,6 +4,10 @@ import Foundation
 
 @MainActor
 final class MockScheduledTaskRepository: ScheduledTaskRepository {
+    private enum BatchError: Error {
+        case occurrenceNotFound
+        case occurrenceAlreadyExists
+    }
     // MARK: - Properties
 
     var items: [ScheduledTaskEntity]
@@ -54,5 +58,22 @@ final class MockScheduledTaskRepository: ScheduledTaskRepository {
 
     func delete(_ item: ScheduledTaskEntity) throws {
         items.removeAll { $0.id == item.id }
+    }
+
+    func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws {
+        var result = items
+        for item in updates {
+            guard let index = result.firstIndex(where: { $0.id == item.id }) else {
+                throw BatchError.occurrenceNotFound
+            }
+            result[index] = item
+        }
+        for item in insertions {
+            guard !result.contains(where: { $0.id == item.id }) else {
+                throw BatchError.occurrenceAlreadyExists
+            }
+            result.append(item)
+        }
+        items = result
     }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 // MARK: - SchedulingService
 
@@ -10,6 +11,7 @@ final class SchedulingService {
     private let candidateGenerator: SchedulingCandidateGenerator
     private let candidateAllocator: SchedulingCandidateAllocator
     private let recurrenceCalculator: SchedulingRecurrenceCalculator
+    private let logger = Logger(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
 
     // MARK: - Init
 
@@ -26,6 +28,14 @@ final class SchedulingService {
     }
 
     // MARK: - Methods
+
+    func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
+        occurrenceAnalyzer.backlogOccurrences(in: scheduledTasks)
+    }
+
+    func hasValidChain(for taskID: UUID, in scheduledTasks: [ScheduledTask]) -> Bool {
+        occurrenceAnalyzer.hasValidChain(for: taskID, in: scheduledTasks)
+    }
 
     func makeHorizon(today: Date, calendar: Calendar) -> SchedulingHorizon {
         let startDate = calendar.startOfDay(for: today)
@@ -49,6 +59,9 @@ final class SchedulingService {
             scheduledTasks: input.scheduledTasks,
             horizon: horizon
         )
+        if !analysis.invalidTaskIDs.isEmpty {
+            logger.error("Skipped scheduling for \(analysis.invalidTaskIDs.count) task(s) with invalid occurrence chains")
+        }
         let urgentCandidates = candidateGenerator.makeUrgentCandidates(
             tasks: input.tasks,
             analysis: analysis,
@@ -70,7 +83,8 @@ final class SchedulingService {
             calendar: input.calendar
         )
         let occurrencesByID = Dictionary(
-            uniqueKeysWithValues: input.scheduledTasks.map { ($0.id, $0) }
+            input.scheduledTasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
         )
 
         return ScheduleMutation(
@@ -101,7 +115,8 @@ final class SchedulingService {
             scheduledTasks: input.scheduledTasks,
             horizon: horizon
         )
-        guard !analysis.preservedOccurrences.contains(where: { $0.taskId == task.id }) else {
+        guard !analysis.invalidTaskIDs.contains(task.id),
+              !analysis.preservedOccurrences.contains(where: { $0.taskId == task.id }) else {
             return ScheduleMutation()
         }
         let candidate = SchedulingCandidate(

@@ -3,7 +3,7 @@ import Foundation
 // MARK: - CleaningScheduleCoordinatorError
 
 @MainActor
-enum CleaningScheduleCoordinatorError: Error {
+enum CleaningScheduleCoordinatorError: Error, Equatable {
     case scheduledTaskNotFound
     case scheduledTaskIsNotPlanned
     case scheduledTaskIsNotCompleted
@@ -14,4 +14,6 @@ enum CleaningScheduleCoordinatorError: Error {
     case skippedTaskHistoryNotFound
     case roomTaskNotFound
     case couldNotCalculateSuccessorDate
+    case skipSuccessorAlreadyHandled
+    case invalidOccurrenceChain
 }

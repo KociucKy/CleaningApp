@@ -142,6 +142,7 @@
 		98691AECAF8E29A4967BC9CC /* CompletionChartDataPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CB982D3CDB247F6711E3C78 /* CompletionChartDataPoint.swift */; };
 		9A3F208660417368660BDFBE /* TaskDurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3DE1C5F6D74423E090DC61D /* TaskDurationTests.swift */; };
 		9B8AE08A43FF2CC000B869F8 /* RoomsDetailsTaskCompletionHeroView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5D843DB7A8DF07DF28802C3 /* RoomsDetailsTaskCompletionHeroView.swift */; };
+		9D261D2167A5DEBFBC7ABCCA /* ScheduleChainUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5C187944282A33C3085F3EC /* ScheduleChainUndoTests.swift */; };
 		9D7A5059B5AD6E3500490283 /* SkippedTaskManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93126C7994D919E714D9C25 /* SkippedTaskManager.swift */; };
 		9D81867DD7C6860E743D39D8 /* RoomsGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A7E9D1DAB204C3ABEF349D /* RoomsGridView.swift */; };
 		9EE46BCE1DFE31D05D7F5D86 /* CompletedTaskRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 253ACAE1CDAA9681FB41FFC9 /* CompletedTaskRepository.swift */; };
@@ -197,6 +198,7 @@
 		D259031F274518977EC57557 /* OnboardingState.swift in Sources */ = {isa = PBXBuildFile; fileRef = A457688452077C69D253D2D9 /* OnboardingState.swift */; };
 		D2E040A005E69C0BC891CDF6 /* SchedulingOccurrenceAnalysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01131867588FD9C1598D82C0 /* SchedulingOccurrenceAnalysis.swift */; };
 		D3361A174D0921DD7AF1FB5F /* RoomTaskRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBFD30CCAA82A3C08CE78EB3 /* RoomTaskRepository.swift */; };
+		D3B7ACABF146018BE5CD3C24 /* SchedulingOccurrenceChainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EA60C6FD1E0CA3560FB5A9A /* SchedulingOccurrenceChainTests.swift */; };
 		D504380BE29D9829A2DF05DE /* SchedulingOccurrenceAnalyzerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F7678F4A3C496BF734FACB9 /* SchedulingOccurrenceAnalyzerTests.swift */; };
 		D51191FEAE209E4EE95EF76E /* TabBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32392E1421A41F17385F5113 /* TabBarView.swift */; };
 		D5694E4D6BEA6214883C1168 /* MockSkippedTaskRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5103E41DB4A533D36412BB7 /* MockSkippedTaskRepositoryTests.swift */; };
@@ -283,6 +285,7 @@
 		0C501AB66D58CB44594A0304 /* IconPickerGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconPickerGridView.swift; sourceTree = "<group>"; };
 		0DB169644796EF68182CBD5E /* test_controlButtonsView_primaryOnly.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = test_controlButtonsView_primaryOnly.1.png; sourceTree = "<group>"; };
 		0DDC63C499FE1B15DFB9484B /* SchedulingCandidateGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingCandidateGenerator.swift; sourceTree = "<group>"; };
+		0EA60C6FD1E0CA3560FB5A9A /* SchedulingOccurrenceChainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingOccurrenceChainTests.swift; sourceTree = "<group>"; };
 		0EE07E73BA76A9E6E07B5CB7 /* RoomTaskMapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomTaskMapperTests.swift; sourceTree = "<group>"; };
 		11C48B243BE066E4C7E73E2E /* ScheduledTaskStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledTaskStatus.swift; sourceTree = "<group>"; };
 		1279A0D9A3A7F31788C38276 /* HomeInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeInteractor.swift; sourceTree = "<group>"; };
@@ -433,6 +436,7 @@
 		A282ECB1395195E9C100B0E5 /* ScheduledTaskMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledTaskMapper.swift; sourceTree = "<group>"; };
 		A3DE1C5F6D74423E090DC61D /* TaskDurationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDurationTests.swift; sourceTree = "<group>"; };
 		A457688452077C69D253D2D9 /* OnboardingState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingState.swift; sourceTree = "<group>"; };
+		A5C187944282A33C3085F3EC /* ScheduleChainUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleChainUndoTests.swift; sourceTree = "<group>"; };
 		AC96D5806BB285B6FAC8FC00 /* SettingsInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsInteractor.swift; sourceTree = "<group>"; };
 		B06AF8CB201F1768C153A84F /* RoomTypeSuggestedTasksTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomTypeSuggestedTasksTests.swift; sourceTree = "<group>"; };
 		B3006BCA3FAC2F308FC8EA64 /* ScheduleMutation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleMutation.swift; sourceTree = "<group>"; };
@@ -1255,12 +1259,14 @@
 			children = (
 				34E6D2D949078A62C4C95E81 /* CleaningScheduleCoordinatorTests.swift */,
 				C7905FB3B78DF1907D31C8FC /* CoreInteractorScheduleTests.swift */,
+				A5C187944282A33C3085F3EC /* ScheduleChainUndoTests.swift */,
 				A12618D3EC8D0BA2192A13AA /* ScheduledTaskManagerTests.swift */,
 				5FC0BC18A192FA4C9DBAC7C3 /* SchedulePresenterTests.swift */,
 				B6AE3D2C2777ECA1BF927C05 /* SchedulingCandidateAllocatorTests.swift */,
 				DC308FECA55E37F6DF32569B /* SchedulingCandidateGeneratorTests.swift */,
 				CA0E1CB9AD0790C5F8EBCB14 /* SchedulingInvariantValidatorTests.swift */,
 				2F7678F4A3C496BF734FACB9 /* SchedulingOccurrenceAnalyzerTests.swift */,
+				0EA60C6FD1E0CA3560FB5A9A /* SchedulingOccurrenceChainTests.swift */,
 				2CD000F8959137514F5A58EF /* SchedulingRecurrenceCalculatorTests.swift */,
 				78A6903602F76F483F09159F /* SchedulingServiceTests.swift */,
 			);
@@ -1428,7 +1434,7 @@
 			path = Presentation;
 			sourceTree = "<group>";
 		};
-		"TEMP_F140E606-4347-4244-BB48-D6CE1C3D4B8C" /* Shared */ = {
+		"TEMP_6C203ECB-E2D2-4A5B-99A3-A9474B91E321" /* Shared */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -1648,12 +1654,14 @@
 				807D70518AE4ACBA68674C60 /* RoomsAnimationConfigurationTests.swift in Sources */,
 				3F1BC93E23FACB31CAFBDE03 /* RoomsDetailsPresenterTests.swift in Sources */,
 				F1575336B37DA69694069BFB /* RoomsPresenterTests.swift in Sources */,
+				9D261D2167A5DEBFBC7ABCCA /* ScheduleChainUndoTests.swift in Sources */,
 				68037E026B53E248A76ABCFD /* SchedulePresenterTests.swift in Sources */,
 				03EFF9949424A9F641D18C2D /* ScheduledTaskManagerTests.swift in Sources */,
 				C83319BDCDD1A87F475A7F8F /* SchedulingCandidateAllocatorTests.swift in Sources */,
 				785C9EB5CDC3E7FFEC5ABBAD /* SchedulingCandidateGeneratorTests.swift in Sources */,
 				3CA2519464EE32AFEB62BF65 /* SchedulingInvariantValidatorTests.swift in Sources */,
 				D504380BE29D9829A2DF05DE /* SchedulingOccurrenceAnalyzerTests.swift in Sources */,
+				D3B7ACABF146018BE5CD3C24 /* SchedulingOccurrenceChainTests.swift in Sources */,
 				D945436084E78DBE6EC20352 /* SchedulingRecurrenceCalculatorTests.swift in Sources */,
 				E677438DF9F90DD6B5B94323 /* SchedulingServiceTests.swift in Sources */,
 				E6BA6EC4C3FB1C648641F578 /* SkippedTaskManagerTests.swift in Sources */,

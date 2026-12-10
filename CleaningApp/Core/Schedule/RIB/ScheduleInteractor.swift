@@ -5,6 +5,7 @@ protocol ScheduleInteractor {
 	func fetchAllRooms() throws -> [Room]
 	func fetchAllRoomTasks() throws -> [RoomTask]
 	func fetchAllScheduledTasks() throws -> [ScheduledTask]
+	func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask]
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
 	func uncompleteScheduledTask(id: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
