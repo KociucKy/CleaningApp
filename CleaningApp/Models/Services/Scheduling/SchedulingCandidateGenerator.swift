@@ -4,6 +4,7 @@ import Foundation
 
 @MainActor
 final class SchedulingCandidateGenerator {
+    private let dayIntervalPlanner = SchedulingDayIntervalPlanner()
     // MARK: - Methods
 
     func makeUrgentCandidates(
@@ -51,6 +52,13 @@ final class SchedulingCandidateGenerator {
                 )
                 guard activationDate <= horizon.endDate else {
                     return []
+                }
+
+                if case let .intervalDays(interval) = recurrenceCalculator.rule(for: task.frequency), interval > 1 {
+                    return dayIntervalPlanner.makeCandidates(
+                        for: task, interval: interval, input: input, horizon: horizon,
+                        urgentCandidates: urgentCandidates
+                    )
                 }
 
                 let demand = regularDemand(
@@ -154,9 +162,16 @@ final class SchedulingCandidateGenerator {
             ).day.map { $0 + 1 } ?? 0
             return (Int((Double(activeDays) / Double(interval)).rounded()), activationDate)
         case let .weeklyQuota(count):
+            guard let weekStart = calendar.date(byAdding: .day, value: -6, to: horizon.endDate) else {
+                return (0, activationDate)
+            }
+            let fulfillmentStart = max(
+                calendar.startOfDay(for: weekStart),
+                calendar.startOfDay(for: task.createdAt)
+            )
             let activeDays = calendar.dateComponents(
                 [.day],
-                from: activationDate,
+                from: fulfillmentStart,
                 to: horizon.endDate
             ).day.map { $0 + 1 } ?? 0
             return (
@@ -165,7 +180,7 @@ final class SchedulingCandidateGenerator {
                     activeDays: activeDays,
                     periodDays: 7
                 ),
-                activationDate
+                fulfillmentStart
             )
         case let .monthlyQuota(count):
             return monthlyQuotaDemand(

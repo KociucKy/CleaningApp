@@ -35,14 +35,18 @@ final class SchedulingCandidateAllocator {
         }
         var allocations: [ScheduledCandidateAllocation] = []
         var unplacedCandidates: [SchedulingCandidate] = []
+        var lastIntervalAssignment: [UUID: Date] = [:]
 
         for candidate in sortedCandidates {
+            let lastAssignment = lastIntervalAssignment[candidate.task.id]
+            let intervalAnchor = [lastAssignment, candidate.intervalAnchorDate].compactMap { $0 }.max()
             guard let date = preferredDate(
                 for: candidate,
                 horizon: horizon,
                 dailyLimit: dailyLimit,
                 dayStates: dayStates,
-                calendar: calendar
+                calendar: calendar,
+                after: candidate.preferredIntervalDays == nil ? nil : intervalAnchor
             ), let index = dayStates.firstIndex(where: { $0.date == date })
             else {
                 unplacedCandidates.append(candidate)
@@ -54,6 +58,9 @@ final class SchedulingCandidateAllocator {
                 duration: candidate.effectiveDuration,
                 dailyLimit: dailyLimit
             )
+            if candidate.preferredIntervalDays != nil {
+                lastIntervalAssignment[candidate.task.id] = date
+            }
             allocations.append(
                 ScheduledCandidateAllocation(
                     candidate: candidate,
@@ -142,6 +149,12 @@ final class SchedulingCandidateAllocator {
         if firstEligibleDayCount != secondEligibleDayCount {
             return firstEligibleDayCount < secondEligibleDayCount
         }
+        if first.task.id != second.task.id {
+            return first.task.id.uuidString < second.task.id.uuidString
+        }
+        if let firstDate = first.preferredDate, let secondDate = second.preferredDate, firstDate != secondDate {
+            return firstDate < secondDate
+        }
         return first.id.uuidString < second.id.uuidString
     }
 
@@ -161,10 +174,11 @@ final class SchedulingCandidateAllocator {
         horizon: SchedulingHorizon,
         dailyLimit: Int,
         dayStates: [DayState],
-        calendar: Calendar
+        calendar: Calendar,
+        after previousAssignment: Date?
     ) -> Date? {
         let eligibleDays = horizon.days.filter { day in
-            isEligible(
+            (previousAssignment.map { day > $0 } ?? true) && isEligible(
                 candidate,
                 for: day,
                 dailyLimit: dailyLimit,
@@ -181,6 +195,15 @@ final class SchedulingCandidateAllocator {
             return nil
         }
 
+        if candidate.preferredDate != nil, candidate.preferredIntervalDays != nil {
+            return eligibleDays.dropFirst().reduce(firstEligibleDay) { preferredDay, day in
+                isPreferredIntervalDay(
+                    day, over: preferredDay, for: candidate, dayStates: dayStates, calendar: calendar
+                )
+                    ? day : preferredDay
+            }
+        }
+
         return eligibleDays.dropFirst().reduce(firstEligibleDay) { preferredDay, day in
             isPreferredRegularDay(
                 day,
@@ -190,6 +213,46 @@ final class SchedulingCandidateAllocator {
                 calendar: calendar
             ) ? day : preferredDay
         }
+    }
+
+    private func isPreferredIntervalDay(
+        _ first: Date,
+        over second: Date,
+        for candidate: SchedulingCandidate,
+        dayStates: [DayState],
+        calendar: Calendar
+    ) -> Bool {
+        guard let preferredDate = candidate.preferredDate, let interval = candidate.preferredIntervalDays else {
+            return first < second
+        }
+        let firstGap = intervalShortfall(for: candidate, on: first, interval: interval,
+                                         dayStates: dayStates, calendar: calendar)
+        let secondGap = intervalShortfall(for: candidate, on: second, interval: interval,
+                                          dayStates: dayStates, calendar: calendar)
+        if firstGap != secondGap { return firstGap < secondGap }
+
+        let firstDistance = abs(calendar.dateComponents([.day], from: preferredDate, to: first).day ?? 0)
+        let secondDistance = abs(calendar.dateComponents([.day], from: preferredDate, to: second).day ?? 0)
+        if firstDistance != secondDistance { return firstDistance < secondDistance }
+        if (first >= preferredDate) != (second >= preferredDate) { return first >= preferredDate }
+        return isPreferredRegularDay(first, over: second, for: candidate, dayStates: dayStates, calendar: calendar)
+    }
+
+    private func intervalShortfall(
+        for candidate: SchedulingCandidate,
+        on date: Date,
+        interval: Int,
+        dayStates: [DayState],
+        calendar: Calendar
+    ) -> Int {
+        let referenceDistance = candidate.spacingReferenceDates.compactMap {
+            calendar.dateComponents([.day], from: $0, to: date).day.map(abs)
+        }.min() ?? .max
+        let plannedDistance = nearestOccurrenceDistance(
+            for: candidate.task.id, from: date, dayStates: dayStates, calendar: calendar
+        )
+        let nearest = min(referenceDistance, plannedDistance)
+        return nearest >= interval ? 0 : interval - nearest
     }
 
     private func isPreferredRegularDay(
