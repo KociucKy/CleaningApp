@@ -105,7 +105,8 @@ struct ScheduleCompletionHistoryTests {
             scheduledTaskManager: scheduled,
             completedTaskManager: completions,
             skippedTaskManager: SkippedTaskManager(repository: SwiftDataSkippedTaskRepository(container: container)),
-            completionTransaction: SwiftDataCompletionTransactionRepository(container: container)
+            completionTransaction: SwiftDataCompletionTransactionRepository(container: container),
+            skipTransaction: SwiftDataSkipTransactionRepository(container: container)
         )
         let today = Calendar.current.startOfDay(for: Date())
         let room = Room(name: "Kitchen", kind: .kitchen)

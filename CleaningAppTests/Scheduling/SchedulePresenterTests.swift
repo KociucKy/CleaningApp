@@ -66,6 +66,34 @@ struct SchedulePresenterTests {
         #expect(ScheduleWeekday.thursday.localizedShortName(in: polishCalendar) == "Czw.")
     }
 
+    @Test func skipFailureShowsErrorWithoutRefreshing() {
+        let interactor = TestInteractor()
+        interactor.skipError = CleaningScheduleCoordinatorError.pendingPersistenceChanges
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .planned)
+
+        presenter.skip(row)
+
+        #expect(router.messages.count == 1)
+        #expect(interactor.fetchCount == 0)
+    }
+
+    @Test func undoSkipWithMissingHistoryShowsAnError() {
+        let interactor = TestInteractor()
+        interactor.undoSkipError = CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .skipped)
+
+        presenter.undoSkip(row)
+
+        #expect(router.messages.count == 1)
+        #expect(interactor.fetchCount == 0)
+    }
+
     // MARK: - Private
 
     private func makeDate(day: Int) throws -> Date {
@@ -85,6 +113,9 @@ struct SchedulePresenterTests {
         private let scheduledTasks: [ScheduledTask]
         private(set) var endDayCalls: [Date] = []
         private(set) var refreshCalls: [Date] = []
+        var skipError: Error?
+        var undoSkipError: Error?
+        private(set) var fetchCount = 0
 
         init(scheduledTasks: [ScheduledTask] = []) {
             self.scheduledTasks = scheduledTasks
@@ -99,7 +130,8 @@ struct SchedulePresenterTests {
         }
 
         func fetchAllScheduledTasks() throws -> [ScheduledTask] {
-            scheduledTasks
+            fetchCount += 1
+            return scheduledTasks
         }
 
         func fetchAllCompletedTasks() throws -> [CompletedTask] { [] }
@@ -121,7 +153,8 @@ struct SchedulePresenterTests {
         }
 
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
-            ScheduleMutation()
+            if let skipError { throw skipError }
+            return ScheduleMutation()
         }
 
         func rescheduleScheduledTask(
@@ -132,7 +165,9 @@ struct SchedulePresenterTests {
 
         func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {}
 
-        func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws {}
+        func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws {
+            if let undoSkipError { throw undoSkipError }
+        }
 
         func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
             endDayCalls.append(endedAt)
@@ -150,6 +185,7 @@ struct SchedulePresenterTests {
     }
 
     private final class TestRouter: ScheduleRouter {
-        func showError(message: String) {}
+        private(set) var messages: [String] = []
+        func showError(message: String) { messages.append(message) }
     }
 }

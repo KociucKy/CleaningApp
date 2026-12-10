@@ -164,7 +164,17 @@ final class SchedulePresenter {
 				dailyLimit: interactor.dailyScheduleLimit()
 			)
 			fetchSchedule(today: skippedAt)
-		} catch {}
+		} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory {
+			router.showError(message: String(localized: .init(
+				"schedule.error.inconsistent_skip",
+				defaultValue: "This task has inconsistent skip history. Your schedule was not changed."
+			)))
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.skip",
+				defaultValue: "The task could not be skipped. Please try again."
+			)))
+		}
 	}
 
 	func reschedule(
@@ -205,6 +215,12 @@ final class SchedulePresenter {
 		do {
 			try interactor.undoSkipScheduledTask(id: task.id, restoredAt: restoredAt)
 			fetchSchedule(today: restoredAt)
+			} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory,
+			        CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound {
+				router.showError(message: String(localized: .init(
+					"schedule.error.inconsistent_skip",
+					defaultValue: "This task has inconsistent skip history. Your schedule was not changed."
+				)))
 			} catch CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled {
 				router.showError(message: String(localized: .init(
 					"schedule.error.undo_skip_handled",

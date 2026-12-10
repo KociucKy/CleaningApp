@@ -12,6 +12,7 @@
 		03EFF9949424A9F641D18C2D /* ScheduledTaskManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12618D3EC8D0BA2192A13AA /* ScheduledTaskManagerTests.swift */; };
 		06478080EBDB7AE9B66F24CD /* CompletedTask+Mock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E778565D867BBC1F458B46 /* CompletedTask+Mock.swift */; };
 		0704A92D2771CC0D5D61EA5A /* CustomRoomSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27C91A094946BE20AF854429 /* CustomRoomSheetView.swift */; };
+		077994E312273C7A14B176B7 /* SkipHistoryIntegrityAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15F38606F86787751184FF67 /* SkipHistoryIntegrityAnalyzer.swift */; };
 		07A42F5D1C458C48C22E4658 /* OnbLabelRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78DF47D03FC2C5F91144DDF /* OnbLabelRowView.swift */; };
 		08FD7D4444B82C30EBEBA5BD /* AddCustomTaskSheetRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8506A8E59D58AC8B684090D9 /* AddCustomTaskSheetRouter.swift */; };
 		0CEB42B7599149CBEAD8775C /* RoomsDetailsRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0129E8A435A68DF8A1A81AE1 /* RoomsDetailsRouter.swift */; };
@@ -78,6 +79,7 @@
 		51D63853A90CA42433036764 /* ActivityLogEditPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CF1853E82A21D6A3962F675 /* ActivityLogEditPresenter.swift */; };
 		5247C92F906FC7ED216380E7 /* CustomRoomSheetRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD494FB36F4F40B6D3D54408 /* CustomRoomSheetRouter.swift */; };
 		5369BA2A1EBAB8CCC9668751 /* ActivityLogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06CB7C05D7E346F7D84486D7 /* ActivityLogView.swift */; };
+		53DF090D1A7764AD718E0F8C /* SkipHistoryChange.swift in Sources */ = {isa = PBXBuildFile; fileRef = B67DD43BBF852A701437893F /* SkipHistoryChange.swift */; };
 		550DC677AAFFD98CB7843423 /* OnbTaskSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBF40B92CCF38074D175B4EF /* OnbTaskSelectionView.swift */; };
 		55279F25D24801001992D565 /* RoomManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09540A2A6E9909C793768656 /* RoomManager.swift */; };
 		56011B88B335A95A59AE97DC /* SkippedTaskMapperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6436FDACB6DF5492119B6B52 /* SkippedTaskMapperTests.swift */; };
@@ -127,6 +129,7 @@
 		7ABF1134FF1908DFBD12E7B5 /* CompletionTrendRange.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED4EC946A82C37F45705E2D /* CompletionTrendRange.swift */; };
 		7B37847096436D00265C13AA /* CompletionReconciliationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABDCBBC8564A41AE3551C1E8 /* CompletionReconciliationService.swift */; };
 		7DD8B0BC0761EAEDA2B3B1F1 /* CompletionReconciliationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B49FB6E0B3330FBA163BD59 /* CompletionReconciliationTests.swift */; };
+		7FE579A4A7C97D62ABA090C9 /* SwiftDataSkipTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7106595E2851ED0C1A86D42D /* SwiftDataSkipTransactionRepository.swift */; };
 		807D70518AE4ACBA68674C60 /* RoomsAnimationConfigurationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E7D93FB416C78D071E6CE78 /* RoomsAnimationConfigurationTests.swift */; };
 		818F3CD04EBCE58D965608D5 /* ScheduleDaySummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC9C9498A86FEF974A119E2F /* ScheduleDaySummaryView.swift */; };
 		84107A9C6340714D62902177 /* OnbRoomSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F22284197EE259C1B9CE2F8 /* OnbRoomSelectionView.swift */; };
@@ -141,6 +144,7 @@
 		8E53A9EE26466EE82528685E /* RoomsDetailsTaskCompletionInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D58988A90F58EA268DD61C2 /* RoomsDetailsTaskCompletionInteractor.swift */; };
 		900487D7A3420EF54901A9FB /* NotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 756F5DDDBE87899B13B8EA6F /* NotificationScheduler.swift */; };
 		90DA6AADEE237AD919A6233C /* test_completedView_defaultState.1.png in Resources */ = {isa = PBXBuildFile; fileRef = E35124088DC0416E72F7D84F /* test_completedView_defaultState.1.png */; };
+		91A596BD19504FF4D195C505 /* SkipTransactionRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2A48F61D4757910737D0B6C /* SkipTransactionRepositoryTests.swift */; };
 		928DE63BA7E470BE18F00E7F /* Dependencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59DAE0D40E06A812553C5159 /* Dependencies.swift */; };
 		9377E4950EE849D99B2AEE11 /* DependenciesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 456D246C8A73D3BE46BB8C8A /* DependenciesTests.swift */; };
 		94682685827112BBEBE86047 /* RoomType.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF60569305F41DA586B68136 /* RoomType.swift */; };
@@ -158,6 +162,7 @@
 		A16DECA26E2C7609B459EC5E /* SchedulingFrequencyRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A655FB37BC2DCC9EF9BABB7 /* SchedulingFrequencyRule.swift */; };
 		A2A0A6A69495913820377A5F /* DevSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D691336165A1FBC235AF4C /* DevSettingsView.swift */; };
 		A34805429F822001BC54028F /* RoomMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C1CC7561CB8AB09A62ED729 /* RoomMapper.swift */; };
+		A34B3D2DF6B378CD1AF6CBFC /* SkipCoordinatorAtomicityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE29FDC4DCAE94476B5E9F4 /* SkipCoordinatorAtomicityTests.swift */; };
 		A4291CFBE04A263F775D2486 /* RoomTaskManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4767ACD3FB04C230D7563A /* RoomTaskManagerTests.swift */; };
 		A4E09DE0F5A8C594A0F83533 /* SchedulePresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7DA6C92F992053E7CEF011 /* SchedulePresenter.swift */; };
 		A4FDE7B5601D25083D4AEE8D /* RoomCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AC41E3B949AAB29120B26DC /* RoomCardView.swift */; };
@@ -188,6 +193,7 @@
 		BC5F8DDFD7DD8676BC6A1E3B /* SettingsPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0586BBB36259A8160BEC67DE /* SettingsPresenter.swift */; };
 		C049F1371218279EC1E8CE83 /* CustomRoomSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2159FE401EE1E70E92081E26 /* CustomRoomSelection.swift */; };
 		C11EC5F388F1EB129E2619AE /* CoreInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82AF2621099823CB83B58C83 /* CoreInteractor.swift */; };
+		C1A251ED793159BF0B26DBD9 /* SkipTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70FAC2B07F5B42274441F706 /* SkipTransactionRepository.swift */; };
 		C266695A2DCBD98E4E26C5C0 /* RoomsDetailsHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C76F83E7B801BE22702D3F /* RoomsDetailsHeaderView.swift */; };
 		C2C3938FD93FB7B8C2228EE0 /* ScheduleTaskRescheduleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AACDE4460229A04827AC787 /* ScheduleTaskRescheduleView.swift */; };
 		C4B1DE558EBE6056FC179C9C /* AppEntryPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 889AF99FDF4627D03B62EAB5 /* AppEntryPoint.swift */; };
@@ -257,6 +263,7 @@
 		FAAFCE7F92843AD41AEBEC37 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 497A6AA21D4872AA478FDEC5 /* SnapshotTesting */; };
 		FAC6AE77E04DC7B53D7B8EA8 /* ActivityLogPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77D04953E9B9BF4A20C857F9 /* ActivityLogPresenter.swift */; };
 		FB7CCC5686C0C3F0D06F85D6 /* test_completedView_withTimePickerHidden.1.png in Resources */ = {isa = PBXBuildFile; fileRef = 60562AEE8E54C16ADCCC6571 /* test_completedView_withTimePickerHidden.1.png */; };
+		FC2CB0DFDC1912C30FE4A085 /* MockSkipTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EC93DA7B25D27874335A7F1 /* MockSkipTransactionRepository.swift */; };
 		FC6D49478BCE117C5A126605 /* SchedulingInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E1DDFAAF291A62DEB12144 /* SchedulingInput.swift */; };
 		FCF5B26D24CAA016CDC05DCE /* MockRoomRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79ABC8C62B23EDC507697F22 /* MockRoomRepositoryTests.swift */; };
 		FD6BEF8D8A877CC0163254D3 /* OnboardingFlowStateCustomTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C01FFCCCB282C084F7927F6 /* OnboardingFlowStateCustomTaskTests.swift */; };
@@ -301,6 +308,7 @@
 		1279A0D9A3A7F31788C38276 /* HomeInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeInteractor.swift; sourceTree = "<group>"; };
 		145E6F8B4B46C24198BE2F9F /* SkippedTaskEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkippedTaskEntity.swift; sourceTree = "<group>"; };
 		15D27D80E3A7D5D6CD12FE36 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		15F38606F86787751184FF67 /* SkipHistoryIntegrityAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipHistoryIntegrityAnalyzer.swift; sourceTree = "<group>"; };
 		16060AF62D91656F7E96B70B /* test_welcomeView_defaultState.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = test_welcomeView_defaultState.1.png; sourceTree = "<group>"; };
 		163982E8B3A67F0B83FFCA8B /* TaskDuration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDuration.swift; sourceTree = "<group>"; };
 		183D23C0C9EEF4955C9CFF81 /* CompletedTaskManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletedTaskManagerTests.swift; sourceTree = "<group>"; };
@@ -310,6 +318,7 @@
 		1D2CA94807F27CEB7C64AB55 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1E88A6C669C60BF10EE27FC5 /* MockRoomTaskRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRoomTaskRepositoryTests.swift; sourceTree = "<group>"; };
 		1E8EA471BB6EADB15C33C68B /* ScheduledTaskRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledTaskRepository.swift; sourceTree = "<group>"; };
+		1EC93DA7B25D27874335A7F1 /* MockSkipTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockSkipTransactionRepository.swift; sourceTree = "<group>"; };
 		1EDA24AC752686DDF8750400 /* SchedulingCandidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingCandidate.swift; sourceTree = "<group>"; };
 		1F7DA6C92F992053E7CEF011 /* SchedulePresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulePresenter.swift; sourceTree = "<group>"; };
 		1FB677E2E60421D0087E3E6B /* ScheduleTaskCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTaskCardView.swift; sourceTree = "<group>"; };
@@ -324,6 +333,7 @@
 		2B24DB25513A066A7DB241C3 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		2CD000F8959137514F5A58EF /* SchedulingRecurrenceCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingRecurrenceCalculatorTests.swift; sourceTree = "<group>"; };
 		2CF1853E82A21D6A3962F675 /* ActivityLogEditPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLogEditPresenter.swift; sourceTree = "<group>"; };
+		2EE29FDC4DCAE94476B5E9F4 /* SkipCoordinatorAtomicityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipCoordinatorAtomicityTests.swift; sourceTree = "<group>"; };
 		2F7678F4A3C496BF734FACB9 /* SchedulingOccurrenceAnalyzerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingOccurrenceAnalyzerTests.swift; sourceTree = "<group>"; };
 		3073A6B2E1C35A8795FDF909 /* CompletionTrendService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionTrendService.swift; sourceTree = "<group>"; };
 		3085BBA28EEBC3368BDFF501 /* OnbAddCustomTaskSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbAddCustomTaskSheetView.swift; sourceTree = "<group>"; };
@@ -395,6 +405,8 @@
 		6AC41E3B949AAB29120B26DC /* RoomCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomCardView.swift; sourceTree = "<group>"; };
 		6D69DE434EC1AC78114225DB /* RoomRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomRepository.swift; sourceTree = "<group>"; };
 		6F9E29C111325DB3C5415DE8 /* DependencyContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DependencyContainer.swift; sourceTree = "<group>"; };
+		70FAC2B07F5B42274441F706 /* SkipTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipTransactionRepository.swift; sourceTree = "<group>"; };
+		7106595E2851ED0C1A86D42D /* SwiftDataSkipTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataSkipTransactionRepository.swift; sourceTree = "<group>"; };
 		7169DE26CFCF523DD6FC96FA /* ScheduleDaySummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleDaySummary.swift; sourceTree = "<group>"; };
 		756F5DDDBE87899B13B8EA6F /* NotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationScheduler.swift; sourceTree = "<group>"; };
 		761928BFF5966EA948E72736 /* icon.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = icon.json; sourceTree = "<group>"; };
@@ -463,6 +475,7 @@
 		B4DA8899785FFD1944EA5E19 /* CleaningScheduleCoordinatorError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleaningScheduleCoordinatorError.swift; sourceTree = "<group>"; };
 		B5103E41DB4A533D36412BB7 /* MockSkippedTaskRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockSkippedTaskRepositoryTests.swift; sourceTree = "<group>"; };
 		B6197EE2F99B046159A537F2 /* SchedulingAllocationResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingAllocationResult.swift; sourceTree = "<group>"; };
+		B67DD43BBF852A701437893F /* SkipHistoryChange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipHistoryChange.swift; sourceTree = "<group>"; };
 		B6AE3D2C2777ECA1BF927C05 /* SchedulingCandidateAllocatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingCandidateAllocatorTests.swift; sourceTree = "<group>"; };
 		B72F34B4C9D22801C15BBC13 /* RoomsPresenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsPresenterTests.swift; sourceTree = "<group>"; };
 		BBF40B92CCF38074D175B4EF /* OnbTaskSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbTaskSelectionView.swift; sourceTree = "<group>"; };
@@ -489,6 +502,7 @@
 		CF60569305F41DA586B68136 /* RoomType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomType.swift; sourceTree = "<group>"; };
 		D1B895D2F6B55966FBDCCFD8 /* FrequencyEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequencyEncoder.swift; sourceTree = "<group>"; };
 		D1E603404DFA99CB258C05FA /* RoomsDetailsTaskCompletionPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsTaskCompletionPresenter.swift; sourceTree = "<group>"; };
+		D2A48F61D4757910737D0B6C /* SkipTransactionRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipTransactionRepositoryTests.swift; sourceTree = "<group>"; };
 		D3E778565D867BBC1F458B46 /* CompletedTask+Mock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CompletedTask+Mock.swift"; sourceTree = "<group>"; };
 		D4C76F83E7B801BE22702D3F /* RoomsDetailsHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsHeaderView.swift; sourceTree = "<group>"; };
 		D88D4A2A83110D7342AE6490 /* CustomRoomSheetPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomRoomSheetPresenter.swift; sourceTree = "<group>"; };
@@ -580,9 +594,14 @@
 			isa = PBXGroup;
 			children = (
 				4D848D3402978105382264E4 /* MockSkippedTaskRepository.swift */,
+				1EC93DA7B25D27874335A7F1 /* MockSkipTransactionRepository.swift */,
+				B67DD43BBF852A701437893F /* SkipHistoryChange.swift */,
+				15F38606F86787751184FF67 /* SkipHistoryIntegrityAnalyzer.swift */,
 				F93126C7994D919E714D9C25 /* SkippedTaskManager.swift */,
 				51DB43F7A91758B963D81751 /* SkippedTaskMapper.swift */,
 				93FB83C23FDBCF830D22DD63 /* SkippedTaskRepository.swift */,
+				70FAC2B07F5B42274441F706 /* SkipTransactionRepository.swift */,
+				7106595E2851ED0C1A86D42D /* SwiftDataSkipTransactionRepository.swift */,
 			);
 			path = SkippedTask;
 			sourceTree = "<group>";
@@ -1314,6 +1333,8 @@
 				0EA60C6FD1E0CA3560FB5A9A /* SchedulingOccurrenceChainTests.swift */,
 				2CD000F8959137514F5A58EF /* SchedulingRecurrenceCalculatorTests.swift */,
 				78A6903602F76F483F09159F /* SchedulingServiceTests.swift */,
+				2EE29FDC4DCAE94476B5E9F4 /* SkipCoordinatorAtomicityTests.swift */,
+				D2A48F61D4757910737D0B6C /* SkipTransactionRepositoryTests.swift */,
 			);
 			path = Scheduling;
 			sourceTree = "<group>";
@@ -1708,6 +1729,8 @@
 				D3B7ACABF146018BE5CD3C24 /* SchedulingOccurrenceChainTests.swift in Sources */,
 				D945436084E78DBE6EC20352 /* SchedulingRecurrenceCalculatorTests.swift in Sources */,
 				E677438DF9F90DD6B5B94323 /* SchedulingServiceTests.swift in Sources */,
+				A34B3D2DF6B378CD1AF6CBFC /* SkipCoordinatorAtomicityTests.swift in Sources */,
+				91A596BD19504FF4D195C505 /* SkipTransactionRepositoryTests.swift in Sources */,
 				E6BA6EC4C3FB1C648641F578 /* SkippedTaskManagerTests.swift in Sources */,
 				56011B88B335A95A59AE97DC /* SkippedTaskMapperTests.swift in Sources */,
 				66A8BF445AA2908B69FE2A23 /* Tags.swift in Sources */,
@@ -1786,6 +1809,7 @@
 				9FEC96F9E05AB066CC46CD80 /* MockRoomRepository.swift in Sources */,
 				79A97CC86E0AE1ADB58A22FB /* MockRoomTaskRepository.swift in Sources */,
 				28069B44CD7862FD45196237 /* MockScheduledTaskRepository.swift in Sources */,
+				FC2CB0DFDC1912C30FE4A085 /* MockSkipTransactionRepository.swift in Sources */,
 				36A47369ED0088DF2C941642 /* MockSkippedTaskRepository.swift in Sources */,
 				900487D7A3420EF54901A9FB /* NotificationScheduler.swift in Sources */,
 				7793C4C28CE8111E5AEF8E79 /* OnbAddCustomTaskSheetPresenter.swift in Sources */,
@@ -1886,6 +1910,9 @@
 				BC5F8DDFD7DD8676BC6A1E3B /* SettingsPresenter.swift in Sources */,
 				5A9A6932D3BCAAA765310A22 /* SettingsRouter.swift in Sources */,
 				ED1D59F87167E393AC90C389 /* SettingsView.swift in Sources */,
+				53DF090D1A7764AD718E0F8C /* SkipHistoryChange.swift in Sources */,
+				077994E312273C7A14B176B7 /* SkipHistoryIntegrityAnalyzer.swift in Sources */,
+				C1A251ED793159BF0B26DBD9 /* SkipTransactionRepository.swift in Sources */,
 				A13717E8F3F42DF8615BF890 /* SkippedTask+Mock.swift in Sources */,
 				EF77B6D3CD4F5C3EE96F2112 /* SkippedTask.swift in Sources */,
 				382A635835A8925DF2738026 /* SkippedTaskEntity+Mock.swift in Sources */,
@@ -1894,6 +1921,7 @@
 				DA04A1941432AF5A4D59AEB0 /* SkippedTaskMapper.swift in Sources */,
 				86837E43A0089B26E566FB5E /* SkippedTaskRepository.swift in Sources */,
 				ADE59EC02EE2292323CE8358 /* SwiftDataCompletionTransactionRepository.swift in Sources */,
+				7FE579A4A7C97D62ABA090C9 /* SwiftDataSkipTransactionRepository.swift in Sources */,
 				D51191FEAE209E4EE95EF76E /* TabBarView.swift in Sources */,
 				AFD89361F952EA57A94F3D38 /* TaskDuration.swift in Sources */,
 				95607A506EEABBF14468B0A1 /* TaskDurationStepperView.swift in Sources */,

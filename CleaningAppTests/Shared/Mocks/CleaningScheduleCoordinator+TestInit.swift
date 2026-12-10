@@ -14,7 +14,8 @@ extension CleaningScheduleCoordinator {
         calendar: Calendar = .current
     ) {
         guard let scheduledRepository = scheduledTaskManager.mockRepository,
-              let completedRepository = completedTaskManager.mockRepository else {
+              let completedRepository = completedTaskManager.mockRepository,
+              let skippedRepository = skippedTaskManager.mockRepository else {
             preconditionFailure("Tests must use matching mock repositories")
         }
         self.init(
@@ -25,6 +26,10 @@ extension CleaningScheduleCoordinator {
             completionTransaction: MockCompletionTransactionRepository(
                 scheduledRepository: scheduledRepository,
                 completedRepository: completedRepository
+            ),
+            skipTransaction: MockSkipTransactionRepository(
+                scheduledRepository: scheduledRepository,
+                skippedRepository: skippedRepository
             ),
             schedulingService: schedulingService,
             calendar: calendar

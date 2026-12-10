@@ -21,4 +21,6 @@ enum CleaningScheduleCoordinatorError: Error, Equatable {
     case duplicateCompletionHistory
     case completionDoesNotMatchScheduledTask
     case completionDateInFuture
+    case inconsistentSkipHistory
+    case pendingPersistenceChanges
 }

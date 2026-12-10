@@ -202,6 +202,7 @@ struct CompletionReconciliationTests {
                                 estimatedDuration: .fifteenMinutes, createdAt: now)
             let scheduledRepository = MockScheduledTaskRepository()
             let completedRepository = MockCompletedTaskRepository(items: [])
+            let skippedRepository = MockSkippedTaskRepository()
             let scheduled = ScheduledTaskManager(repository: scheduledRepository)
             let completions = CompletedTaskManager(repository: completedRepository)
             let transaction = MockCompletionTransactionRepository(
@@ -222,8 +223,12 @@ struct CompletionReconciliationTests {
             )
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
-                skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
-                completionTransaction: transaction, calendar: calendar
+                skippedTaskManager: SkippedTaskManager(repository: skippedRepository),
+                completionTransaction: transaction,
+                skipTransaction: MockSkipTransactionRepository(
+                    scheduledRepository: scheduledRepository, skippedRepository: skippedRepository
+                ),
+                calendar: calendar
             )
         }
 

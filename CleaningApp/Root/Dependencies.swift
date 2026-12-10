@@ -40,6 +40,7 @@ struct Dependencies {
 			completedTaskManager: services.completedTaskManager,
 			skippedTaskManager: services.skippedTaskManager,
 			completionTransaction: services.completionTransaction,
+			skipTransaction: services.skipTransaction,
 			schedulingService: schedulingService
 		)
 
@@ -73,6 +74,7 @@ struct Dependencies {
 			let roomRepository = MockRoomRepository()
 			let scheduledRepository = MockScheduledTaskRepository()
 			let completedRepository = MockCompletedTaskRepository()
+			let skippedRepository = MockSkippedTaskRepository()
 			return PersistenceServices(
 				roomManager: RoomManager(repository: roomRepository),
 				roomTaskManager: RoomTaskManager(
@@ -86,11 +88,15 @@ struct Dependencies {
 					repository: completedRepository
 				),
 				skippedTaskManager: SkippedTaskManager(
-					repository: MockSkippedTaskRepository()
+					repository: skippedRepository
 				),
 				completionTransaction: MockCompletionTransactionRepository(
 					scheduledRepository: scheduledRepository,
 					completedRepository: completedRepository
+				),
+				skipTransaction: MockSkipTransactionRepository(
+					scheduledRepository: scheduledRepository,
+					skippedRepository: skippedRepository
 				),
 				notificationScheduler: mockNotificationScheduler,
 				onboardingState: OnboardingState()
@@ -113,6 +119,7 @@ struct Dependencies {
 					repository: SwiftDataSkippedTaskRepository(container: modelContainer)
 				),
 				completionTransaction: SwiftDataCompletionTransactionRepository(container: modelContainer),
+				skipTransaction: SwiftDataSkipTransactionRepository(container: modelContainer),
 				notificationScheduler: NotificationScheduler(),
 				onboardingState: OnboardingState()
 			)
@@ -135,6 +142,7 @@ struct Dependencies {
 		let completedTaskManager: CompletedTaskManager
 		let skippedTaskManager: SkippedTaskManager
 		let completionTransaction: any CompletionTransactionRepository
+		let skipTransaction: any SkipTransactionRepository
 		let notificationScheduler: any NotificationScheduling
 		let onboardingState: OnboardingState
 
@@ -213,6 +221,7 @@ final class DevPreview {
 		)
 		let scheduledRepository = MockScheduledTaskRepository()
 		let completedRepository = MockCompletedTaskRepository()
+		let skippedRepository = MockSkippedTaskRepository()
 		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository)
 		completedTaskManager = CompletedTaskManager(repository: completedRepository)
 		completionTransaction = MockCompletionTransactionRepository(
@@ -220,7 +229,7 @@ final class DevPreview {
 			completedRepository: completedRepository
 		)
 		skippedTaskManager = SkippedTaskManager(
-			repository: MockSkippedTaskRepository()
+			repository: skippedRepository
 		)
 		#if MOCK
 			notificationScheduler = MockNotificationScheduler()
@@ -235,6 +244,10 @@ final class DevPreview {
 			completedTaskManager: completedTaskManager,
 			skippedTaskManager: skippedTaskManager,
 			completionTransaction: completionTransaction,
+			skipTransaction: MockSkipTransactionRepository(
+				scheduledRepository: scheduledRepository,
+				skippedRepository: skippedRepository
+			),
 			schedulingService: schedulingService
 		)
 		onboardingState = OnboardingState(showOnboarding: true)

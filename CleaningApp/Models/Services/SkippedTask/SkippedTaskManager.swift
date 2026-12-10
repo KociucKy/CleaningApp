@@ -7,6 +7,10 @@ final class SkippedTaskManager {
 	private let repository: any SkippedTaskRepository
 	private let mapper: SkippedTaskMapper
 
+	#if MOCK
+	var mockRepository: MockSkippedTaskRepository? { repository as? MockSkippedTaskRepository }
+	#endif
+
 	// MARK: - Init
 
 	init(

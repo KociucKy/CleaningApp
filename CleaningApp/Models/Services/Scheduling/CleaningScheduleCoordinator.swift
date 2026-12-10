@@ -11,6 +11,7 @@ final class CleaningScheduleCoordinator {
     private let completedTaskManager: CompletedTaskManager
     private let skippedTaskManager: SkippedTaskManager
     private let completionTransaction: any CompletionTransactionRepository
+    private let skipTransaction: any SkipTransactionRepository
     private let schedulingService: SchedulingService
     private let calendar: Calendar
 
@@ -22,6 +23,7 @@ final class CleaningScheduleCoordinator {
         completedTaskManager: CompletedTaskManager,
         skippedTaskManager: SkippedTaskManager,
         completionTransaction: any CompletionTransactionRepository,
+        skipTransaction: any SkipTransactionRepository,
         schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
     ) {
@@ -30,6 +32,7 @@ final class CleaningScheduleCoordinator {
         self.completedTaskManager = completedTaskManager
         self.skippedTaskManager = skippedTaskManager
         self.completionTransaction = completionTransaction
+        self.skipTransaction = skipTransaction
         self.schedulingService = schedulingService
         self.calendar = calendar
     }
@@ -186,6 +189,10 @@ final class CleaningScheduleCoordinator {
         guard scheduledTask.status == .planned else {
             throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
         }
+        let skipHistory = try skippedTaskManager.fetchAll()
+        guard !skipHistory.contains(where: { $0.scheduledTaskId == scheduledTaskId }) else {
+            throw CleaningScheduleCoordinatorError.inconsistentSkipHistory
+        }
         guard let task = try roomTaskManager.fetchAll().first(where: { $0.id == scheduledTask.taskId }) else {
             throw CleaningScheduleCoordinatorError.roomTaskNotFound
         }
@@ -205,7 +212,11 @@ final class CleaningScheduleCoordinator {
             originalDate: scheduledTask.originalScheduledDate,
             skippedAt: skippedAt
         )
-        let occurrences = try scheduledTaskManager.fetchAll().map {
+        let originalOccurrences = try scheduledTaskManager.fetchAll()
+        guard schedulingService.hasValidChain(for: scheduledTask.taskId, in: originalOccurrences) else {
+            throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+        }
+        let occurrences = originalOccurrences.map {
             $0.id == scheduledTaskId ? scheduledTask : $0
         }
         let mutation = schedulingService.makeSkipSuccessorMutation(
@@ -215,22 +226,19 @@ final class CleaningScheduleCoordinator {
                 tasks: try roomTaskManager.fetchAll(),
                 scheduledTasks: occurrences,
                 completedTasks: try completedTaskManager.fetchAll(),
-                skippedTasks: try skippedTaskManager.fetchAll(),
+                skippedTasks: skipHistory,
                 today: tomorrow,
                 dailyLimit: dailyLimit,
                 calendar: calendar
             )
         )
-        try skippedTaskManager.save(skippedTask)
-        do {
-            try scheduledTaskManager.apply(ScheduleMutation(
+        try skipTransaction.apply(
+            schedule: ScheduleMutation(
                 occurrencesToCreate: mutation.occurrencesToCreate,
                 occurrencesToUpdate: [scheduledTask] + mutation.occurrencesToUpdate
-            ))
-        } catch {
-            try skippedTaskManager.delete(skippedTask)
-            throw error
-        }
+            ),
+            history: .insert(skippedTask)
+        )
 
         return mutation
     }
@@ -242,10 +250,14 @@ final class CleaningScheduleCoordinator {
         guard scheduledTask.status == .skipped else {
             throw CleaningScheduleCoordinatorError.scheduledTaskIsNotSkipped
         }
-        guard let skippedTask = try skippedTaskManager.fetchAll().first(where: {
-            $0.scheduledTaskId == scheduledTaskId
-        }) else {
+        let matchingHistory = try skippedTaskManager.fetchAll().filter { $0.scheduledTaskId == scheduledTaskId }
+        guard let skippedTask = matchingHistory.first else {
             throw CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound
+        }
+        guard matchingHistory.count == 1,
+              skippedTask.taskId == scheduledTask.taskId,
+              skippedTask.originalDate == scheduledTask.originalScheduledDate else {
+            throw CleaningScheduleCoordinatorError.inconsistentSkipHistory
         }
 
         let allOccurrences = try scheduledTaskManager.fetchAll()
@@ -276,13 +288,10 @@ final class CleaningScheduleCoordinator {
         }
         scheduledTask.status = .planned
         scheduledTask.updatedAt = restoredAt
-        try skippedTaskManager.delete(skippedTask)
-        do {
-            try scheduledTaskManager.apply(ScheduleMutation(occurrencesToUpdate: [scheduledTask] + successors))
-        } catch {
-            try skippedTaskManager.save(skippedTask)
-            throw error
-        }
+        try skipTransaction.apply(
+            schedule: ScheduleMutation(occurrencesToUpdate: [scheduledTask] + successors),
+            history: .delete(skippedTask)
+        )
     }
 
     func reschedule(

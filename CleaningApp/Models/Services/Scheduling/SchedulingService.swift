@@ -11,6 +11,7 @@ final class SchedulingService {
     private let candidateGenerator: SchedulingCandidateGenerator
     private let candidateAllocator: SchedulingCandidateAllocator
     private let recurrenceCalculator: SchedulingRecurrenceCalculator
+    private let skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer
     private let logger = Logger(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
 
     // MARK: - Init
@@ -19,12 +20,14 @@ final class SchedulingService {
         occurrenceAnalyzer: SchedulingOccurrenceAnalyzer = SchedulingOccurrenceAnalyzer(),
         candidateGenerator: SchedulingCandidateGenerator = SchedulingCandidateGenerator(),
         candidateAllocator: SchedulingCandidateAllocator = SchedulingCandidateAllocator(),
-        recurrenceCalculator: SchedulingRecurrenceCalculator = SchedulingRecurrenceCalculator()
+        recurrenceCalculator: SchedulingRecurrenceCalculator = SchedulingRecurrenceCalculator(),
+        skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer = SkipHistoryIntegrityAnalyzer()
     ) {
         self.occurrenceAnalyzer = occurrenceAnalyzer
         self.candidateGenerator = candidateGenerator
         self.candidateAllocator = candidateAllocator
         self.recurrenceCalculator = recurrenceCalculator
+        self.skipHistoryIntegrityAnalyzer = skipHistoryIntegrityAnalyzer
     }
 
     // MARK: - Methods
@@ -54,6 +57,20 @@ final class SchedulingService {
     }
 
     func makeMutation(input: SchedulingInput) -> ScheduleMutation {
+        let inconsistentSkips = skipHistoryIntegrityAnalyzer.inconsistentOccurrenceIDs(
+            occurrences: input.scheduledTasks,
+            history: input.skippedTasks
+        )
+        if !inconsistentSkips.isEmpty {
+            logger.error("Found inconsistent skip history for \(inconsistentSkips.count) scheduled occurrence(s)")
+        }
+        let missingSkipOccurrences = skipHistoryIntegrityAnalyzer.historyIDsWithMissingOccurrences(
+            occurrences: input.scheduledTasks,
+            history: input.skippedTasks
+        )
+        if !missingSkipOccurrences.isEmpty {
+            logger.debug("Found \(missingSkipOccurrences.count) skip history record(s) without an occurrence")
+        }
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
             scheduledTasks: input.scheduledTasks,
