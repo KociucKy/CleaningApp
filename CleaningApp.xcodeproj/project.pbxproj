@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		028C8F38E9AE9E8FA85BF0C7 /* LongIntervalRecurrenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0CBE4E898F586EA9C2DC8B4 /* LongIntervalRecurrenceTests.swift */; };
 		036C06F38607D55E3EA061BF /* RoomRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D69DE434EC1AC78114225DB /* RoomRepository.swift */; };
 		03C9F87F67A8344A95F0A667 /* NavigationKit in Frameworks */ = {isa = PBXBuildFile; productRef = DAF75EB0EA1F15F9069C0DFD /* NavigationKit */; };
 		03EFF9949424A9F641D18C2D /* ScheduledTaskManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A12618D3EC8D0BA2192A13AA /* ScheduledTaskManagerTests.swift */; };
@@ -506,6 +507,7 @@
 		CC81A8C2F7665AF3CAA8A3AE /* RoomType+SuggestedTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RoomType+SuggestedTasks.swift"; sourceTree = "<group>"; };
 		CC965C72C50806C24A919146 /* CompletionHistoryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionHistoryService.swift; sourceTree = "<group>"; };
 		CF60569305F41DA586B68136 /* RoomType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomType.swift; sourceTree = "<group>"; };
+		D0CBE4E898F586EA9C2DC8B4 /* LongIntervalRecurrenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongIntervalRecurrenceTests.swift; sourceTree = "<group>"; };
 		D1B895D2F6B55966FBDCCFD8 /* FrequencyEncoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FrequencyEncoder.swift; sourceTree = "<group>"; };
 		D1E603404DFA99CB258C05FA /* RoomsDetailsTaskCompletionPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsTaskCompletionPresenter.swift; sourceTree = "<group>"; };
 		D2A48F61D4757910737D0B6C /* SkipTransactionRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipTransactionRepositoryTests.swift; sourceTree = "<group>"; };
@@ -1330,6 +1332,7 @@
 				9B49FB6E0B3330FBA163BD59 /* CompletionReconciliationTests.swift */,
 				C7905FB3B78DF1907D31C8FC /* CoreInteractorScheduleTests.swift */,
 				41A24E4AA1C1E0205248E409 /* DayIntervalRecurrenceTests.swift */,
+				D0CBE4E898F586EA9C2DC8B4 /* LongIntervalRecurrenceTests.swift */,
 				A5C187944282A33C3085F3EC /* ScheduleChainUndoTests.swift */,
 				92E2EB2642D4B367391BBF94 /* ScheduleCompletionHistoryTests.swift */,
 				A12618D3EC8D0BA2192A13AA /* ScheduledTaskManagerTests.swift */,
@@ -1708,6 +1711,7 @@
 				9377E4950EE849D99B2AEE11 /* DependenciesTests.swift in Sources */,
 				5773D60406AFB1D38BEAC261 /* FrequencyEncoderTests.swift in Sources */,
 				5BA3485CF932171768C9153E /* FrequencySelectorOptionTests.swift in Sources */,
+				028C8F38E9AE9E8FA85BF0C7 /* LongIntervalRecurrenceTests.swift in Sources */,
 				C589D0BF066519D02DE035B4 /* MockCompletedTaskRepositoryTests.swift in Sources */,
 				FCF5B26D24CAA016CDC05DCE /* MockRoomRepositoryTests.swift in Sources */,
 				A6C2DA68D6569A3663C852F6 /* MockRoomTaskRepositoryTests.swift in Sources */,

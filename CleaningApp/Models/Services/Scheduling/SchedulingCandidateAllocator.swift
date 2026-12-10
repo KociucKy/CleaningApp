@@ -204,6 +204,10 @@ final class SchedulingCandidateAllocator {
             }
         }
 
+        if let preferredDate = candidate.preferredDate {
+            return eligibleDays.first(where: { $0 >= preferredDate }) ?? eligibleDays.last
+        }
+
         return eligibleDays.dropFirst().reduce(firstEligibleDay) { preferredDay, day in
             isPreferredRegularDay(
                 day,

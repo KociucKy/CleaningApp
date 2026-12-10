@@ -85,7 +85,8 @@ final class SchedulingCandidateGenerator {
                     SchedulingCandidate(
                         task: task,
                         kind: .regular,
-                        earliestDate: activationDate
+                        earliestDate: activationDate,
+                        preferredDate: demand.preferredDate
                     )
                 }
             }
@@ -145,7 +146,7 @@ final class SchedulingCandidateGenerator {
         completedTasks: [CompletedTask],
         scheduledTasks: [ScheduledTask],
         recurrenceCalculator: SchedulingRecurrenceCalculator
-    ) -> (targetCount: Int, fulfillmentStartDate: Date) {
+    ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?) {
         switch recurrenceCalculator.rule(for: task.frequency) {
         case .intervalDays(1):
             let targetCount = calendar.dateComponents(
@@ -153,17 +154,17 @@ final class SchedulingCandidateGenerator {
                 from: activationDate,
                 to: horizon.endDate
             ).day.map { $0 + 1 } ?? 0
-            return (targetCount, activationDate)
+            return (targetCount, activationDate, nil)
         case let .intervalDays(interval):
             let activeDays = calendar.dateComponents(
                 [.day],
                 from: activationDate,
                 to: horizon.endDate
             ).day.map { $0 + 1 } ?? 0
-            return (Int((Double(activeDays) / Double(interval)).rounded()), activationDate)
+            return (Int((Double(activeDays) / Double(interval)).rounded()), activationDate, nil)
         case let .weeklyQuota(count):
             guard let weekStart = calendar.date(byAdding: .day, value: -6, to: horizon.endDate) else {
-                return (0, activationDate)
+                return (0, activationDate, nil)
             }
             let fulfillmentStart = max(
                 calendar.startOfDay(for: weekStart),
@@ -180,16 +181,18 @@ final class SchedulingCandidateGenerator {
                     activeDays: activeDays,
                     periodDays: 7
                 ),
-                fulfillmentStart
+                fulfillmentStart,
+                nil
             )
         case let .monthlyQuota(count):
-            return monthlyQuotaDemand(
+            let demand = monthlyQuotaDemand(
                 count: count,
                 taskCreatedAt: task.createdAt,
                 horizon: horizon,
                 calendar: calendar,
                 recurrenceCalculator: recurrenceCalculator
             )
+            return (demand.targetCount, demand.fulfillmentStartDate, nil)
         case let .intervalWeeks(interval):
             return rollingIntervalDemand(
                 component: .weekOfYear,
@@ -265,7 +268,7 @@ final class SchedulingCandidateGenerator {
         completedTasks: [CompletedTask],
         scheduledTasks: [ScheduledTask],
         calendar: Calendar
-    ) -> (targetCount: Int, fulfillmentStartDate: Date) {
+    ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?) {
         let completionDates = completedTasks.compactMap { completedTask -> Date? in
             guard completedTask.taskId == task.id else {
                 return nil
@@ -274,28 +277,26 @@ final class SchedulingCandidateGenerator {
             return completionDate <= horizon.endDate ? completionDate : nil
         }
         let reservationDates = scheduledTasks.compactMap { scheduledTask -> Date? in
-            guard scheduledTask.taskId == task.id,
-                  scheduledTask.status == .planned,
-                  scheduledTask.scheduledDate <= horizon.endDate
-            else {
+            guard scheduledTask.taskId == task.id, scheduledTask.status == .planned else {
                 return nil
             }
-            return scheduledTask.scheduledDate
+            let reservationDate = calendar.startOfDay(for: scheduledTask.scheduledDate)
+            return reservationDate <= horizon.endDate ? reservationDate : nil
         }
         let latestActivityDate = (completionDates + reservationDates).max()
 
         guard let latestActivityDate else {
-            return (1, activationDate)
+            return (1, activationDate, nil)
         }
         guard let nextPreferredDate = calendar.date(
             byAdding: component,
             value: interval,
             to: latestActivityDate
         ) else {
-            return (0, activationDate)
+            return (0, activationDate, nil)
         }
 
-        return (nextPreferredDate <= horizon.endDate ? 1 : 0, activationDate)
+        return (nextPreferredDate <= horizon.endDate ? 1 : 0, activationDate, nextPreferredDate)
     }
 
     private func fulfilledCount(
