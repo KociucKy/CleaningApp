@@ -32,6 +32,11 @@ final class RoomTaskManager {
 		return entities.map(mapper.toDomain)
 	}
 
+	func fetchRoom(for roomId: UUID) throws -> Room? {
+		guard let room = try roomRepository.fetch(by: roomId) else { return nil }
+		return RoomMapper().toDomain(room)
+	}
+
 	func save(_ model: RoomTask) throws {
 		guard let roomEntity = try roomRepository.fetch(by: model.roomId) else {
 			return

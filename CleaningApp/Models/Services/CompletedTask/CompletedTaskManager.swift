@@ -7,6 +7,10 @@ final class CompletedTaskManager {
 	private let repository: any CompletedTaskRepository
 	private let mapper: CompletedTaskMapper
 
+	#if MOCK
+	var mockRepository: MockCompletedTaskRepository? { repository as? MockCompletedTaskRepository }
+	#endif
+
 	// MARK: - Init
 
 	init(
@@ -22,6 +26,10 @@ final class CompletedTaskManager {
 	func fetchAll() throws -> [CompletedTask] {
 		let entities = try repository.fetchAll()
 		return entities.map(mapper.toDomain)
+	}
+
+	func fetchSingle(for id: UUID) throws -> CompletedTask? {
+		try repository.fetchSingle(for: id).map(mapper.toDomain)
 	}
 
 	func fetchAll(for taskId: UUID) throws -> [CompletedTask] {
@@ -42,6 +50,11 @@ final class CompletedTaskManager {
 	func fetchAll(forRoomId roomId: UUID, limit: Int, offset: Int) throws -> [CompletedTask] {
 		let entities = try repository.fetchAllForRoomId(roomId, limit: limit, offset: offset)
 		return entities.map(mapper.toDomain)
+	}
+
+	func fetchAll(forRoomId roomId: UUID, legacyTaskIDs: [UUID], limit: Int, offset: Int) throws -> [CompletedTask] {
+		try repository.fetchAllForRoomId(roomId, legacyTaskIDs: legacyTaskIDs, limit: limit, offset: offset)
+			.map(mapper.toDomain)
 	}
 
 	func save(_ item: CompletedTask) throws {

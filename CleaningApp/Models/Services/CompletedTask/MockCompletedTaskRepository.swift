@@ -53,6 +53,16 @@ final class MockCompletedTaskRepository: CompletedTaskRepository {
 			.map { $0 }
 	}
 
+	func fetchAllForRoomId(_ id: UUID, legacyTaskIDs: [UUID], limit: Int, offset: Int) throws -> [CompletedTaskEntity] {
+		if let error { throw error }
+		let taskIDs = Set(legacyTaskIDs)
+		return Array(items.filter {
+			$0.roomId == id || ($0.roomId == nil && $0.scheduledTaskId != nil && taskIDs.contains($0.taskId))
+		}.sorted {
+			$0.completedAt == $1.completedAt ? $0.id.uuidString < $1.id.uuidString : $0.completedAt > $1.completedAt
+		}.dropFirst(offset).prefix(limit))
+	}
+
 	func fetchSingle(for id: UUID) throws -> CompletedTaskEntity? {
 		items.filter { $0.id == id }.first
 	}

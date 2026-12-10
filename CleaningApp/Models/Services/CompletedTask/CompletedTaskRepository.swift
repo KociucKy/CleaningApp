@@ -8,6 +8,7 @@ protocol CompletedTaskRepository {
 	func fetchAllForTaskIDs(_ ids: [UUID]) throws -> [CompletedTaskEntity]
 	func fetchAllForRoomId(_ id: UUID) throws -> [CompletedTaskEntity]
 	func fetchAllForRoomId(_ id: UUID, limit: Int, offset: Int) throws -> [CompletedTaskEntity]
+	func fetchAllForRoomId(_ id: UUID, legacyTaskIDs: [UUID], limit: Int, offset: Int) throws -> [CompletedTaskEntity]
 	func fetchSingle(for id: UUID) throws -> CompletedTaskEntity?
 	func save(_ item: CompletedTaskEntity) throws
 	func update(_ item: CompletedTaskEntity) throws
@@ -70,6 +71,18 @@ final class SwiftDataCompletedTaskRepository: CompletedTaskRepository {
 		var descriptor = FetchDescriptor<CompletedTaskEntity>(
 			predicate: #Predicate { $0.roomId == id },
 			sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+		)
+		descriptor.fetchLimit = limit
+		descriptor.fetchOffset = offset
+		return try mainContext.fetch(descriptor)
+	}
+
+	func fetchAllForRoomId(_ id: UUID, legacyTaskIDs: [UUID], limit: Int, offset: Int) throws -> [CompletedTaskEntity] {
+		var descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate {
+				$0.roomId == id || ($0.roomId == nil && $0.scheduledTaskId != nil && legacyTaskIDs.contains($0.taskId))
+			},
+			sortBy: [SortDescriptor(\.completedAt, order: .reverse), SortDescriptor(\.id)]
 		)
 		descriptor.fetchLimit = limit
 		descriptor.fetchOffset = offset

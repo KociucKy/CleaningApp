@@ -8,6 +8,7 @@ struct CompletedTask: Identifiable {
     let roomId: UUID?
     let roomName: String?
     let taskName: String?
+    let currentTaskName: String?
     let scheduledTaskId: UUID?
     let completedAt: Date
     var measuredDuration: Int?
@@ -20,6 +21,7 @@ struct CompletedTask: Identifiable {
         roomId: UUID? = nil,
         roomName: String? = nil,
         taskName: String? = nil,
+        currentTaskName: String? = nil,
         scheduledTaskId: UUID? = nil,
         completedAt: Date = Date(),
         measuredDuration: Int? = nil
@@ -29,6 +31,7 @@ struct CompletedTask: Identifiable {
         self.roomId = roomId
         self.roomName = roomName
         self.taskName = taskName
+        self.currentTaskName = currentTaskName
         self.scheduledTaskId = scheduledTaskId
         self.completedAt = completedAt
         self.measuredDuration = measuredDuration

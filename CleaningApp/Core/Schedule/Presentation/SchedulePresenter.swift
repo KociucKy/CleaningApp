@@ -118,7 +118,12 @@ final class SchedulePresenter {
 				measuredDuration: nil
 			)
 			fetchSchedule(today: completedAt)
-		} catch {}
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.complete",
+					defaultValue: "The task could not be completed. Please try again."
+				)))
+			}
 	}
 
 	func uncomplete(_ task: ScheduleTaskRow, uncompletedAt: Date = Date()) {
@@ -133,7 +138,12 @@ final class SchedulePresenter {
 				dailyLimit: interactor.dailyScheduleLimit()
 			)
 			fetchSchedule(today: uncompletedAt)
-		} catch {}
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.uncomplete",
+					defaultValue: "The completion could not be undone. Please try again."
+				)))
+			}
 	}
 
 	func skip(_ task: ScheduleTaskRow, skippedAt: Date = Date()) {

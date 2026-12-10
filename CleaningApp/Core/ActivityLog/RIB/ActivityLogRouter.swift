@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 protocol ActivityLogRouter {
 	func dismissScreen()
-	func showDeleteConfirmation(onConfirm: @escaping @MainActor @Sendable () -> Void)
+	func showDeleteConfirmation(restoresSchedule: Bool, onConfirm: @escaping @MainActor @Sendable () -> Void)
 	func showError(message: String)
 	func presentActivityLogEditView(
 		completedTask: CompletedTask,
@@ -13,11 +13,14 @@ protocol ActivityLogRouter {
 }
 
 extension CoreRouter: ActivityLogRouter {
-	func showDeleteConfirmation(onConfirm: @escaping @MainActor @Sendable () -> Void) {
+	func showDeleteConfirmation(restoresSchedule: Bool, onConfirm: @escaping @MainActor @Sendable () -> Void) {
 		router.showAlert(
 			.alert,
 			title: String(localized: "activity_log.delete.confirmation"),
-			subtitle: nil,
+			subtitle: restoresSchedule ? String(localized: .init(
+				"activity_log.delete.restores_schedule",
+				defaultValue: "Deleting this completion may put the task back on your schedule."
+			)) : nil,
 			buttons: { @MainActor in
 				Group {
 					Button("common.action.delete", role: .destructive) {

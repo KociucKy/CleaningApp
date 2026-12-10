@@ -39,6 +39,7 @@ final class ActivityLogEditPresenter {
             roomId: completedTask.roomId,
             roomName: completedTask.roomName,
             taskName: completedTask.taskName,
+            scheduledTaskId: completedTask.scheduledTaskId,
             completedAt: completedAt,
             measuredDuration: completedTask.measuredDuration
         )

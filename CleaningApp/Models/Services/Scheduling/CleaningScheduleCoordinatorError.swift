@@ -16,4 +16,8 @@ enum CleaningScheduleCoordinatorError: Error, Equatable {
     case couldNotCalculateSuccessorDate
     case skipSuccessorAlreadyHandled
     case invalidOccurrenceChain
+    case roomNotFound
+    case duplicateScheduledTask
+    case duplicateCompletionHistory
+    case completionDoesNotMatchScheduledTask
 }

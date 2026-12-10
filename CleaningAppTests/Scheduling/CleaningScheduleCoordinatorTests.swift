@@ -76,6 +76,7 @@ struct CleaningScheduleCoordinatorTests {
             createdAt: completedAt,
             updatedAt: completedAt
         )
+        try roomTaskManager.save(task)
         try scheduledTaskManager.save(occurrence)
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
@@ -95,6 +96,9 @@ struct CleaningScheduleCoordinatorTests {
         let completedTasks = try completedTaskManager.fetchAll()
         #expect(completedTasks.count == 1)
         #expect(completedTasks.first?.taskId == task.id)
+        #expect(completedTasks.first?.roomId == room.id)
+        #expect(completedTasks.first?.roomName == room.name)
+        #expect(completedTasks.first?.taskName == task.name)
         #expect(completedTasks.first?.scheduledTaskId == occurrence.id)
         #expect(completedTasks.first?.completedAt == completedAt)
         #expect(completedTasks.first?.measuredDuration == 18)

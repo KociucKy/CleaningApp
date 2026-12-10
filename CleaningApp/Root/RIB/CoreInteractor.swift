@@ -13,6 +13,7 @@ struct CoreInteractor {
 	private let completedTaskManager: CompletedTaskManager
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
+	private let completionHistoryService: CompletionHistoryService
 	private let notificationScheduler: any NotificationScheduling
 	private let completionTrendService: any CompletionTrendServicing
 	private let onboardingState: OnboardingState
@@ -30,6 +31,7 @@ struct CoreInteractor {
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
+		completionHistoryService = container.resolve(CompletionHistoryService.self)!
 		notificationScheduler = container.resolve(NotificationScheduling.self)!
 		completionTrendService = container.resolve(CompletionTrendServicing.self)!
 		onboardingState = container.resolve(OnboardingState.self)!
@@ -220,7 +222,7 @@ struct CoreInteractor {
 		limit: Int,
 		offset: Int
 	) throws -> [CompletedTask] {
-		try completedTaskManager.fetchAll(forRoomId: roomId, limit: limit, offset: offset)
+		try completionHistoryService.fetch(forRoomID: roomId, limit: limit, offset: offset)
 	}
 
 	func saveCompletedTask(_ item: CompletedTask) throws {
@@ -232,7 +234,7 @@ struct CoreInteractor {
 	}
 
 	func deleteCompletedTask(_ item: CompletedTask) throws {
-		try completedTaskManager.delete(item)
+		try cleaningScheduleCoordinator.deleteCompletion(item, deletedAt: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	// MARK: - Completion Trend Service

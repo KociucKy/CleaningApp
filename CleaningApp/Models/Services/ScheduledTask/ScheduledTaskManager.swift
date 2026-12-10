@@ -9,6 +9,10 @@ final class ScheduledTaskManager {
     private let repository: any ScheduledTaskRepository
     private let mapper: ScheduledTaskMapper
 
+    #if MOCK
+    var mockRepository: MockScheduledTaskRepository? { repository as? MockScheduledTaskRepository }
+    #endif
+
     // MARK: - Init
 
     init(
