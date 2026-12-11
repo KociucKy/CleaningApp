@@ -12,6 +12,7 @@ final class SchedulingCandidateAllocator {
         horizon: SchedulingHorizon,
         preservedOccurrences: [ScheduledTask],
         completedTasks: [CompletedTask] = [],
+        deferredOccurrences: [ScheduledTask] = [],
         dailyLimit: Int,
         calendar: Calendar
     ) -> SchedulingAllocationResult {
@@ -19,6 +20,7 @@ final class SchedulingCandidateAllocator {
             days: horizon.days,
             preservedOccurrences: preservedOccurrences,
             completedTasks: completedTasks,
+            deferredOccurrences: deferredOccurrences,
             tasks: tasks,
             dailyLimit: dailyLimit,
             calendar: calendar
@@ -81,6 +83,7 @@ final class SchedulingCandidateAllocator {
         days: [Date],
         preservedOccurrences: [ScheduledTask],
         completedTasks: [CompletedTask],
+        deferredOccurrences: [ScheduledTask],
         tasks: [RoomTask],
         dailyLimit: Int,
         calendar: Calendar
@@ -101,11 +104,14 @@ final class SchedulingCandidateAllocator {
             let completedTaskIDs = completedTasks.filter {
                 calendar.isDate($0.completedAt, inSameDayAs: day)
             }.map(\.taskId)
+            let deferredTaskIDs = deferredOccurrences.filter {
+                calendar.isDate($0.scheduledDate, inSameDayAs: day)
+            }.map(\.taskId)
 
             return DayState(
                 date: day,
                 load: load,
-                taskIDs: Set(occurrences.map(\.taskId)).union(completedTaskIDs),
+                taskIDs: Set(occurrences.map(\.taskId)).union(completedTaskIDs).union(deferredTaskIDs),
                 isExclusive: occurrences.contains {
                     (durationsByTaskID[$0.taskId] ?? 0) > dailyLimit
                 }

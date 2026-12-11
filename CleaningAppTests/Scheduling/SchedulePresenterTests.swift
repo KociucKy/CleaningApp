@@ -58,6 +58,140 @@ struct SchedulePresenterTests {
         #expect(interactor.refreshCalls == [today])
     }
 
+    @Test func ensureSchedule_refreshesWhenOnlyNextWeekIsPlanned() throws {
+        let today = try makeDate(day: 19)
+        let nextMonday = try makeDate(day: 26)
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: nextMonday)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        #expect(interactor.refreshCalls == [today])
+    }
+
+    @Test func ensureSchedule_keepsSundayPlanIncludingLateInTheDay() throws {
+        let today = try makeDate(day: 19)
+        let sundayEvening = try #require(calendar.date(byAdding: .hour, value: 23, to: makeDate(day: 25)))
+        let nextMonday = try makeDate(day: 26)
+        let interactor = TestInteractor(scheduledTasks: [
+            ScheduledTask(taskId: UUID(), scheduledDate: sundayEvening),
+            ScheduledTask(taskId: UUID(), scheduledDate: nextMonday)
+        ])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        #expect(interactor.refreshCalls.isEmpty)
+    }
+
+    @Test func ensureSchedule_rollsOverBeforeRefreshingWhenOnlyFutureWeekIsPlanned() throws {
+        let today = try makeDate(day: 25)
+        let yesterday = try makeDate(day: 24)
+        let nextMonday = try makeDate(day: 26)
+        let interactor = TestInteractor(scheduledTasks: [
+            ScheduledTask(taskId: UUID(), scheduledDate: yesterday),
+            ScheduledTask(taskId: UUID(), scheduledDate: nextMonday)
+        ])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        #expect(interactor.endDayCalls == [yesterday])
+        #expect(interactor.refreshCalls == [today])
+    }
+
+    @Test func ensureSchedule_usesLocalWeekBoundaryAcrossDaylightSavingTime() throws {
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let sunday = try #require(localCalendar.date(from: DateComponents(year: 2026, month: 3, day: 29)))
+        let monday = try #require(localCalendar.date(byAdding: .day, value: 1, to: sunday))
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: monday)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: sunday, calendar: localCalendar)
+
+        #expect(interactor.refreshCalls == [sunday])
+    }
+
+    @Test func ensureSchedule_generatesCurrentWeekWithoutDuplicatingMovedOccurrence() throws {
+        let today = try makeDate(day: 19)
+        let room = Room(name: "Kitchen", kind: .kitchen, createdAt: today)
+        let daily = RoomTask(name: "Daily", roomId: room.id, frequency: .daily,
+                             estimatedDuration: .fifteenMinutes, createdAt: today)
+        let yearly = RoomTask(name: "Yearly", roomId: room.id, frequency: .yearly,
+                              estimatedDuration: .fifteenMinutes, createdAt: today)
+        let original = ScheduledTask(taskId: yearly.id, scheduledDate: today, status: .postponed)
+        let movedDate = try #require(calendar.date(byAdding: .day, value: 14, to: today))
+        let moved = ScheduledTask(taskId: yearly.id, scheduledDate: movedDate, sourceOccurrenceId: original.id)
+        let interactor = TestInteractor(scheduledTasks: [original, moved])
+        interactor.rooms = [room]
+        interactor.roomTasks = [daily, yearly]
+        interactor.schedulerCalendar = calendar
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        let firstResult = interactor.scheduledTasks
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        #expect(interactor.refreshCalls == [today])
+        #expect(firstResult.filter { $0.taskId == daily.id && $0.status == .planned }.count == 7)
+        #expect(firstResult.filter { $0.taskId == yearly.id && $0.status == .planned } == [moved])
+        #expect(interactor.scheduledTasks == firstResult)
+        #expect(presenter.tasks(for: .monday).contains { $0.name == daily.name })
+    }
+
+    @Test(arguments: [
+        (Frequency.daily, 6),
+        (.timesPerWeek(1), 0),
+        (.everyXDays(3), 2),
+        (.yearly, 0)
+    ])
+    func movedOccurrenceIsNotRecreated(frequency: Frequency, expectedCount: Int) throws {
+        let today = try makeDate(day: 19)
+        let room = Room(name: "Kitchen", kind: .kitchen, createdAt: today)
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: frequency,
+                            estimatedDuration: .fifteenMinutes, createdAt: today)
+        let original = ScheduledTask(taskId: task.id, scheduledDate: today, status: .postponed)
+        let movedDate = try #require(calendar.date(byAdding: .day, value: 14, to: today))
+        let moved = ScheduledTask(taskId: task.id, scheduledDate: movedDate, sourceOccurrenceId: original.id)
+        let interactor = TestInteractor(scheduledTasks: [original, moved])
+        interactor.rooms = [room]
+        interactor.roomTasks = [task]
+        interactor.schedulerCalendar = calendar
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        let firstResult = interactor.scheduledTasks
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        let currentWeek = firstResult.filter { $0.status == .planned && $0.scheduledDate < movedDate }
+        #expect(currentWeek.count == expectedCount)
+        #expect(!currentWeek.contains { calendar.isDate($0.scheduledDate, inSameDayAs: today) })
+        #expect(firstResult.contains(moved))
+        #expect(interactor.scheduledTasks == firstResult)
+    }
+
+    @Test(arguments: [Frequency.daily, .timesPerWeek(1), .everyXDays(3), .yearly])
+    func twiceMovedOccurrenceDoesNotReturnOnLatestSourceDay(frequency: Frequency) throws {
+        let today = try makeDate(day: 26)
+        let previousWeek = try makeDate(day: 19)
+        let task = RoomTask(name: "Task", roomId: UUID(), frequency: frequency,
+                            estimatedDuration: .fifteenMinutes, createdAt: previousWeek)
+        let original = ScheduledTask(taskId: task.id, scheduledDate: previousWeek, status: .postponed)
+        let second = ScheduledTask(taskId: task.id, scheduledDate: today, originalScheduledDate: previousWeek,
+                                   status: .postponed, sourceOccurrenceId: original.id)
+        let movedDate = try #require(calendar.date(byAdding: .day, value: 14, to: today))
+        let moved = ScheduledTask(taskId: task.id, scheduledDate: movedDate, originalScheduledDate: previousWeek,
+                                  sourceOccurrenceId: second.id)
+        let input = SchedulingInput(tasks: [task], scheduledTasks: [original, second, moved], completedTasks: [],
+                                    skippedTasks: [], today: today, dailyLimit: 30, calendar: calendar)
+
+        let mutation = SchedulingService().makeMutation(input: input)
+
+        #expect(!mutation.occurrencesToCreate.contains { calendar.isDate($0.scheduledDate, inSameDayAs: today) })
+        #expect(mutation.occurrencesToUpdate.isEmpty)
+    }
+
     @Test func weekdayName_usesProvidedCalendarLocale() {
         var polishCalendar = Calendar(identifier: .gregorian)
         polishCalendar.locale = Locale(identifier: "pl")
@@ -110,7 +244,10 @@ struct SchedulePresenterTests {
     // MARK: - Test Doubles
 
     private final class TestInteractor: ScheduleInteractor {
-        private let scheduledTasks: [ScheduledTask]
+        private(set) var scheduledTasks: [ScheduledTask]
+        var rooms: [Room] = []
+        var roomTasks: [RoomTask] = []
+        var schedulerCalendar: Calendar?
         private(set) var endDayCalls: [Date] = []
         private(set) var refreshCalls: [Date] = []
         var skipError: Error?
@@ -122,11 +259,11 @@ struct SchedulePresenterTests {
         }
 
         func fetchAllRooms() throws -> [Room] {
-            []
+            rooms
         }
 
         func fetchAllRoomTasks() throws -> [RoomTask] {
-            []
+            roomTasks
         }
 
         func fetchAllScheduledTasks() throws -> [ScheduledTask] {
@@ -176,7 +313,18 @@ struct SchedulePresenterTests {
 
         func refreshSchedule(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
             refreshCalls.append(today)
-            return ScheduleMutation()
+            guard let schedulerCalendar else { return ScheduleMutation() }
+            let mutation = SchedulingService().makeMutation(input: SchedulingInput(
+                tasks: roomTasks, scheduledTasks: scheduledTasks, completedTasks: [], skippedTasks: [],
+                today: today, dailyLimit: dailyLimit, calendar: schedulerCalendar
+            ))
+            for occurrence in mutation.occurrencesToUpdate {
+                if let index = scheduledTasks.firstIndex(where: { $0.id == occurrence.id }) {
+                    scheduledTasks[index] = occurrence
+                }
+            }
+            scheduledTasks.append(contentsOf: mutation.occurrencesToCreate)
+            return mutation
         }
 
         func dailyScheduleLimit() -> Int {

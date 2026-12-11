@@ -97,6 +97,7 @@ final class SchedulingService {
             horizon: horizon,
             preservedOccurrences: analysis.preservedOccurrences,
             completedTasks: input.completedTasks,
+            deferredOccurrences: input.deferredSources(after: horizon.endDate),
             dailyLimit: input.dailyLimit,
             calendar: input.calendar
         )

@@ -49,7 +49,9 @@ final class SchedulePresenter {
 			)
 
 			return scheduledTasks.contains { scheduledTask in
-				scheduledTask.status == .planned && scheduledTask.scheduledDate >= startDate
+				scheduledTask.status == .planned
+					&& scheduledTask.scheduledDate >= startDate
+					&& scheduledTask.scheduledDate < currentWeek.end
 			}
 		} catch {
 			return nil

@@ -96,6 +96,26 @@ struct LongIntervalRecurrenceTests {
         #expect(service.makeMutation(input: input) == ScheduleMutation())
     }
 
+    @Test func futureReservationWithinIntervalCoversDueOccurrence() throws {
+        let task = try makeTask(frequency: .quarterly)
+        let reservation = ScheduledTask(taskId: task.id, scheduledDate: try date(2027, 1, 22))
+        let input = try input(task: task, completion: date(2026, 7, 23), today: date(2026, 10, 19),
+                              scheduled: [reservation])
+
+        #expect(service.makeMutation(input: input) == ScheduleMutation())
+    }
+
+    @Test func futureReservationAfterFullIntervalDoesNotSuppressCurrentOccurrence() throws {
+        let task = try makeTask(frequency: .quarterly)
+        let reservation = ScheduledTask(taskId: task.id, scheduledDate: try date(2027, 1, 23))
+        let input = try input(task: task, completion: date(2026, 7, 23), today: date(2026, 10, 19),
+                              scheduled: [reservation])
+
+        let mutation = service.makeMutation(input: input)
+        #expect(mutation.occurrencesToCreate.map(\.scheduledDate) == [try date(2026, 10, 23)])
+        #expect(mutation.occurrencesToUpdate.isEmpty)
+    }
+
     private func makeTask(frequency: Frequency) throws -> RoomTask {
         RoomTask(name: "Windows", roomId: UUID(), frequency: frequency,
                  estimatedDuration: .fifteenMinutes, createdAt: try date(2026, 1, 1))

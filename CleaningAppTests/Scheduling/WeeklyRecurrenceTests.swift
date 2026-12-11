@@ -78,6 +78,18 @@ struct WeeklyRecurrenceTests {
         #expect(mutation.occurrencesToCreate.count == 1)
     }
 
+    @Test func movedOccurrenceCountsTowardItsOriginalWeek() throws {
+        let task = try makeTask(times: 2, createdDay: 1)
+        let original = ScheduledTask(taskId: task.id, scheduledDate: try date(day: 19), status: .postponed)
+        let futureDate = try #require(calendar.date(byAdding: .day, value: 14, to: date(day: 19)))
+        let moved = ScheduledTask(taskId: task.id, scheduledDate: futureDate, sourceOccurrenceId: original.id)
+
+        let mutation = service.makeMutation(input: try input(task: task, today: 21, scheduled: [original, moved]))
+
+        #expect(mutation.occurrencesToCreate.count == 1)
+        #expect(mutation.occurrencesToUpdate.isEmpty)
+    }
+
     private func makeTask(times: Int, createdDay: Int) throws -> RoomTask {
         RoomTask(name: "Task", roomId: UUID(), frequency: .timesPerWeek(times),
                  estimatedDuration: .fifteenMinutes, createdAt: try date(day: createdDay))

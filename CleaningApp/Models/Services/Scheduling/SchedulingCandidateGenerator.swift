@@ -42,7 +42,8 @@ final class SchedulingCandidateGenerator {
         urgentCandidates: [SchedulingCandidate],
         recurrenceCalculator: SchedulingRecurrenceCalculator
     ) -> [SchedulingCandidate] {
-        input.tasks
+        let deferredSources = input.deferredSources(after: horizon.endDate)
+        return input.tasks
             .filter { !analysis.invalidTaskIDs.contains($0.id) }
             .sorted { $0.id.uuidString < $1.id.uuidString }
             .flatMap { task -> [SchedulingCandidate] in
@@ -57,7 +58,7 @@ final class SchedulingCandidateGenerator {
                 if case let .intervalDays(interval) = recurrenceCalculator.rule(for: task.frequency), interval > 1 {
                     return dayIntervalPlanner.makeCandidates(
                         for: task, interval: interval, input: input, horizon: horizon,
-                        urgentCandidates: urgentCandidates
+                        urgentCandidates: urgentCandidates, deferredSources: deferredSources
                     )
                 }
 
@@ -65,9 +66,8 @@ final class SchedulingCandidateGenerator {
                     for: task,
                     activationDate: activationDate,
                     horizon: horizon,
-                    calendar: input.calendar,
-                    completedTasks: input.completedTasks,
-                    scheduledTasks: input.scheduledTasks,
+                    input: input,
+                    deferredSources: deferredSources,
                     recurrenceCalculator: recurrenceCalculator
                 )
                 let fulfilledCount = fulfilledCount(
@@ -75,6 +75,7 @@ final class SchedulingCandidateGenerator {
                     fulfillmentStartDate: demand.fulfillmentStartDate,
                     horizon: horizon,
                     completedTasks: input.completedTasks,
+                    deferredSources: deferredSources,
                     preservedOccurrences: analysis.preservedOccurrences,
                     urgentCandidates: urgentCandidates,
                     calendar: input.calendar
@@ -142,11 +143,11 @@ final class SchedulingCandidateGenerator {
         for task: RoomTask,
         activationDate: Date,
         horizon: SchedulingHorizon,
-        calendar: Calendar,
-        completedTasks: [CompletedTask],
-        scheduledTasks: [ScheduledTask],
+        input: SchedulingInput,
+        deferredSources: [ScheduledTask],
         recurrenceCalculator: SchedulingRecurrenceCalculator
     ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?) {
+        let calendar = input.calendar
         switch recurrenceCalculator.rule(for: task.frequency) {
         case .intervalDays(1):
             let targetCount = calendar.dateComponents(
@@ -200,9 +201,8 @@ final class SchedulingCandidateGenerator {
                 task: task,
                 activationDate: activationDate,
                 horizon: horizon,
-                completedTasks: completedTasks,
-                scheduledTasks: scheduledTasks,
-                calendar: calendar
+                input: input,
+                deferredSources: deferredSources
             )
         case let .intervalMonths(interval):
             return rollingIntervalDemand(
@@ -211,9 +211,8 @@ final class SchedulingCandidateGenerator {
                 task: task,
                 activationDate: activationDate,
                 horizon: horizon,
-                completedTasks: completedTasks,
-                scheduledTasks: scheduledTasks,
-                calendar: calendar
+                input: input,
+                deferredSources: deferredSources
             )
         }
     }
@@ -265,38 +264,52 @@ final class SchedulingCandidateGenerator {
         task: RoomTask,
         activationDate: Date,
         horizon: SchedulingHorizon,
-        completedTasks: [CompletedTask],
-        scheduledTasks: [ScheduledTask],
-        calendar: Calendar
+        input: SchedulingInput,
+        deferredSources: [ScheduledTask]
     ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?) {
-        let completionDates = completedTasks.compactMap { completedTask -> Date? in
+        let calendar = input.calendar
+        let completionDates = input.completedTasks.compactMap { completedTask -> Date? in
             guard completedTask.taskId == task.id else {
                 return nil
             }
             let completionDate = calendar.startOfDay(for: completedTask.completedAt)
             return completionDate <= horizon.endDate ? completionDate : nil
         }
-        let reservationDates = scheduledTasks.compactMap { scheduledTask -> Date? in
+        let reservationDates = input.scheduledTasks.compactMap { scheduledTask -> Date? in
             guard scheduledTask.taskId == task.id, scheduledTask.status == .planned else {
                 return nil
             }
             let reservationDate = calendar.startOfDay(for: scheduledTask.scheduledDate)
             return reservationDate <= horizon.endDate ? reservationDate : nil
         }
-        let latestActivityDate = (completionDates + reservationDates).max()
-
-        guard let latestActivityDate else {
-            return (1, activationDate, nil)
+        let deferredSourceDates = deferredSources.compactMap { source -> Date? in
+            guard source.taskId == task.id else { return nil }
+            let sourceDate = calendar.startOfDay(for: source.scheduledDate)
+            return sourceDate <= horizon.endDate ? sourceDate : nil
         }
-        guard let nextPreferredDate = calendar.date(
-            byAdding: component,
-            value: interval,
-            to: latestActivityDate
-        ) else {
-            return (0, activationDate, nil)
+        let latestActivityDate = (completionDates + reservationDates + deferredSourceDates).max()
+
+        let nextPreferredDate: Date?
+        if let latestActivityDate {
+            guard let date = calendar.date(byAdding: component, value: interval, to: latestActivityDate) else {
+                return (0, activationDate, nil)
+            }
+            nextPreferredDate = date
+        } else {
+            nextPreferredDate = nil
         }
 
-        return (nextPreferredDate <= horizon.endDate ? 1 : 0, activationDate, nextPreferredDate)
+        let dueDate = max(nextPreferredDate ?? activationDate, activationDate)
+        guard dueDate <= horizon.endDate,
+              let followingDueDate = calendar.date(byAdding: component, value: interval, to: dueDate) else {
+            return (0, activationDate, nextPreferredDate)
+        }
+        let futureReservationCoversDue = input.scheduledTasks.contains {
+            guard $0.taskId == task.id, $0.status == .planned else { return false }
+            let date = calendar.startOfDay(for: $0.scheduledDate)
+            return date > horizon.endDate && date < followingDueDate
+        }
+        return (futureReservationCoversDue ? 0 : 1, activationDate, nextPreferredDate)
     }
 
     private func fulfilledCount(
@@ -304,6 +317,7 @@ final class SchedulingCandidateGenerator {
         fulfillmentStartDate: Date,
         horizon: SchedulingHorizon,
         completedTasks: [CompletedTask],
+        deferredSources: [ScheduledTask],
         preservedOccurrences: [ScheduledTask],
         urgentCandidates: [SchedulingCandidate],
         calendar: Calendar
@@ -318,7 +332,11 @@ final class SchedulingCandidateGenerator {
             $0.taskId == taskID && $0.scheduledDate >= fulfillmentStartDate
         }.count
         let urgentCount = urgentCandidates.filter { $0.task.id == taskID }.count
+        let deferredCount = deferredSources.filter {
+            let sourceDate = calendar.startOfDay(for: $0.scheduledDate)
+            return $0.taskId == taskID && sourceDate >= fulfillmentStartDate && sourceDate <= horizon.endDate
+        }.count
 
-        return completionCount + preservedCount + urgentCount
+        return completionCount + preservedCount + urgentCount + deferredCount
     }
 }
