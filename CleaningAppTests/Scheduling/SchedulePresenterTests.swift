@@ -228,6 +228,20 @@ struct SchedulePresenterTests {
         #expect(interactor.fetchCount == 0)
     }
 
+    @Test func undoSkipWithHandledSuccessorShowsAnError() {
+        let interactor = TestInteractor()
+        interactor.undoSkipError = CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .skipped)
+
+        presenter.undoSkip(row)
+
+        #expect(router.messages.count == 1)
+        #expect(interactor.fetchCount == 0)
+    }
+
     // MARK: - Private
 
     private func makeDate(day: Int) throws -> Date {

@@ -39,6 +39,55 @@ struct ScheduleChainUndoTests {
         #expect(try fixture.skipped.fetchAll().count == 1)
     }
 
+    @Test(arguments: [ScheduledTaskStatus.completed, .skipped])
+    func undoSkip_rejectsHandledDescendantWithoutChangingChain(status: ScheduledTaskStatus) throws {
+        let fixture = try Fixture()
+        let middle = ScheduledTask(taskId: fixture.original.taskId, scheduledDate: fixture.date,
+                                   status: .postponed, sourceOccurrenceId: fixture.original.id)
+        let descendant = ScheduledTask(taskId: fixture.original.taskId, scheduledDate: fixture.date,
+                                       status: status, sourceOccurrenceId: middle.id)
+        try fixture.scheduled.save(middle)
+        try fixture.scheduled.save(descendant)
+        if status == .skipped {
+            try fixture.skipped.save(SkippedTask(taskId: descendant.taskId, scheduledTaskId: descendant.id,
+                                                 originalDate: descendant.originalScheduledDate))
+        }
+        let occurrencesBefore = try fixture.scheduled.fetchAll()
+        let historyBefore = try fixture.skipped.fetchAll()
+
+        #expect(throws: CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled) {
+            try fixture.coordinator.undoSkip(scheduledTaskId: fixture.original.id, restoredAt: fixture.date)
+        }
+
+        #expect(try fixture.scheduled.fetchAll() == occurrencesBefore)
+        let historyAfter = try fixture.skipped.fetchAll()
+        #expect(historyAfter.map(\.id) == historyBefore.map(\.id))
+        #expect(historyAfter.map(\.scheduledTaskId) == historyBefore.map(\.scheduledTaskId))
+        #expect(historyAfter.map(\.originalDate) == historyBefore.map(\.originalDate))
+    }
+
+    @Test func undoSkip_rejectsBranchedChainWithoutChangingData() throws {
+        let fixture = try Fixture()
+        let first = ScheduledTask(taskId: fixture.original.taskId, scheduledDate: fixture.date,
+                                  sourceOccurrenceId: fixture.original.id)
+        let second = ScheduledTask(taskId: fixture.original.taskId, scheduledDate: fixture.date,
+                                   sourceOccurrenceId: fixture.original.id)
+        try fixture.scheduled.save(first)
+        try fixture.scheduled.save(second)
+        let occurrencesBefore = try fixture.scheduled.fetchAll()
+        let historyBefore = try fixture.skipped.fetchAll()
+
+        #expect(throws: CleaningScheduleCoordinatorError.invalidOccurrenceChain) {
+            try fixture.coordinator.undoSkip(scheduledTaskId: fixture.original.id, restoredAt: fixture.date)
+        }
+
+        #expect(try fixture.scheduled.fetchAll() == occurrencesBefore)
+        let historyAfter = try fixture.skipped.fetchAll()
+        #expect(historyAfter.map(\.id) == historyBefore.map(\.id))
+        #expect(historyAfter.map(\.scheduledTaskId) == historyBefore.map(\.scheduledTaskId))
+        #expect(historyAfter.map(\.originalDate) == historyBefore.map(\.originalDate))
+    }
+
     @Test func batchFailureDoesNotPartiallyUpdateMockStore() throws {
         let manager = ScheduledTaskManager(repository: MockScheduledTaskRepository())
         var existing = ScheduledTask(taskId: UUID(), scheduledDate: Date())
