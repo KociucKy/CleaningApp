@@ -15,11 +15,15 @@ The system SHALL mark a completed scheduled occurrence as completed and SHALL sa
 - **THEN** the occurrence becomes completed and a linked completion-history record is persisted
 
 ### Requirement: Skip and reallocate an occurrence
-The system SHALL mark an occurrence skipped, save a linked skip-history record, keep the skipped occurrence available for Undo, and allocate any successor no earlier than tomorrow.
+The system SHALL mark an occurrence skipped, save a linked skip-history record, keep the skipped occurrence available for Undo, and allocate any successor no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If a successor cannot be allocated immediately, subsequent refreshes SHALL retain that earliest eligible day.
 
 #### Scenario: Skipping today's task
 - **WHEN** the user skips a planned task today
 - **THEN** the task leaves today’s active list, remains visible as skipped, and any active replacement is scheduled no earlier than tomorrow
+
+#### Scenario: Skipping a future occurrence
+- **WHEN** a user skips an occurrence scheduled for a future day
+- **THEN** its replacement is scheduled after that occurrence's scheduled day, even if the schedule is refreshed before then
 
 ### Requirement: Undo a skipped occurrence
 The system SHALL cancel the active successor linked to an undone skip and restore the original occurrence to planned status on the current day, even when doing so exceeds the normal daily limit.

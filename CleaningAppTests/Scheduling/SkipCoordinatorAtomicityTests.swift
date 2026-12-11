@@ -8,6 +8,130 @@ import Testing
 @Suite(.tags(.home, .critical))
 @MainActor
 struct SkipCoordinatorAtomicityTests {
+    @Test(arguments: [(false, -1), (false, 0), (false, 1), (false, 4), (false, 8), (true, 4), (true, 8)])
+    func skipCreatesSuccessorAfterActionAndScheduledDays(useSwiftData: Bool, daysAhead: Int) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let scheduledDay = try #require(fixture.calendar.date(byAdding: .day, value: daysAhead, to: fixture.today))
+        let scheduledTime = try #require(fixture.calendar.date(byAdding: .hour, value: 18, to: scheduledDay))
+        let skippedAt = try #require(fixture.calendar.date(byAdding: .hour, value: 12, to: fixture.today))
+        let expected = try #require(fixture.calendar.date(
+            byAdding: .day, value: max(daysAhead, 0) + 1, to: fixture.today
+        ))
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: scheduledTime)
+        try fixture.scheduled.save(occurrence)
+
+        let mutation = try fixture.coordinator.skip(
+            scheduledTaskId: occurrence.id, skippedAt: skippedAt, dailyLimit: 30
+        )
+
+        let successor = try #require(mutation.occurrencesToCreate.first)
+        #expect(successor.status == .planned)
+        #expect(successor.scheduledDate == expected)
+        #expect(successor.sourceOccurrenceId == occurrence.id)
+        #expect(successor.createdAt == skippedAt)
+        #expect(successor.updatedAt == skippedAt)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .skipped)
+        #expect(try fixture.skipped.fetchAll().first?.scheduledTaskId == occurrence.id)
+
+        try fixture.coordinator.undoSkip(scheduledTaskId: occurrence.id, restoredAt: skippedAt)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(try fixture.scheduled.fetchSingle(for: successor.id)?.status == .cancelled)
+        #expect(try fixture.skipped.fetchAll().isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func fullFutureHorizonDoesNotPullSuccessorBeforeEligibleDay(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        try fixture.scheduled.delete(fixture.original)
+        let skippedDay = try #require(fixture.calendar.date(byAdding: .day, value: 4, to: fixture.today))
+        let eligibleDay = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: skippedDay))
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: skippedDay)
+        try fixture.scheduled.save(occurrence)
+        let blocker = RoomTask(name: "Blocker", roomId: fixture.room.id, frequency: .daily,
+                               estimatedDuration: .thirtyMinutes, createdAt: fixture.today)
+        try fixture.tasks.save(blocker)
+        let blockers = try (0 ... 3).map { offset in
+            ScheduledTask(taskId: blocker.id, scheduledDate: try #require(
+                fixture.calendar.date(byAdding: .day, value: offset, to: eligibleDay)
+            ))
+        }
+        for blockerOccurrence in blockers { try fixture.scheduled.save(blockerOccurrence) }
+
+        let skip = try fixture.coordinator.skip(
+            scheduledTaskId: occurrence.id, skippedAt: fixture.today, dailyLimit: 30
+        )
+        let backlog = try #require(skip.occurrencesToCreate.first)
+        #expect(backlog.status == .postponed)
+        #expect(backlog.scheduledDate == eligibleDay)
+        #expect(backlog.createdAt == fixture.today)
+
+        let monday = try #require(fixture.calendar.date(byAdding: .day, value: 2, to: fixture.today))
+        let blocked = try fixture.coordinator.refresh(today: monday, dailyLimit: 30)
+        #expect(!blocked.occurrencesToCreate.contains { $0.sourceOccurrenceId == backlog.id })
+
+        try fixture.scheduled.delete(blockers[0])
+        let available = try fixture.coordinator.refresh(today: monday, dailyLimit: 30)
+        let successor = try #require(available.occurrencesToCreate.first { $0.sourceOccurrenceId == backlog.id })
+        #expect(successor.scheduledDate == eligibleDay)
+        #expect(try fixture.scheduled.fetchSingle(for: backlog.id)?.status == .postponed)
+        let refreshed = try fixture.coordinator.refresh(today: monday, dailyLimit: 30)
+        #expect(!refreshed.occurrencesToCreate.contains { $0.sourceOccurrenceId == backlog.id })
+    }
+
+    @Test func futureSkipUsesCalendarDaysAcrossDaylightSavingTime() throws {
+        let timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let fixture = try Fixture(useSwiftData: false, timeZone: timeZone,
+                                  todayComponents: DateComponents(year: 2026, month: 3, day: 28))
+        let sunday = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.today))
+        let monday = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: sunday))
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: sunday)
+        try fixture.scheduled.save(occurrence)
+
+        let mutation = try fixture.coordinator.skip(
+            scheduledTaskId: occurrence.id, skippedAt: fixture.today, dailyLimit: 30
+        )
+
+        #expect(mutation.occurrencesToCreate.first?.scheduledDate == monday)
+    }
+
+    @Test func urgentBacklogWaitsUntilItsEligibleDay() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let tomorrow = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.today))
+        let deferred = ScheduledTask(taskId: fixture.task.id, scheduledDate: tomorrow, status: .postponed)
+        let analysis = SchedulingOccurrenceAnalysis(
+            preservedOccurrences: [], overdueOccurrences: [], backlogOccurrences: [deferred]
+        )
+        let horizon = SchedulingService().makeHorizon(today: fixture.today, calendar: fixture.calendar)
+
+        let candidates = SchedulingCandidateGenerator().makeUrgentCandidates(
+            tasks: [fixture.task], analysis: analysis, horizon: horizon, calendar: fixture.calendar
+        )
+
+        #expect(candidates.count == 1)
+        #expect(candidates.first?.earliestDate == tomorrow)
+    }
+
+    @Test func futureBacklogDoesNotHideReadyWorkForSameTask() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let nextMonday = try #require(fixture.calendar.date(byAdding: .day, value: 2, to: fixture.today))
+        let yesterday = try #require(fixture.calendar.date(byAdding: .day, value: -1, to: fixture.today))
+        let originalDate = try #require(fixture.calendar.date(byAdding: .day, value: -10, to: fixture.today))
+        let future = ScheduledTask(taskId: fixture.task.id, scheduledDate: nextMonday,
+                                   originalScheduledDate: originalDate, status: .postponed)
+        let ready = ScheduledTask(taskId: fixture.task.id, scheduledDate: yesterday, status: .postponed)
+        let analysis = SchedulingOccurrenceAnalysis(
+            preservedOccurrences: [], overdueOccurrences: [], backlogOccurrences: [future, ready]
+        )
+        let horizon = SchedulingService().makeHorizon(today: fixture.today, calendar: fixture.calendar)
+
+        let candidates = SchedulingCandidateGenerator().makeUrgentCandidates(
+            tasks: [fixture.task], analysis: analysis, horizon: horizon, calendar: fixture.calendar
+        )
+
+        #expect(candidates.count == 1)
+        #expect(candidates.first?.sourceOccurrenceId == ready.id)
+    }
+
     @Test(arguments: [false, true])
     func skipWithNoCapacityAndUndoRemainConsistent(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
@@ -148,10 +272,15 @@ struct SkipCoordinatorAtomicityTests {
         let original: ScheduledTask
         let coordinator: CleaningScheduleCoordinator
 
-        init(useSwiftData: Bool, failTransaction: Bool = false) throws {
+        init(
+            useSwiftData: Bool,
+            failTransaction: Bool = false,
+            timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current,
+            todayComponents: DateComponents = DateComponents(year: 2026, month: 10, day: 24)
+        ) throws {
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-            let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 24)))
+            calendar.timeZone = timeZone
+            let today = try #require(calendar.date(from: todayComponents))
             let room = Room(name: "Kitchen", kind: .kitchen)
             let task = RoomTask(name: "Counters", roomId: room.id, frequency: .weekly,
                                 estimatedDuration: .fifteenMinutes, createdAt: today)

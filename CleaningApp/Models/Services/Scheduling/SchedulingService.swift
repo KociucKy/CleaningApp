@@ -82,7 +82,8 @@ final class SchedulingService {
         let urgentCandidates = candidateGenerator.makeUrgentCandidates(
             tasks: input.tasks,
             analysis: analysis,
-            horizon: horizon
+            horizon: horizon,
+            calendar: input.calendar
         )
         let regularCandidates = candidateGenerator.makeRegularCandidates(
             input: input,
@@ -127,6 +128,7 @@ final class SchedulingService {
     func makeSkipSuccessorMutation(
         task: RoomTask,
         skippedOccurrence: ScheduledTask,
+        createdAt: Date,
         input: SchedulingInput
     ) -> ScheduleMutation {
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
@@ -158,7 +160,7 @@ final class SchedulingService {
             makePlannedOccurrence(
                 from: $0.candidate,
                 scheduledDate: $0.scheduledDate,
-                now: input.today
+                now: createdAt
             )
         } + allocation.unplacedCandidates.map {
             ScheduledTask(
@@ -167,8 +169,8 @@ final class SchedulingService {
                 originalScheduledDate: $0.originalScheduledDate ?? input.today,
                 status: .postponed,
                 sourceOccurrenceId: $0.sourceOccurrenceId,
-                createdAt: input.today,
-                updatedAt: input.today
+                createdAt: createdAt,
+                updatedAt: createdAt
             )
         }
 

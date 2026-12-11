@@ -196,10 +196,14 @@ final class CleaningScheduleCoordinator {
         guard let task = try roomTaskManager.fetchAll().first(where: { $0.id == scheduledTask.taskId }) else {
             throw CleaningScheduleCoordinatorError.roomTaskNotFound
         }
-        guard let tomorrow = calendar.date(
+        let lastExcludedDay = max(
+            calendar.startOfDay(for: skippedAt),
+            calendar.startOfDay(for: scheduledTask.scheduledDate)
+        )
+        guard let successorStart = calendar.date(
             byAdding: .day,
             value: 1,
-            to: calendar.startOfDay(for: skippedAt)
+            to: lastExcludedDay
         ) else {
             throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
         }
@@ -222,12 +226,13 @@ final class CleaningScheduleCoordinator {
         let mutation = schedulingService.makeSkipSuccessorMutation(
             task: task,
             skippedOccurrence: scheduledTask,
+            createdAt: skippedAt,
             input: SchedulingInput(
                 tasks: try roomTaskManager.fetchAll(),
                 scheduledTasks: occurrences,
                 completedTasks: try completedTaskManager.fetchAll(),
                 skippedTasks: skipHistory,
-                today: tomorrow,
+                today: successorStart,
                 dailyLimit: dailyLimit,
                 calendar: calendar
             )

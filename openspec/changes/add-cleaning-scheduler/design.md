@@ -113,7 +113,7 @@ An ordinary candidate may use only an eligible day that does not already contain
 
 For backlog and overdue candidates, the earliest eligible day wins and projected load imbalance breaks ties. For regular candidates, select the day with greatest separation from the task’s nearby occurrences, then lowest projected standard deviation of daily load, lowest resulting day load, and earliest date.
 
-Skipped work becomes inactive immediately, remains visible for Undo, and can be reallocated only from tomorrow onward. Undo cancels the linked successor and returns the original occurrence to `.planned` today, even if this exceeds the normal limit.
+Skipped work becomes inactive immediately and remains visible for Undo. Its successor can be allocated no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If capacity is unavailable, the successor retains that earliest eligible day while it is postponed. Undo cancels the linked successor and returns the original occurrence to `.planned` today, even if this exceeds the normal limit.
 
 **Rationale:** The order recovers late work promptly while best-fit ordering prevents large tasks from being starved by smaller tasks. The regular-task score keeps the weekly plan even without sacrificing recurrence spacing.
 

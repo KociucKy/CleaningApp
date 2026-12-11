@@ -10,16 +10,20 @@ final class SchedulingCandidateGenerator {
     func makeUrgentCandidates(
         tasks: [RoomTask],
         analysis: SchedulingOccurrenceAnalysis,
-        horizon: SchedulingHorizon
+        horizon: SchedulingHorizon,
+        calendar: Calendar = .current
     ) -> [SchedulingCandidate] {
         let tasksByID = Dictionary(uniqueKeysWithValues: tasks.filter {
             !analysis.invalidTaskIDs.contains($0.id)
         }.map { ($0.id, $0) })
         let backlogCandidates = makeCandidates(
-            from: earliestOccurrencesByTask(analysis.backlogOccurrences),
+            from: earliestOccurrencesByTask(analysis.backlogOccurrences.filter {
+                calendar.startOfDay(for: $0.scheduledDate) <= horizon.endDate
+            }),
             tasksByID: tasksByID,
             kind: .backlog,
-            earliestDate: horizon.startDate
+            earliestDate: horizon.startDate,
+            calendar: calendar
         )
         let backlogTaskIDs = Set(backlogCandidates.map(\.task.id))
         let overdueOccurrences = analysis.overdueOccurrences.filter {
@@ -29,7 +33,8 @@ final class SchedulingCandidateGenerator {
             from: earliestOccurrencesByTask(overdueOccurrences),
             tasksByID: tasksByID,
             kind: .overdue,
-            earliestDate: horizon.startDate
+            earliestDate: horizon.startDate,
+            calendar: calendar
         )
 
         return backlogCandidates + overdueCandidates
@@ -121,7 +126,8 @@ final class SchedulingCandidateGenerator {
         from occurrences: [ScheduledTask],
         tasksByID: [UUID: RoomTask],
         kind: SchedulingCandidateKind,
-        earliestDate: Date
+        earliestDate: Date,
+        calendar: Calendar
     ) -> [SchedulingCandidate] {
         occurrences.compactMap { occurrence in
             guard let task = tasksByID[occurrence.taskId] else {
@@ -132,7 +138,7 @@ final class SchedulingCandidateGenerator {
                 id: occurrence.id,
                 task: task,
                 kind: kind,
-                earliestDate: earliestDate,
+                earliestDate: max(earliestDate, calendar.startOfDay(for: occurrence.scheduledDate)),
                 originalScheduledDate: occurrence.originalScheduledDate,
                 sourceOccurrenceId: occurrence.id
             )
