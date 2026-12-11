@@ -111,6 +111,8 @@ Candidates are processed in order: persisted backlog, overdue work, then regular
 
 An ordinary candidate may use only an eligible day that does not already contain the same task and would remain at or below `dailyLimit + 2` minutes. A candidate longer than the normal limit may use only an empty day and then exclusively owns it.
 
+Manual rescheduling applies the same capacity and duration rules to the chosen day. It also rejects past days and days on which the task is already planned or completed. A rejected move leaves the occurrence chain unchanged and keeps the date picker open with an explanation.
+
 For backlog and overdue candidates, the earliest eligible day wins and projected load imbalance breaks ties. For regular candidates, select the day with greatest separation from the task’s nearby occurrences, then lowest projected standard deviation of daily load, lowest resulting day load, and earliest date.
 
 Skipped work becomes inactive immediately and remains visible for Undo. Its successor can be allocated no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If capacity is unavailable, the successor retains that earliest eligible day while it is postponed. Undo cancels the linked successor and returns the original occurrence to `.planned` today, even if this exceeds the normal limit.

@@ -7,23 +7,25 @@ struct ScheduleTaskRescheduleView: View {
     // MARK: - Properties
 
     let task: ScheduleTaskRow
-    let onReschedule: (Date) -> Void
+    let onReschedule: (Date) -> String?
     @Environment(\.dismiss) private var dismiss
     @State private var scheduledDate: Date
+    @State private var errorMessage: String?
 
     // MARK: - Init
 
     init(
         task: ScheduleTaskRow,
-        onReschedule: @escaping (Date) -> Void
+        onReschedule: @escaping (Date) -> String?
     ) {
         self.task = task
         self.onReschedule = onReschedule
-        _scheduledDate = State(initialValue: Calendar.current.date(
+        let nextDay = Calendar.current.date(
             byAdding: .day,
             value: 1,
             to: task.scheduledDate
-        ) ?? Date.now)
+        ) ?? Date.now
+        _scheduledDate = State(initialValue: max(nextDay, Calendar.current.startOfDay(for: .now)))
     }
 
     // MARK: - Body
@@ -37,10 +39,14 @@ struct ScheduleTaskRescheduleView: View {
                         defaultValue: "New date"
                     )),
                     selection: $scheduledDate,
-                    in: Date.now...,
+                    in: Calendar.current.startOfDay(for: .now)...,
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)
+                if let errorMessage {
+                    Text(errorMessage)
+                        .foregroundStyle(.red)
+                }
             }
             .navigationTitle(String(localized: .init(
                 "schedule.reschedule.title",
@@ -53,8 +59,11 @@ struct ScheduleTaskRescheduleView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("common.action.save") {
-                        onReschedule(scheduledDate)
-                        dismiss()
+                        if let message = onReschedule(scheduledDate) {
+                            errorMessage = message
+                        } else {
+                            dismiss()
+                        }
                     }
                     .disabled(Calendar.current.isDate(
                         scheduledDate,
@@ -62,6 +71,7 @@ struct ScheduleTaskRescheduleView: View {
                     ))
                 }
             }
+            .onChange(of: scheduledDate) { _, _ in errorMessage = nil }
         }
         .presentationSizing(.fitted)
     }

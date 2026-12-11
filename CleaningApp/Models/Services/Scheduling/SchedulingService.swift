@@ -40,6 +40,43 @@ final class SchedulingService {
         occurrenceAnalyzer.hasValidChain(for: taskID, in: scheduledTasks)
     }
 
+    func validateReschedule(task: RoomTask, targetDate: Date, input: SchedulingInput) throws {
+        let day = input.calendar.startOfDay(for: targetDate)
+        guard day >= input.calendar.startOfDay(for: input.today) else {
+            throw CleaningScheduleCoordinatorError.rescheduleDateInPast
+        }
+        let plannedOnDay = input.scheduledTasks.filter {
+            $0.status == .planned && input.calendar.isDate($0.scheduledDate, inSameDayAs: day)
+        }
+        let completedOnDay = input.completedTasks.filter {
+            input.calendar.isDate($0.completedAt, inSameDayAs: day)
+        }
+        let linkedCompletionIDs = Set(input.completedTasks.compactMap(\.scheduledTaskId))
+        let unlinkedCompletedOnDay = input.scheduledTasks.contains {
+            $0.taskId == task.id && $0.status == .completed && !linkedCompletionIDs.contains($0.id)
+                && input.calendar.isDate($0.scheduledDate, inSameDayAs: day)
+        }
+        guard !plannedOnDay.contains(where: { $0.taskId == task.id }),
+              !completedOnDay.contains(where: { $0.taskId == task.id }),
+              !unlinkedCompletedOnDay else {
+            throw CleaningScheduleCoordinatorError.rescheduleDuplicateTask
+        }
+        let knownTaskIDs = Set(input.tasks.map(\.id))
+        guard plannedOnDay.allSatisfy({ knownTaskIDs.contains($0.taskId) }) else {
+            throw CleaningScheduleCoordinatorError.roomTaskNotFound
+        }
+        let horizon = SchedulingHorizon(startDate: day, endDate: day, days: [day])
+        let candidate = SchedulingCandidate(task: task, kind: .regular, earliestDate: day)
+        let allocation = candidateAllocator.allocate(
+            candidates: [candidate], tasks: input.tasks, horizon: horizon,
+            preservedOccurrences: plannedOnDay, completedTasks: completedOnDay,
+            dailyLimit: input.dailyLimit, calendar: input.calendar
+        )
+        guard !allocation.allocations.isEmpty else {
+            throw CleaningScheduleCoordinatorError.rescheduleDailyLimitExceeded
+        }
+    }
+
     func makeHorizon(today: Date, calendar: Calendar) -> SchedulingHorizon {
         let startDate = calendar.startOfDay(for: today)
         let weekday = calendar.component(.weekday, from: startDate)

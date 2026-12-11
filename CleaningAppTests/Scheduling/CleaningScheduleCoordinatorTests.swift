@@ -359,19 +359,22 @@ struct CleaningScheduleCoordinatorTests {
     @Test func reschedule_postponesOriginalAndCreatesOccurrenceOnSelectedDate() throws {
         let originalDate = try makeDate(day: 25)
         let selectedDate = try makeDate(day: 28)
+        let room = RoomEntity(name: "Kitchen", icon: "fork.knife")
+        let taskManager = RoomTaskManager(taskRepository: MockRoomTaskRepository(items: []),
+                                          roomRepository: MockRoomRepository(items: [room]))
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: .daily,
+                            estimatedDuration: .fifteenMinutes, createdAt: originalDate)
+        try taskManager.save(task)
         let scheduledTaskManager = ScheduledTaskManager(repository: MockScheduledTaskRepository())
         let original = ScheduledTask(
-            taskId: UUID(),
+            taskId: task.id,
             scheduledDate: originalDate,
             createdAt: originalDate,
             updatedAt: originalDate
         )
         try scheduledTaskManager.save(original)
         let coordinator = CleaningScheduleCoordinator(
-            roomTaskManager: RoomTaskManager(
-                taskRepository: MockRoomTaskRepository(items: []),
-                roomRepository: MockRoomRepository(items: [])
-            ),
+            roomTaskManager: taskManager,
             scheduledTaskManager: scheduledTaskManager,
             completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository()),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
@@ -381,7 +384,8 @@ struct CleaningScheduleCoordinatorTests {
         try coordinator.reschedule(
             scheduledTaskId: original.id,
             for: selectedDate,
-            rescheduledAt: originalDate
+            rescheduledAt: originalDate,
+            dailyLimit: 30
         )
 
         let occurrences = try scheduledTaskManager.fetchAll()

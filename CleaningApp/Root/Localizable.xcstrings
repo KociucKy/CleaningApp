@@ -3221,6 +3221,42 @@
         }
       }
     },
+    "schedule.error.reschedule_capacity" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This task does not fit within that day’s time limit. Choose another date." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "To zadanie nie mieści się w limicie czasu na ten dzień. Wybierz inną datę." } }
+      }
+    },
+    "schedule.error.reschedule_duplicate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This task is already planned or completed on that day. Choose another date." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "To zadanie jest już zaplanowane lub wykonane w tym dniu. Wybierz inną datę." } }
+      }
+    },
+    "schedule.error.reschedule_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The task could not be rescheduled. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się przełożyć zadania. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.reschedule_past" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose today or a future date." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wybierz dzisiejszą lub późniejszą datę." } }
+      }
+    },
+    "schedule.error.reschedule_same_day" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a different date." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Wybierz inną datę." } }
+      }
+    },
+    "schedule.error.reschedule_unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This task is no longer available to reschedule." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tego zadania nie można już przełożyć." } }
+      }
+    },
     "schedule.reschedule.date" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

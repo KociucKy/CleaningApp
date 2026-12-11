@@ -11,7 +11,7 @@ struct ScheduleTasksListView: View {
 	let isReadOnly: Bool
 	let onComplete: (ScheduleTaskRow) -> Void
 	let onSkip: (ScheduleTaskRow) -> Void
-	let onReschedule: (ScheduleTaskRow, Date) -> Void
+	let onReschedule: (ScheduleTaskRow, Date) -> String?
 	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
@@ -174,7 +174,7 @@ struct ScheduleTasksListView: View {
 			isReadOnly: false,
 			onComplete: { _ in },
 		onSkip: { _ in },
-		onReschedule: { _, _ in },
+		onReschedule: { _, _ in nil },
 		onUndoReschedule: { _ in },
 		onRetry: { _ in },
 		onUncomplete: { _ in }

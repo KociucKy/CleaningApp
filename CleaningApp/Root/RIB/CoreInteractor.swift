@@ -170,7 +170,8 @@ struct CoreInteractor {
 		try cleaningScheduleCoordinator.reschedule(
 			scheduledTaskId: id,
 			for: scheduledDate,
-			rescheduledAt: rescheduledAt
+			rescheduledAt: rescheduledAt,
+			dailyLimit: dailyScheduleLimit()
 		)
 	}
 

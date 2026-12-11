@@ -119,9 +119,13 @@ struct SchedulingOccurrenceChainTests {
             calendar: calendar
         )
 
-        try coordinator.reschedule(scheduledTaskId: original.id, for: date(day: 20), rescheduledAt: date(day: 19))
+        try coordinator.reschedule(
+            scheduledTaskId: original.id, for: date(day: 20), rescheduledAt: date(day: 19), dailyLimit: 30
+        )
         let first = try #require(try scheduled.fetchAll().first { $0.sourceOccurrenceId == original.id })
-        try coordinator.reschedule(scheduledTaskId: first.id, for: date(day: 21), rescheduledAt: date(day: 19))
+        try coordinator.reschedule(
+            scheduledTaskId: first.id, for: date(day: 21), rescheduledAt: date(day: 19), dailyLimit: 30
+        )
         let second = try #require(try scheduled.fetchAll().first { $0.sourceOccurrenceId == first.id })
         try coordinator.complete(scheduledTaskId: second.id, completedAt: date(day: 21))
         _ = try coordinator.refresh(today: date(day: 22), dailyLimit: 30)

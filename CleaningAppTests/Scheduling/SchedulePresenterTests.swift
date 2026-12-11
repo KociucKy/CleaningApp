@@ -242,6 +242,31 @@ struct SchedulePresenterTests {
         #expect(interactor.fetchCount == 0)
     }
 
+    @Test(arguments: [CleaningScheduleCoordinatorError.rescheduleDateInPast,
+                      .rescheduleDuplicateTask, .rescheduleDailyLimitExceeded, .roomTaskNotFound])
+    func rejectedRescheduleReturnsMessageWithoutFetching(error: CleaningScheduleCoordinatorError) {
+        let interactor = TestInteractor()
+        interactor.rescheduleError = error
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .planned)
+
+        let message = presenter.reschedule(row, for: Date())
+
+        #expect(message?.isEmpty == false)
+        #expect(interactor.fetchCount == 0)
+    }
+
+    @Test func successfulRescheduleRefreshesSchedule() {
+        let interactor = TestInteractor()
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .planned)
+
+        #expect(presenter.reschedule(row, for: Date()) == nil)
+        #expect(interactor.fetchCount == 1)
+    }
+
     // MARK: - Private
 
     private func makeDate(day: Int) throws -> Date {
@@ -266,6 +291,7 @@ struct SchedulePresenterTests {
         private(set) var refreshCalls: [Date] = []
         var skipError: Error?
         var undoSkipError: Error?
+        var rescheduleError: Error?
         private(set) var fetchCount = 0
 
         init(scheduledTasks: [ScheduledTask] = []) {
@@ -312,7 +338,9 @@ struct SchedulePresenterTests {
             id: UUID,
             for scheduledDate: Date,
             rescheduledAt: Date
-        ) throws {}
+        ) throws {
+            if let rescheduleError { throw rescheduleError }
+        }
 
         func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {}
 

@@ -10,6 +10,9 @@ enum CleaningScheduleCoordinatorError: Error, Equatable {
     case scheduledTaskIsNotSkipped
     case rescheduleSuccessorNotFound
     case rescheduleDateMatchesOriginalDate
+    case rescheduleDateInPast
+    case rescheduleDuplicateTask
+    case rescheduleDailyLimitExceeded
     case completedTaskHistoryNotFound
     case skippedTaskHistoryNotFound
     case roomTaskNotFound

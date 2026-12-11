@@ -14,6 +14,13 @@ The system SHALL mark a completed scheduled occurrence as completed and SHALL sa
 - **WHEN** the user completes a planned occurrence
 - **THEN** the occurrence becomes completed and a linked completion-history record is persisted
 
+### Requirement: Validate manual rescheduling
+The system SHALL reject a manual move to a past day, the occurrence's existing day, or a day on which the same task is already planned or completed. It SHALL apply the same daily capacity, effective-duration, and oversized-task rules as automatic allocation. Rejected moves SHALL leave the occurrence chain unchanged and explain the reason while keeping the date picker available.
+
+#### Scenario: The destination has insufficient capacity
+- **WHEN** a user tries to move a task to a day where it cannot fit under the scheduling capacity rules
+- **THEN** the original occurrence remains planned, no replacement is created, and the user can choose another date
+
 ### Requirement: Skip and reallocate an occurrence
 The system SHALL mark an occurrence skipped, save a linked skip-history record, keep the skipped occurrence available for Undo, and allocate any successor no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If a successor cannot be allocated immediately, subsequent refreshes SHALL retain that earliest eligible day.
 
