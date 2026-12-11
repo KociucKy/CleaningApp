@@ -319,6 +319,9 @@ final class SchedulePresenter {
 				.filter { $0.status == .planned }
 				.compactMap(\.sourceOccurrenceId)
 		)
+		let sourceIDsWithSuccessors = Set(
+			scheduledTasks.filter { $0.status != .cancelled }.compactMap(\.sourceOccurrenceId)
+		)
 		let completionByOccurrenceID = Dictionary(
 			completedTasks.compactMap { completion in
 				completion.scheduledTaskId.map { ($0, completion) }
@@ -329,10 +332,14 @@ final class SchedulePresenter {
 		)
 
 		var result = scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
+			let isCarriedQuotaMarker = occurrence.status == .postponed && occurrence.sourceOccurrenceId == nil
+				&& calendar.startOfDay(for: occurrence.originalScheduledDate)
+					< calendar.startOfDay(for: occurrence.scheduledDate)
+				&& sourceIDsWithSuccessors.contains(occurrence.id)
 			let completion = completionByOccurrenceID[occurrence.id]
 			let displayDate = occurrence.status == .completed && completion?.taskId == occurrence.taskId
 				? completion?.completedAt ?? occurrence.scheduledDate : occurrence.scheduledDate
-				guard occurrence.status != .cancelled,
+				guard occurrence.status != .cancelled, !isCarriedQuotaMarker,
 					week.contains(displayDate),
 				let task = tasksByID[occurrence.taskId],
 				let room = roomsByID[task.roomId]

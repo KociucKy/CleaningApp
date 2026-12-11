@@ -10,6 +10,8 @@ struct SchedulingCandidate: Identifiable, Equatable {
     let task: RoomTask
     let kind: SchedulingCandidateKind
     let earliestDate: Date
+    let latestDate: Date?
+    let backlogDate: Date?
     let originalScheduledDate: Date?
     let sourceOccurrenceId: UUID?
     let preferredDate: Date?
@@ -28,6 +30,8 @@ struct SchedulingCandidate: Identifiable, Equatable {
         task: RoomTask,
         kind: SchedulingCandidateKind,
         earliestDate: Date,
+        latestDate: Date? = nil,
+        backlogDate: Date? = nil,
         originalScheduledDate: Date? = nil,
         sourceOccurrenceId: UUID? = nil,
         preferredDate: Date? = nil,
@@ -39,6 +43,8 @@ struct SchedulingCandidate: Identifiable, Equatable {
         self.task = task
         self.kind = kind
         self.earliestDate = earliestDate
+        self.latestDate = latestDate
+        self.backlogDate = backlogDate
         self.originalScheduledDate = originalScheduledDate
         self.sourceOccurrenceId = sourceOccurrenceId
         self.preferredDate = preferredDate

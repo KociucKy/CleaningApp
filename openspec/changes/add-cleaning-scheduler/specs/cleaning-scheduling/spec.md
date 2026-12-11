@@ -22,6 +22,14 @@ The system SHALL canonicalize frequency aliases and generate candidates using ro
 - **WHEN** a task requires one occurrence per month and the system re-plans in each week of that month
 - **THEN** cumulative quota accounting schedules the required monthly occurrence by the appropriate point in the active month rather than rounding every weekly share to zero
 
+#### Scenario: A week spans two months
+- **WHEN** the current planning week contains days in two months
+- **THEN** the system calculates each month's quota independently and allocates its regular work only within that month
+
+#### Scenario: Month-end work cannot fit
+- **WHEN** a monthly occurrence is due but cannot fit on any remaining day in its month
+- **THEN** it is carried forward as backlog, and its completion in the new month also counts toward that month's quota
+
 #### Scenario: Rolling interval uses recent activity as context
 - **WHEN** an every-three-days task has a recent completion or future active reservation
 - **THEN** the system uses that activity to prefer approximately three-day spacing without persisting a standalone next-due date

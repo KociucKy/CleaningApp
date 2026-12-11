@@ -1,0 +1,134 @@
+import Foundation
+
+// MARK: - SchedulingMonthlyQuotaPlanner
+
+@MainActor
+final class SchedulingMonthlyQuotaPlanner {
+    struct Context {
+        let input: SchedulingInput
+        let horizon: SchedulingHorizon
+        let preservedOccurrences: [ScheduledTask]
+        let backlogOccurrences: [ScheduledTask]
+        let deferredSources: [ScheduledTask]
+        let urgentCandidates: [SchedulingCandidate]
+        let urgentAllocations: [ScheduledCandidateAllocation]
+        let recurrenceCalculator: SchedulingRecurrenceCalculator
+    }
+
+    func makeCandidates(for task: RoomTask, quota: Int, context: Context) -> [SchedulingCandidate] {
+        let calendar = context.input.calendar
+        let starts = Set(context.horizon.days.compactMap {
+            calendar.dateInterval(of: .month, for: $0)?.start
+        })
+        return starts.sorted().flatMap { monthStart in
+            candidates(for: task, quota: quota, monthStart: monthStart, context: context)
+        }
+    }
+
+    // MARK: - Private
+
+    private func candidates(
+        for task: RoomTask, quota: Int, monthStart: Date, context: Context
+    ) -> [SchedulingCandidate] {
+        let calendar = context.input.calendar
+        guard let interval = calendar.dateInterval(of: .month, for: monthStart),
+              let monthEnd = calendar.date(byAdding: .day, value: -1, to: interval.end) else { return [] }
+        let periodStart = max(monthStart, calendar.startOfDay(for: task.createdAt))
+        let periodEnd = min(monthEnd, context.horizon.endDate)
+        let earliestDate = max(periodStart, context.horizon.startDate)
+        guard earliestDate <= periodEnd else { return [] }
+        let activeDays = dayCount(from: periodStart, through: monthEnd, calendar: calendar)
+        let throughDays = dayCount(from: periodStart, through: periodEnd, calendar: calendar)
+        let monthDays = calendar.range(of: .day, in: .month, for: monthStart)?.count ?? 0
+        let periodQuota = context.recurrenceCalculator.proRatedQuota(
+            totalOccurrences: quota, activeDays: activeDays, periodDays: monthDays
+        )
+        let target = context.recurrenceCalculator.proRatedQuota(
+            totalOccurrences: periodQuota, activeDays: throughDays, periodDays: activeDays
+        )
+        let fulfilled = fulfillmentCount(for: task.id, from: periodStart, through: periodEnd, context: context)
+        let backlogDate = periodEnd == monthEnd ? interval.end : nil
+        return (0 ..< max(0, target - fulfilled)).map { _ in
+            SchedulingCandidate(task: task, kind: .regular, earliestDate: earliestDate,
+                                latestDate: periodEnd, backlogDate: backlogDate)
+        }
+    }
+
+    private func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date, context: Context) -> Int {
+        let calendar = context.input.calendar
+        func isInPeriod(_ date: Date) -> Bool {
+            let day = calendar.startOfDay(for: date)
+            return day >= start && day <= end
+        }
+        let periodCompletions = context.input.completedTasks.filter {
+            $0.taskId == taskID && isInPeriod($0.completedAt)
+        }
+        let periodReservations = context.preservedOccurrences.filter {
+            $0.taskId == taskID && isInPeriod($0.scheduledDate)
+        }
+        let periodDeferred = context.deferredSources.filter {
+            $0.taskId == taskID && isInPeriod($0.scheduledDate)
+        }
+        let byID = Dictionary(context.input.scheduledTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let deferredIDs = Set(context.deferredSources.map(\.id))
+        let movedSources = context.input.scheduledTasks.compactMap { occurrence -> ScheduledTask? in
+            guard occurrence.taskId == taskID, occurrence.status == .planned,
+                  !isInPeriod(occurrence.scheduledDate), let sourceID = occurrence.sourceOccurrenceId,
+                  !deferredIDs.contains(sourceID), let source = byID[sourceID],
+                  isInPeriod(source.scheduledDate) else { return nil }
+            return source
+        }
+        let periodUrgent = context.urgentCandidates.filter { candidate in
+            guard candidate.task.id == taskID else { return false }
+            let originMatches = candidate.originalScheduledDate.map(isInPeriod) ?? false
+            let allocationMatches = context.urgentAllocations.contains {
+                $0.candidate.id == candidate.id && isInPeriod($0.scheduledDate)
+            }
+            return originMatches || allocationMatches
+        }
+        let representedIDs = Set(
+            periodCompletions.compactMap(\.scheduledTaskId) + periodReservations.map(\.id)
+                + periodDeferred.map(\.id) + movedSources.map(\.id)
+                + periodUrgent.compactMap(\.sourceOccurrenceId)
+        )
+        let representedAncestors = ancestorIDs(of: representedIDs, occurrences: context.input.scheduledTasks)
+        let urgentSourceIDs = Set(context.urgentCandidates.compactMap(\.sourceOccurrenceId))
+        let pending = context.backlogOccurrences.filter {
+            $0.taskId == taskID && !urgentSourceIDs.contains($0.id) && isInPeriod($0.originalScheduledDate)
+        }
+        let pendingIDs = Set(pending.map(\.id))
+        let excluded = urgentSourceIDs.union(pendingIDs).union(representedAncestors)
+        let carried = carriedCount(for: taskID, excluding: excluded, context: context, isInPeriod: isInPeriod)
+        return periodCompletions.count + periodReservations.count + periodDeferred.count + movedSources.count
+            + periodUrgent.count + pending.count + carried
+    }
+
+    private func carriedCount(
+        for taskID: UUID, excluding ids: Set<UUID>, context: Context, isInPeriod: (Date) -> Bool
+    ) -> Int {
+        let calendar = context.input.calendar
+        return context.input.scheduledTasks.filter {
+            $0.taskId == taskID && $0.status == .postponed && $0.sourceOccurrenceId == nil
+                && !ids.contains($0.id)
+                && calendar.startOfDay(for: $0.scheduledDate) > calendar.startOfDay(for: $0.originalScheduledDate)
+                && isInPeriod($0.originalScheduledDate)
+        }.count
+    }
+
+    private func ancestorIDs(of ids: Set<UUID>, occurrences: [ScheduledTask]) -> Set<UUID> {
+        let byID = Dictionary(occurrences.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var ancestors = Set<UUID>()
+        for id in ids {
+            var current: UUID? = id
+            while let next = current, ancestors.insert(next).inserted {
+                current = byID[next]?.sourceOccurrenceId
+            }
+        }
+        return ancestors
+    }
+
+    private func dayCount(from start: Date, through end: Date, calendar: Calendar) -> Int {
+        guard start <= end else { return 0 }
+        return calendar.dateComponents([.day], from: start, to: end).day.map { $0 + 1 } ?? 0
+    }
+}

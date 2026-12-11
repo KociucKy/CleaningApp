@@ -267,6 +267,34 @@ struct SchedulePresenterTests {
         #expect(interactor.fetchCount == 1)
     }
 
+    @Test func scheduledCarriedQuotaDoesNotShowItsBacklogMarkerAsAnExtraTask() throws {
+        let today = try makeDate(day: 26)
+        let nextMonth = try #require(calendar.date(byAdding: .day, value: 6, to: today))
+        let originalDay = try makeDate(day: 31)
+        let room = Room(name: "Kitchen", kind: .kitchen, createdAt: today)
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: .monthly,
+                            estimatedDuration: .fifteenMinutes, createdAt: today)
+        let backlog = ScheduledTask(taskId: task.id, scheduledDate: nextMonth,
+                                    originalScheduledDate: originalDay, status: .postponed)
+        let planned = ScheduledTask(taskId: task.id, scheduledDate: nextMonth,
+                                    originalScheduledDate: originalDay, sourceOccurrenceId: backlog.id)
+        let interactor = TestInteractor(scheduledTasks: [backlog, planned])
+        interactor.rooms = [room]
+        interactor.roomTasks = [task]
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.fetchSchedule(today: today, calendar: calendar)
+
+        #expect(presenter.tasks(for: .sunday).map(\.id) == [planned.id])
+
+        let pendingInteractor = TestInteractor(scheduledTasks: [backlog])
+        pendingInteractor.rooms = [room]
+        pendingInteractor.roomTasks = [task]
+        let pendingPresenter = SchedulePresenter(interactor: pendingInteractor, router: TestRouter())
+        pendingPresenter.fetchSchedule(today: today, calendar: calendar)
+        #expect(pendingPresenter.tasks(for: .sunday).first?.isBacklog == true)
+    }
+
     // MARK: - Private
 
     private func makeDate(day: Int) throws -> Date {

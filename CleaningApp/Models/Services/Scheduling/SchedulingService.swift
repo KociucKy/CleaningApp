@@ -116,20 +116,104 @@ final class SchedulingService {
         if !analysis.invalidTaskIDs.isEmpty {
             logger.error("Skipped scheduling for \(analysis.invalidTaskIDs.count) task(s) with invalid occurrence chains")
         }
+        let initial = makeAllocation(input: input, horizon: horizon, analysis: analysis)
+        let backlogs = initial.unplacedCandidates.compactMap { candidate -> ScheduledTask? in
+            guard let backlogDate = candidate.backlogDate, let originalDate = candidate.latestDate else { return nil }
+            return ScheduledTask(taskId: candidate.task.id, scheduledDate: backlogDate,
+                                 originalScheduledDate: originalDate, status: .postponed,
+                                 createdAt: input.today, updatedAt: input.today)
+        }
+        let linkedReservations = linkBacklogsToReservations(backlogs, input: input)
+        let linkedByID = Dictionary(linkedReservations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let finalInput = SchedulingInput(
+            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { linkedByID[$0.id] ?? $0 } + backlogs,
+            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
+            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+        )
+        let allocation: SchedulingAllocationResult
+        if backlogs.isEmpty {
+            allocation = initial
+        } else {
+            let updatedAnalysis = occurrenceAnalyzer.analyze(
+                scheduledTasks: finalInput.scheduledTasks, horizon: horizon
+            )
+            allocation = makeAllocation(input: finalInput, horizon: horizon, analysis: updatedAnalysis)
+        }
+        let occurrencesByID = Dictionary(
+            finalInput.scheduledTasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        return ScheduleMutation(
+            occurrencesToCreate: backlogs + allocation.allocations.map {
+                makePlannedOccurrence(
+                    from: $0.candidate,
+                    scheduledDate: $0.scheduledDate,
+                    now: input.today
+                )
+            },
+            occurrencesToUpdate: linkedReservations + occurrenceUpdates(
+                for: allocation.allocations + allocation.unplacedCandidates.map {
+                    ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
+                },
+                occurrencesByID: occurrencesByID,
+                now: input.today
+            )
+        )
+    }
+
+    private func linkBacklogsToReservations(_ backlogs: [ScheduledTask], input: SchedulingInput) -> [ScheduledTask] {
+        var usedIDs = Set<UUID>()
+        return backlogs.compactMap { backlog in
+            guard let month = input.calendar.dateInterval(of: .month, for: backlog.scheduledDate) else { return nil }
+            let reservation = input.scheduledTasks.filter {
+                $0.taskId == backlog.taskId && $0.status == .planned && $0.sourceOccurrenceId == nil
+                    && $0.scheduledDate >= backlog.scheduledDate && $0.scheduledDate < month.end
+                    && !usedIDs.contains($0.id)
+            }.min { $0.scheduledDate < $1.scheduledDate }
+            guard let reservation else { return nil }
+            usedIDs.insert(reservation.id)
+            return ScheduledTask(
+                id: reservation.id, taskId: reservation.taskId, scheduledDate: reservation.scheduledDate,
+                originalScheduledDate: reservation.originalScheduledDate, status: reservation.status,
+                sourceOccurrenceId: backlog.id, createdAt: reservation.createdAt, updatedAt: input.today
+            )
+        }
+    }
+
+    private func makeAllocation(
+        input: SchedulingInput, horizon: SchedulingHorizon, analysis: SchedulingOccurrenceAnalysis
+    ) -> SchedulingAllocationResult {
         let urgentCandidates = candidateGenerator.makeUrgentCandidates(
             tasks: input.tasks,
             analysis: analysis,
             horizon: horizon,
             calendar: input.calendar
         )
+        let containsMonthlyTasks = input.tasks.contains {
+            if case .monthlyQuota = recurrenceCalculator.rule(for: $0.frequency) { return true }
+            return false
+        }
+        let urgentAllocations: [ScheduledCandidateAllocation]
+        if containsMonthlyTasks && !urgentCandidates.isEmpty {
+            urgentAllocations = candidateAllocator.allocate(
+                candidates: urgentCandidates, tasks: input.tasks, horizon: horizon,
+                preservedOccurrences: analysis.preservedOccurrences, completedTasks: input.completedTasks,
+                deferredOccurrences: input.deferredSources(after: horizon.endDate),
+                dailyLimit: input.dailyLimit, calendar: input.calendar
+            ).allocations
+        } else {
+            urgentAllocations = []
+        }
         let regularCandidates = candidateGenerator.makeRegularCandidates(
             input: input,
             horizon: horizon,
             analysis: analysis,
             urgentCandidates: urgentCandidates,
+            monthlyUrgentAllocations: urgentAllocations,
             recurrenceCalculator: recurrenceCalculator
         )
-        let allocation = candidateAllocator.allocate(
+        return candidateAllocator.allocate(
             candidates: urgentCandidates + regularCandidates,
             tasks: input.tasks,
             horizon: horizon,
@@ -138,27 +222,6 @@ final class SchedulingService {
             deferredOccurrences: input.deferredSources(after: horizon.endDate),
             dailyLimit: input.dailyLimit,
             calendar: input.calendar
-        )
-        let occurrencesByID = Dictionary(
-            input.scheduledTasks.map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-
-        return ScheduleMutation(
-            occurrencesToCreate: allocation.allocations.map {
-                makePlannedOccurrence(
-                    from: $0.candidate,
-                    scheduledDate: $0.scheduledDate,
-                    now: input.today
-                )
-            },
-            occurrencesToUpdate: occurrenceUpdates(
-                for: allocation.allocations + allocation.unplacedCandidates.map {
-                    ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
-                },
-                occurrencesByID: occurrencesByID,
-                now: input.today
-            )
         )
     }
 

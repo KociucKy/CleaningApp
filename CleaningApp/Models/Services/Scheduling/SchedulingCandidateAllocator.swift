@@ -375,6 +375,7 @@ final class SchedulingCandidateAllocator {
         calendar: Calendar
     ) -> Bool {
         guard day >= calendar.startOfDay(for: candidate.earliestDate),
+              candidate.latestDate.map({ day <= calendar.startOfDay(for: $0) }) ?? true,
               let dayState = dayStates.first(where: { $0.date == day }),
               !dayState.taskIDs.contains(candidate.task.id),
               !dayState.isExclusive

@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 final class SchedulingCandidateGenerator {
     private let dayIntervalPlanner = SchedulingDayIntervalPlanner()
+    private let monthlyQuotaPlanner = SchedulingMonthlyQuotaPlanner()
     // MARK: - Methods
 
     func makeUrgentCandidates(
@@ -45,6 +46,7 @@ final class SchedulingCandidateGenerator {
         horizon: SchedulingHorizon,
         analysis: SchedulingOccurrenceAnalysis,
         urgentCandidates: [SchedulingCandidate],
+        monthlyUrgentAllocations: [ScheduledCandidateAllocation] = [],
         recurrenceCalculator: SchedulingRecurrenceCalculator
     ) -> [SchedulingCandidate] {
         let deferredSources = input.deferredSources(after: horizon.endDate)
@@ -67,14 +69,26 @@ final class SchedulingCandidateGenerator {
                     )
                 }
 
-                let demand = regularDemand(
+                if case let .monthlyQuota(quota) = recurrenceCalculator.rule(for: task.frequency) {
+                    return monthlyQuotaPlanner.makeCandidates(
+                        for: task, quota: quota, context: SchedulingMonthlyQuotaPlanner.Context(
+                            input: input, horizon: horizon, preservedOccurrences: analysis.preservedOccurrences,
+                            backlogOccurrences: analysis.backlogOccurrences, deferredSources: deferredSources,
+                            urgentCandidates: urgentCandidates,
+                            urgentAllocations: monthlyUrgentAllocations,
+                            recurrenceCalculator: recurrenceCalculator
+                        )
+                    )
+                }
+
+                guard let demand = regularDemand(
                     for: task,
                     activationDate: activationDate,
                     horizon: horizon,
                     input: input,
                     deferredSources: deferredSources,
                     recurrenceCalculator: recurrenceCalculator
-                )
+                ) else { return [] }
                 let fulfilledCount = fulfilledCount(
                     for: task.id,
                     fulfillmentStartDate: demand.fulfillmentStartDate,
@@ -152,7 +166,7 @@ final class SchedulingCandidateGenerator {
         input: SchedulingInput,
         deferredSources: [ScheduledTask],
         recurrenceCalculator: SchedulingRecurrenceCalculator
-    ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?) {
+    ) -> (targetCount: Int, fulfillmentStartDate: Date, preferredDate: Date?)? {
         let calendar = input.calendar
         switch recurrenceCalculator.rule(for: task.frequency) {
         case .intervalDays(1):
@@ -191,15 +205,8 @@ final class SchedulingCandidateGenerator {
                 fulfillmentStart,
                 nil
             )
-        case let .monthlyQuota(count):
-            let demand = monthlyQuotaDemand(
-                count: count,
-                taskCreatedAt: task.createdAt,
-                horizon: horizon,
-                calendar: calendar,
-                recurrenceCalculator: recurrenceCalculator
-            )
-            return (demand.targetCount, demand.fulfillmentStartDate, nil)
+        case .monthlyQuota:
+            return nil
         case let .intervalWeeks(interval):
             return rollingIntervalDemand(
                 component: .weekOfYear,
@@ -221,47 +228,6 @@ final class SchedulingCandidateGenerator {
                 deferredSources: deferredSources
             )
         }
-    }
-
-    private func monthlyQuotaDemand(
-        count: Int,
-        taskCreatedAt: Date,
-        horizon: SchedulingHorizon,
-        calendar: Calendar,
-        recurrenceCalculator: SchedulingRecurrenceCalculator
-    ) -> (targetCount: Int, fulfillmentStartDate: Date) {
-        guard let monthInterval = calendar.dateInterval(of: .month, for: horizon.endDate),
-              let monthEndDate = calendar.date(byAdding: .day, value: -1, to: monthInterval.end)
-        else {
-            return (0, horizon.startDate)
-        }
-
-        let fulfillmentStartDate = max(
-            monthInterval.start,
-            calendar.startOfDay(for: taskCreatedAt)
-        )
-        let activePeriodDays = calendar.dateComponents(
-            [.day],
-            from: fulfillmentStartDate,
-            to: monthEndDate
-        ).day.map { $0 + 1 } ?? 0
-        let activeDaysThroughHorizon = calendar.dateComponents(
-            [.day],
-            from: fulfillmentStartDate,
-            to: horizon.endDate
-        ).day.map { $0 + 1 } ?? 0
-        let firstPeriodQuota = recurrenceCalculator.proRatedQuota(
-            totalOccurrences: count,
-            activeDays: activePeriodDays,
-            periodDays: calendar.range(of: .day, in: .month, for: horizon.endDate)?.count ?? 0
-        )
-        let targetCount = recurrenceCalculator.proRatedQuota(
-            totalOccurrences: firstPeriodQuota,
-            activeDays: activeDaysThroughHorizon,
-            periodDays: activePeriodDays
-        )
-
-        return (targetCount, fulfillmentStartDate)
     }
 
     private func rollingIntervalDemand(
