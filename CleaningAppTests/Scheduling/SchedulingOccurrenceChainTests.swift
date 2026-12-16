@@ -200,6 +200,7 @@ struct SchedulingOccurrenceChainTests {
         let occurrences: [ScheduledTask]
         var onboardingCompletionToken: Int { 0 }
 
+		func ensureScheduleCurrent(today: Date) throws {}
         func fetchAllRooms() throws -> [Room] { [] }
         func fetchAllRoomTasks() throws -> [RoomTask] { [task] }
         func fetchAllScheduledTasks() throws -> [ScheduledTask] { occurrences }
@@ -211,5 +212,6 @@ struct SchedulingOccurrenceChainTests {
     private struct HomeTestRouter: HomeRouter {
         func dismissScreen() {}
         func presentDevSettings() {}
+        func showError(message: String) {}
     }
 }

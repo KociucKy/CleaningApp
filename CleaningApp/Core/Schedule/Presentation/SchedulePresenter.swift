@@ -9,7 +9,6 @@ final class SchedulePresenter {
 	private let router: any ScheduleRouter
 	private(set) var tasksByWeekday: [ScheduleWeekday: [ScheduleTaskRow]] = [:]
 	private(set) var currentWeekday: ScheduleWeekday = .monday
-	private var hasPastPlannedOccurrences = false
 
 	// MARK: - Init
 
@@ -35,9 +34,6 @@ final class SchedulePresenter {
 					return nil
 				}
 				currentWeekday = ScheduleWeekday(date: startDate, calendar: calendar)
-			hasPastPlannedOccurrences = scheduledTasks.contains { scheduledTask in
-				scheduledTask.status == .planned && scheduledTask.scheduledDate < startDate
-			}
 			tasksByWeekday = makeTasksByWeekday(
 				rooms: rooms,
 				tasks: tasks,
@@ -59,22 +55,20 @@ final class SchedulePresenter {
 	}
 
 	func ensureSchedule(today: Date, calendar: Calendar = .current) {
-		guard let hasActivePlan = fetchSchedule(today: today, calendar: calendar) else {
+		do {
+			try interactor.ensureScheduleCurrent(today: today)
+		} catch {
+			_ = fetchSchedule(today: today, calendar: calendar)
+			showRefreshError()
 			return
 		}
-		if hasPastPlannedOccurrences {
-			endElapsedScheduleDay(before: today, calendar: calendar)
-			guard let hasActivePlan = fetchSchedule(today: today, calendar: calendar), !hasActivePlan else {
-				return
-			}
-				generateSchedule(today: today)
-			return
-		}
-		guard !hasActivePlan else {
-			return
-		}
+		if fetchSchedule(today: today, calendar: calendar) == nil { showRefreshError() }
+	}
 
-		generateSchedule(today: today)
+	private func showRefreshError() {
+		router.showError(message: String(localized: .init(
+			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+		)))
 	}
 
 	func tasks(for day: ScheduleWeekday) -> [ScheduleTaskRow] {
@@ -267,34 +261,7 @@ final class SchedulePresenter {
 			}
 	}
 
-	private func generateSchedule(today: Date) {
-		do {
-			_ = try interactor.refreshSchedule(
-				today: today,
-				dailyLimit: interactor.dailyScheduleLimit()
-			)
-			fetchSchedule(today: today)
-		} catch {}
-	}
-
 	// MARK: - Private
-
-	private func endElapsedScheduleDay(before today: Date, calendar: Calendar) {
-		guard let yesterday = calendar.date(
-			byAdding: .day,
-			value: -1,
-			to: calendar.startOfDay(for: today)
-		) else {
-			return
-		}
-
-		do {
-			_ = try interactor.endScheduleDay(
-				endedAt: yesterday,
-				dailyLimit: interactor.dailyScheduleLimit()
-			)
-		} catch {}
-	}
 
 	private func currentWeek(containing date: Date, calendar: Calendar) -> DateInterval? {
 		var mondayFirstCalendar = calendar
@@ -340,7 +307,7 @@ final class SchedulePresenter {
 			let displayDate = occurrence.status == .completed && completion?.taskId == occurrence.taskId
 				? completion?.completedAt ?? occurrence.scheduledDate : occurrence.scheduledDate
 				guard occurrence.status != .cancelled, !isCarriedQuotaMarker,
-					week.contains(displayDate),
+					displayDate >= week.start, displayDate < week.end,
 				let task = tasksByID[occurrence.taskId],
 				let room = roomsByID[task.roomId]
 			else {
@@ -366,7 +333,7 @@ final class SchedulePresenter {
 		let scheduledIDs = Set(scheduledTasks.map(\.id))
 		for completion in completedTasks {
 			guard completion.scheduledTaskId.map({ !scheduledIDs.contains($0) }) ?? true,
-				  week.contains(completion.completedAt),
+				  completion.completedAt >= week.start, completion.completedAt < week.end,
 				  let task = tasksByID[completion.taskId],
 				  let room = roomsByID[task.roomId] else { continue }
 			let weekday = ScheduleWeekday(date: completion.completedAt, calendar: calendar)

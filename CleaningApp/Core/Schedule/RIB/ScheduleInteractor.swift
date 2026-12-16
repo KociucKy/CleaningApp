@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 protocol ScheduleInteractor {
+	func ensureScheduleCurrent(today: Date) throws
 	func fetchAllRooms() throws -> [Room]
 	func fetchAllRoomTasks() throws -> [RoomTask]
 	func fetchAllScheduledTasks() throws -> [ScheduledTask]

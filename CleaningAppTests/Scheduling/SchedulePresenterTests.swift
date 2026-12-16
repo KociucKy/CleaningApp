@@ -58,6 +58,20 @@ struct SchedulePresenterTests {
         #expect(interactor.refreshCalls == [today])
     }
 
+    @Test func ensureScheduleReportsFailure() throws {
+        let today = try makeDate(day: 25)
+        let interactor = TestInteractor()
+        interactor.ensureError = CleaningScheduleCoordinatorError.pendingPersistenceChanges
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+
+        presenter.ensureSchedule(today: today, calendar: calendar)
+
+        #expect(router.messages.count == 1)
+        #expect(interactor.refreshCalls.isEmpty)
+        #expect(interactor.endDayCalls.isEmpty)
+    }
+
     @Test func ensureSchedule_refreshesWhenOnlyNextWeekIsPlanned() throws {
         let today = try makeDate(day: 19)
         let nextMonday = try makeDate(day: 26)
@@ -84,7 +98,7 @@ struct SchedulePresenterTests {
         #expect(interactor.refreshCalls.isEmpty)
     }
 
-    @Test func ensureSchedule_rollsOverBeforeRefreshingWhenOnlyFutureWeekIsPlanned() throws {
+    @Test func ensureSchedule_rollsOverWhenOnlyFutureWeekIsPlanned() throws {
         let today = try makeDate(day: 25)
         let yesterday = try makeDate(day: 24)
         let nextMonday = try makeDate(day: 26)
@@ -97,7 +111,7 @@ struct SchedulePresenterTests {
         presenter.ensureSchedule(today: today, calendar: calendar)
 
         #expect(interactor.endDayCalls == [yesterday])
-        #expect(interactor.refreshCalls == [today])
+        #expect(interactor.refreshCalls.isEmpty)
     }
 
     @Test func ensureSchedule_usesLocalWeekBoundaryAcrossDaylightSavingTime() throws {
@@ -106,6 +120,7 @@ struct SchedulePresenterTests {
         let sunday = try #require(localCalendar.date(from: DateComponents(year: 2026, month: 3, day: 29)))
         let monday = try #require(localCalendar.date(byAdding: .day, value: 1, to: sunday))
         let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: monday)])
+        interactor.schedulerCalendar = localCalendar
         let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
 
         presenter.ensureSchedule(today: sunday, calendar: localCalendar)
@@ -320,7 +335,26 @@ struct SchedulePresenterTests {
         var skipError: Error?
         var undoSkipError: Error?
         var rescheduleError: Error?
+        var ensureError: Error?
         private(set) var fetchCount = 0
+
+        func ensureScheduleCurrent(today: Date) throws {
+            if let ensureError { throw ensureError }
+            var fallback = Calendar(identifier: .gregorian)
+            fallback.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            let calendar = schedulerCalendar ?? fallback
+            let action = try SchedulingFreshnessPlanner().action(
+                today: today, occurrences: scheduledTasks, calendar: calendar
+            )
+            switch action {
+            case .none:
+                break
+            case .refresh:
+                _ = try refreshSchedule(today: today, dailyLimit: dailyScheduleLimit())
+            case let .endDay(yesterday):
+                _ = try endScheduleDay(endedAt: yesterday, dailyLimit: dailyScheduleLimit())
+            }
+        }
 
         init(scheduledTasks: [ScheduledTask] = []) {
             self.scheduledTasks = scheduledTasks

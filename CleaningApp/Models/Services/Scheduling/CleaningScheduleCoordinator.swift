@@ -43,6 +43,18 @@ final class CleaningScheduleCoordinator {
         schedulingService.backlogOccurrences(in: scheduledTasks)
     }
 
+    func ensureCurrent(today: Date, dailyLimit: Int) throws {
+        let planner = SchedulingFreshnessPlanner(scheduler: schedulingService)
+        switch try planner.action(today: today, occurrences: scheduledTaskManager.fetchAll(), calendar: calendar) {
+        case .none:
+            break
+        case .refresh:
+            try refresh(today: today, dailyLimit: dailyLimit)
+        case let .endDay(yesterday):
+            try endDay(endedAt: yesterday, dailyLimit: dailyLimit)
+        }
+    }
+
     @discardableResult
     func refresh(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
         let mutation = schedulingService.makeMutation(
@@ -319,7 +331,7 @@ final class CleaningScheduleCoordinator {
         }
         let allOccurrences = try scheduledTaskManager.fetchAll()
         let incompleteOccurrences = allOccurrences.filter {
-            $0.status == .planned && $0.scheduledDate <= endDate
+            $0.status == .planned && calendar.startOfDay(for: $0.scheduledDate) <= endDate
         }.map { occurrence in
             var updated = occurrence
             updated.status = .postponed

@@ -50,14 +50,22 @@ final class HomeViewPresenter {
 
 	// MARK: - Rooms
 
-	func fetchAllRooms() {
+	func fetchAllRooms(today: Date = Date()) {
 		do {
-			rooms = try interactor.fetchAllRooms()
-			tasks = try interactor.fetchAllRoomTasks()
-			scheduledTasks = try interactor.fetchAllScheduledTasks()
+			try interactor.ensureScheduleCurrent(today: today)
+			let rooms = try interactor.fetchAllRooms()
+			let tasks = try interactor.fetchAllRoomTasks()
+			let scheduledTasks = try interactor.fetchAllScheduledTasks()
+			self.rooms = rooms
+			self.tasks = tasks
+			self.scheduledTasks = scheduledTasks
 			backlogOccurrenceIDs = Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id))
 			scheduledTaskRows = makeScheduledTaskRows(tasks: tasks, scheduledTasks: scheduledTasks)
-		} catch {}
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+			)))
+		}
 	}
 
 	// MARK: - Private

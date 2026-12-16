@@ -5,6 +5,8 @@ struct HomeView: View {
 	// MARK: - Properties
 
 	@State var presenter: HomeViewPresenter
+	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.tabBarSelection) private var selectedTab
 
 	// MARK: - Body
 
@@ -29,7 +31,13 @@ struct HomeView: View {
 		}
 		.navigationTitle("home.nav_title")
 		.toolbarTitleDisplayMode(.inlineLarge)
-		.onAppear(perform: presenter.fetchAllRooms)
+		.onAppear { presenter.fetchAllRooms() }
+		.onChange(of: scenePhase) { _, phase in
+			if phase == .active, isSelectedTab { presenter.fetchAllRooms() }
+		}
+		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+			if scenePhase == .active, isSelectedTab { presenter.fetchAllRooms() }
+		}
 		.onChange(of: presenter.onboardingCompletionToken) { _, _ in
 			presenter.fetchAllRooms()
 		}
@@ -44,6 +52,10 @@ struct HomeView: View {
 				}
 			#endif
 		}
+	}
+
+	private var isSelectedTab: Bool {
+		selectedTab.map { $0 == String(localized: "tab.home") } ?? true
 	}
 }
 

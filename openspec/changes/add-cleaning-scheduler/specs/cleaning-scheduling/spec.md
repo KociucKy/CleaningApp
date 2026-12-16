@@ -11,6 +11,17 @@ The system SHALL generate schedule occurrences only for the local calendar days 
 - **WHEN** the system creates a plan on Wednesday
 - **THEN** it considers only Wednesday through Sunday as new regular scheduling days
 
+### Requirement: Keep the visible schedule current
+The system SHALL use one scheduling freshness check when Home or Schedule appears, when either screen returns to the foreground, and when the calendar day changes while active. It SHALL close elapsed days before presenting the refreshed plan and preserve existing assignments in the current horizon.
+
+#### Scenario: Opening Home after a day has elapsed
+- **WHEN** the user opens Home with unfinished occurrences from an earlier day
+- **THEN** the system carries those occurrences forward and updates the plan without requiring a visit to Schedule
+
+#### Scenario: Schedule remains open across midnight
+- **WHEN** the calendar day changes while Schedule is visible and the app is active
+- **THEN** the system refreshes the schedule and selects the current weekday
+
 ### Requirement: Generate recurrence candidates from frequency and activity
 The system SHALL canonicalize frequency aliases and generate candidates using rolling activity intervals for interval frequencies and cumulative calendar-period quotas for count frequencies. It SHALL use the task creation date as the initial activity anchor when the task has no completion or active scheduled occurrence.
 

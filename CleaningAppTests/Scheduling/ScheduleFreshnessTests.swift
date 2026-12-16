@@ -1,0 +1,279 @@
+import Foundation
+import SwiftData
+import Testing
+@testable import CleaningApp
+
+// MARK: - ScheduleFreshnessTests
+
+@Suite(.tags(.home, .critical))
+@MainActor
+struct ScheduleFreshnessTests {
+    @Test func freshnessPolicyHandlesCurrentWeekAndElapsedDays() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 19)))
+        let sunday = try #require(calendar.date(byAdding: .day, value: 6, to: monday))
+        let sundayEvening = try #require(calendar.date(byAdding: .hour, value: 23, to: sunday))
+        let nextMonday = try #require(calendar.date(byAdding: .day, value: 7, to: monday))
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: monday))
+        let yesterdayEvening = try #require(calendar.date(byAdding: .hour, value: 18, to: yesterday))
+        let planner = SchedulingFreshnessPlanner()
+
+        #expect(try planner.action(today: monday, occurrences: [], calendar: calendar) == .refresh)
+        #expect(try planner.action(today: monday, occurrences: [
+            ScheduledTask(taskId: UUID(), scheduledDate: nextMonday)
+        ], calendar: calendar) == .refresh)
+        #expect(try planner.action(today: monday, occurrences: [
+            ScheduledTask(taskId: UUID(), scheduledDate: sundayEvening)
+        ], calendar: calendar) == .none)
+        #expect(try planner.action(today: monday, occurrences: [
+            ScheduledTask(taskId: UUID(), scheduledDate: yesterdayEvening),
+            ScheduledTask(taskId: UUID(), scheduledDate: sundayEvening)
+        ], calendar: calendar) == .endDay(yesterday))
+    }
+
+    @Test func rolloverUsesLocalCalendarAcrossDaylightSavingTime() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let sunday = try #require(calendar.date(byAdding: .day, value: -1, to: monday))
+        let lateSunday = try #require(calendar.date(byAdding: .hour, value: 22, to: sunday))
+        let occurrence = ScheduledTask(taskId: UUID(), scheduledDate: lateSunday)
+
+        let action = try SchedulingFreshnessPlanner().action(
+            today: monday, occurrences: [occurrence], calendar: calendar
+        )
+
+        #expect(action == .endDay(sunday))
+    }
+
+    @Test(arguments: [false, true])
+    func homeOpeningRollsOverAndRepeatedRefreshIsStable(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let yesterday = try fixture.date(19)
+        let today = try fixture.date(20)
+        let lateYesterday = try #require(fixture.calendar.date(byAdding: .hour, value: 18, to: yesterday))
+        let stale = ScheduledTask(taskId: fixture.task.id, scheduledDate: lateYesterday)
+        let preserved = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(22))
+        try fixture.scheduled.save(stale)
+        try fixture.scheduled.save(preserved)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router)
+
+        presenter.fetchAllRooms(today: today)
+
+        #expect(try fixture.scheduled.fetchSingle(for: stale.id)?.status == .postponed)
+        #expect(try fixture.scheduled.fetchSingle(for: preserved.id)?.status == .planned)
+        #expect(presenter.plannedScheduledTaskRows.contains { $0.id == preserved.id })
+        #expect(presenter.scheduledTasks.contains { $0.sourceOccurrenceId == stale.id && $0.status == .planned })
+        let first = try fixture.scheduled.fetchAll()
+        presenter.fetchAllRooms(today: today)
+        let second = try fixture.scheduled.fetchAll()
+        #expect(Set(first.map(\.id)) == Set(second.map(\.id)))
+        #expect(router.messages.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let sunday = try fixture.date(25)
+        let monday = try fixture.date(26)
+        let stale = ScheduledTask(taskId: fixture.task.id, scheduledDate: sunday)
+        try fixture.scheduled.save(stale)
+        let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter())
+
+        presenter.fetchAllRooms(today: monday)
+
+        #expect(try fixture.scheduled.fetchSingle(for: stale.id)?.status == .postponed)
+        #expect(presenter.scheduledTasks.contains { $0.status == .planned && $0.scheduledDate >= monday })
+    }
+
+    @Test(arguments: [false, true])
+    func firstHomeLoadGeneratesAnEmptyPlan(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter())
+        let today = try fixture.date(19)
+
+        presenter.fetchAllRooms(today: today)
+
+        #expect(!presenter.plannedScheduledTaskRows.isEmpty)
+        #expect(presenter.scheduledTasks.contains { $0.taskId == fixture.task.id && $0.status == .planned })
+    }
+
+    @Test func failedHomeRefreshKeepsPreviousVisibleDataAndShowsError() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router)
+        presenter.fetchAllRooms(today: try fixture.date(19))
+        let previousIDs = Set(presenter.scheduledTasks.map(\.id))
+        interactor.shouldFail = true
+
+        presenter.fetchAllRooms(today: try fixture.date(20))
+
+        #expect(Set(presenter.scheduledTasks.map(\.id)) == previousIDs)
+        #expect(router.messages.count == 1)
+    }
+
+    @Test func failedRolloverLeavesPlanUntouchedAndCanBeRetried() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let repository = FailingScheduledRepository()
+        let scheduled = ScheduledTaskManager(repository: repository)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(19))
+        try scheduled.save(occurrence)
+        let completionTransaction = MockCompletionTransactionRepository(
+            scheduledRepository: repository.base, completedRepository: MockCompletedTaskRepository(items: [])
+        )
+        let skipTransaction = MockSkipTransactionRepository(
+            scheduledRepository: repository.base, skippedRepository: MockSkippedTaskRepository()
+        )
+        let coordinator = CleaningScheduleCoordinator(
+            roomTaskManager: fixture.tasks, scheduledTaskManager: scheduled, completedTaskManager: fixture.completed,
+            skippedTaskManager: fixture.skipped, completionTransaction: completionTransaction,
+            skipTransaction: skipTransaction, calendar: fixture.calendar
+        )
+
+        #expect(throws: TestError.failed) {
+            try coordinator.ensureCurrent(today: fixture.date(20), dailyLimit: 30)
+        }
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        repository.shouldFail = false
+        try coordinator.ensureCurrent(today: fixture.date(20), dailyLimit: 30)
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
+    }
+
+    private enum TestError: Error { case failed }
+
+    private final class FailingScheduledRepository: ScheduledTaskRepository {
+        let base = MockScheduledTaskRepository()
+        var shouldFail = true
+        func fetchAll() throws -> [ScheduledTaskEntity] { try base.fetchAll() }
+        func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity] {
+            try base.fetchAll(from: startDate, through: endDate)
+        }
+        func fetchAll(for taskId: UUID) throws -> [ScheduledTaskEntity] { try base.fetchAll(for: taskId) }
+        func fetchSingle(for id: UUID) throws -> ScheduledTaskEntity? { try base.fetchSingle(for: id) }
+        func save(_ item: ScheduledTaskEntity) throws { try base.save(item) }
+        func update(_ item: ScheduledTaskEntity) throws { try base.update(item) }
+        func delete(_ item: ScheduledTaskEntity) throws { try base.delete(item) }
+        func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws {
+            if shouldFail { throw TestError.failed }
+            try base.apply(updates: updates, insertions: insertions)
+        }
+    }
+
+    private final class HomeTestInteractor: HomeInteractor {
+        let fixture: Fixture
+        var shouldFail = false
+        var onboardingCompletionToken: Int { 0 }
+        init(fixture: Fixture) { self.fixture = fixture }
+        func ensureScheduleCurrent(today: Date) throws {
+            if shouldFail { throw TestError.failed }
+            try fixture.coordinator.ensureCurrent(today: today, dailyLimit: 30)
+        }
+        func fetchAllRooms() throws -> [Room] { try fixture.rooms.fetchAll() }
+        func fetchAllRoomTasks() throws -> [RoomTask] { try fixture.tasks.fetchAll() }
+        func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }
+        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
+            fixture.coordinator.backlogOccurrences(in: scheduledTasks)
+        }
+    }
+
+    private final class HomeTestRouter: HomeRouter {
+        var messages: [String] = []
+        func dismissScreen() {}
+        func presentDevSettings() {}
+        func showError(message: String) { messages.append(message) }
+    }
+
+    @MainActor
+    private struct Stores {
+        let rooms: RoomManager
+        let tasks: RoomTaskManager
+        let scheduled: ScheduledTaskManager
+        let completed: CompletedTaskManager
+        let skipped: SkippedTaskManager
+        let completionTransaction: any CompletionTransactionRepository
+        let skipTransaction: any SkipTransactionRepository
+    }
+
+    @MainActor
+    private struct Fixture {
+        let calendar: Calendar
+        let task: RoomTask
+        let rooms: RoomManager
+        let tasks: RoomTaskManager
+        let scheduled: ScheduledTaskManager
+        let completed: CompletedTaskManager
+        let skipped: SkippedTaskManager
+        let coordinator: CleaningScheduleCoordinator
+
+        init(useSwiftData: Bool) throws {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            let room = Room(name: "Kitchen", kind: .kitchen)
+            let stores = try useSwiftData ? Self.swiftData() : Self.mock()
+            try stores.rooms.save(room)
+            let start = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 1)))
+            let task = RoomTask(name: "Task", roomId: room.id, frequency: .daily,
+                                estimatedDuration: .fifteenMinutes, createdAt: start)
+            try stores.tasks.save(task)
+            self.calendar = calendar
+            self.task = task
+            rooms = stores.rooms
+            tasks = stores.tasks
+            scheduled = stores.scheduled
+            completed = stores.completed
+            skipped = stores.skipped
+            coordinator = CleaningScheduleCoordinator(
+                roomTaskManager: stores.tasks, scheduledTaskManager: stores.scheduled,
+                completedTaskManager: stores.completed, skippedTaskManager: stores.skipped,
+                completionTransaction: stores.completionTransaction, skipTransaction: stores.skipTransaction,
+                calendar: calendar
+            )
+        }
+
+        func date(_ day: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: day)))
+        }
+
+        private static func mock() -> Stores {
+            let rooms = MockRoomRepository(items: [])
+            let scheduled = MockScheduledTaskRepository()
+            let completed = MockCompletedTaskRepository(items: [])
+            let skipped = MockSkippedTaskRepository()
+            skipped.items = []
+            return Stores(
+                rooms: RoomManager(repository: rooms),
+                tasks: RoomTaskManager(taskRepository: MockRoomTaskRepository(items: []), roomRepository: rooms),
+                scheduled: ScheduledTaskManager(repository: scheduled),
+                completed: CompletedTaskManager(repository: completed),
+                skipped: SkippedTaskManager(repository: skipped),
+                completionTransaction: MockCompletionTransactionRepository(
+                    scheduledRepository: scheduled, completedRepository: completed
+                ),
+                skipTransaction: MockSkipTransactionRepository(
+                    scheduledRepository: scheduled, skippedRepository: skipped
+                )
+            )
+        }
+
+        private static func swiftData() throws -> Stores {
+            let container = try ModelContainer(for: RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self,
+                                               CompletedTaskEntity.self, SkippedTaskEntity.self,
+                                               configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            let rooms = SwiftDataRoomRepository(container: container)
+            return Stores(
+                rooms: RoomManager(repository: rooms),
+                tasks: RoomTaskManager(taskRepository: SwiftDataRoomTaskRepository(container: container),
+                                       roomRepository: rooms),
+                scheduled: ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container)),
+                completed: CompletedTaskManager(repository: SwiftDataCompletedTaskRepository(container: container)),
+                skipped: SkippedTaskManager(repository: SwiftDataSkippedTaskRepository(container: container)),
+                completionTransaction: SwiftDataCompletionTransactionRepository(container: container),
+                skipTransaction: SwiftDataSkipTransactionRepository(container: container)
+            )
+        }
+    }
+}

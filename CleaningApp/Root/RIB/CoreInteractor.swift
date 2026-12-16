@@ -121,6 +121,10 @@ struct CoreInteractor {
 		try cleaningScheduleCoordinator.refresh(today: today, dailyLimit: dailyLimit)
 	}
 
+	func ensureScheduleCurrent(today: Date) throws {
+		try cleaningScheduleCoordinator.ensureCurrent(today: today, dailyLimit: dailyScheduleLimit())
+	}
+
 	func dailyScheduleLimit() -> Int {
 		UserDefaultsStore.standard.get(.dailyScheduleLimit)
 	}

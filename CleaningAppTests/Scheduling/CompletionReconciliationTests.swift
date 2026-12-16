@@ -255,6 +255,7 @@ struct CompletionReconciliationTests {
 
     private struct ScheduleTestInteractor: ScheduleInteractor {
         let fixture: Fixture
+        func ensureScheduleCurrent(today: Date) throws {}
         func fetchAllRooms() throws -> [Room] { [fixture.room] }
         func fetchAllRoomTasks() throws -> [RoomTask] { [fixture.task] }
         func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }

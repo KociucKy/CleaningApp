@@ -3281,6 +3281,12 @@
         "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się zapisać zadania. Spróbuj ponownie." } }
       }
     },
+    "schedule.error.refresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not load or update your schedule. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się wczytać lub zaktualizować harmonogramu. Spróbuj ponownie." } }
+      }
+    },
     "schedule.reschedule.date" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
