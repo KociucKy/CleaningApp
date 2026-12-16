@@ -67,10 +67,60 @@ struct SchedulingOccurrenceChainTests {
             router: HomeTestRouter()
         )
 
-        presenter.fetchAllRooms()
+        presenter.fetchAllRooms(today: try date(day: 25))
 
         #expect(presenter.backlogScheduledTaskCount == 1)
         #expect(presenter.backlogScheduledTaskRows.map(\.id) == [pending.id])
+    }
+
+    @Test func homeShowsBacklogOnlyWhenItsScheduledDayArrives() throws {
+        let task = RoomTask(name: "Windows", roomId: UUID(), frequency: .weekly,
+                            estimatedDuration: .fifteenMinutes)
+        let skipped = try occurrence(taskID: task.id, day: 20, status: .skipped)
+        let deferred = try occurrence(taskID: task.id, day: 21, status: .postponed, sourceID: skipped.id)
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(task: task, occurrences: [skipped, deferred]),
+            router: HomeTestRouter()
+        )
+
+        presenter.fetchAllRooms(today: try date(day: 20))
+        #expect(presenter.backlogScheduledTaskRows.isEmpty)
+        #expect(presenter.backlogScheduledTaskCount == 0)
+
+        presenter.fetchAllRooms(today: try date(day: 21))
+        #expect(presenter.backlogScheduledTaskRows.map(\.id) == [deferred.id])
+        #expect(presenter.backlogScheduledTaskCount == 1)
+    }
+
+    @Test func activeBacklogUsesLocalCalendarDaysAcrossDaylightSaving() throws {
+        var localCalendar = Calendar(identifier: .gregorian)
+        localCalendar.timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let previousEvening = try #require(localCalendar.date(from: DateComponents(
+            year: 2026, month: 3, day: 28, hour: 23, minute: 59
+        )))
+        let startOfDay = try #require(localCalendar.date(from: DateComponents(year: 2026, month: 3, day: 29)))
+        let lateOnDay = try #require(localCalendar.date(from: DateComponents(
+            year: 2026, month: 3, day: 29, hour: 23
+        )))
+        let pending = ScheduledTask(taskId: UUID(), scheduledDate: lateOnDay, status: .postponed)
+
+        #expect(service.activeBacklogOccurrences(in: [pending], asOf: previousEvening, calendar: localCalendar).isEmpty)
+        #expect(service.activeBacklogOccurrences(in: [pending], asOf: startOfDay, calendar: localCalendar) == [pending])
+    }
+
+    @Test func homeBacklogCountMatchesVisibleRowsForMissingTasks() throws {
+        let task = RoomTask(name: "Windows", roomId: UUID(), frequency: .weekly,
+                            estimatedDuration: .fifteenMinutes)
+        let missingTaskOccurrence = try occurrence(taskID: UUID(), day: 19, status: .postponed)
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(task: task, occurrences: [missingTaskOccurrence]),
+            router: HomeTestRouter()
+        )
+
+        presenter.fetchAllRooms(today: try date(day: 20))
+
+        #expect(presenter.backlogScheduledTaskRows.isEmpty)
+        #expect(presenter.backlogScheduledTaskCount == 0)
     }
 
     @Test func completedSuccessorDoesNotResurrectBacklogOnRefresh() throws {
@@ -204,8 +254,10 @@ struct SchedulingOccurrenceChainTests {
         func fetchAllRooms() throws -> [Room] { [] }
         func fetchAllRoomTasks() throws -> [RoomTask] { [task] }
         func fetchAllScheduledTasks() throws -> [ScheduledTask] { occurrences }
-        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
-            SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
+        func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            return SchedulingService().activeBacklogOccurrences(in: scheduledTasks, asOf: date, calendar: calendar)
         }
     }
 

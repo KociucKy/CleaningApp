@@ -36,6 +36,14 @@ final class SchedulingService {
         occurrenceAnalyzer.backlogOccurrences(in: scheduledTasks)
     }
 
+    func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date, calendar: Calendar)
+        -> [ScheduledTask] {
+        let day = calendar.startOfDay(for: date)
+        return backlogOccurrences(in: scheduledTasks).filter {
+            calendar.startOfDay(for: $0.scheduledDate) <= day
+        }
+    }
+
     func hasValidChain(for taskID: UUID, in scheduledTasks: [ScheduledTask]) -> Bool {
         occurrenceAnalyzer.hasValidChain(for: taskID, in: scheduledTasks)
     }

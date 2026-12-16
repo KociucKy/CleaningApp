@@ -441,3 +441,38 @@ struct SchedulePresenterTests {
         func showError(message: String) { messages.append(message) }
     }
 }
+
+private extension SchedulePresenterTests {
+    @Test func scheduleDistinguishesActiveBacklogFromHistoryAndCancelledReplacements() throws {
+        let monday = try makeDate(day: 19)
+        let tuesday = try makeDate(day: 20)
+        let wednesday = try makeDate(day: 21)
+        let room = Room(name: "Kitchen", kind: .kitchen, createdAt: monday)
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: .weekly,
+                            estimatedDuration: .fifteenMinutes, createdAt: monday)
+        let moved = ScheduledTask(taskId: task.id, scheduledDate: monday, status: .postponed)
+        let planned = ScheduledTask(taskId: task.id, scheduledDate: tuesday, sourceOccurrenceId: moved.id)
+        let backlog = ScheduledTask(taskId: task.id, scheduledDate: monday, status: .postponed)
+        let restored = ScheduledTask(taskId: task.id, scheduledDate: monday)
+        let cancelled = ScheduledTask(taskId: task.id, scheduledDate: wednesday, status: .cancelled,
+                                      sourceOccurrenceId: restored.id)
+        let interactor = TestInteractor(scheduledTasks: [moved, planned, backlog, restored, cancelled])
+        interactor.rooms = [room]
+        interactor.roomTasks = [task]
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.fetchSchedule(today: monday, calendar: calendar)
+
+        let mondayRows = presenter.tasks(for: .monday)
+        let movedRow = try #require(mondayRows.first { $0.id == moved.id })
+        let backlogRow = try #require(mondayRows.first { $0.id == backlog.id })
+        #expect(!movedRow.isBacklog)
+        #expect(movedRow.canUndoReschedule)
+        #expect(backlogRow.isBacklog)
+        #expect(!backlogRow.canUndoReschedule)
+        #expect(movedRow.statusDescription != backlogRow.statusDescription)
+        #expect(mondayRows.contains { $0.id == restored.id && $0.status == .planned })
+        #expect(presenter.tasks(for: .tuesday).contains { $0.id == planned.id })
+        #expect(!presenter.tasks(for: .wednesday).contains { $0.id == cancelled.id })
+    }
+}

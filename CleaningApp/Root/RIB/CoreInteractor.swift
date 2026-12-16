@@ -117,6 +117,10 @@ struct CoreInteractor {
 		cleaningScheduleCoordinator.backlogOccurrences(in: scheduledTasks)
 	}
 
+	func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
+		cleaningScheduleCoordinator.activeBacklogOccurrences(in: scheduledTasks, asOf: date)
+	}
+
 	func refreshSchedule(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
 		try cleaningScheduleCoordinator.refresh(today: today, dailyLimit: dailyLimit)
 	}

@@ -43,6 +43,10 @@ final class CleaningScheduleCoordinator {
         schedulingService.backlogOccurrences(in: scheduledTasks)
     }
 
+    func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
+        schedulingService.activeBacklogOccurrences(in: scheduledTasks, asOf: date, calendar: calendar)
+    }
+
     func ensureCurrent(today: Date, dailyLimit: Int) throws {
         let planner = SchedulingFreshnessPlanner(scheduler: schedulingService)
         switch try planner.action(today: today, occurrences: scheduledTaskManager.fetchAll(), calendar: calendar) {

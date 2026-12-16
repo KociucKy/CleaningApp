@@ -24,7 +24,7 @@ final class HomeViewPresenter {
 	}
 
 	var backlogScheduledTaskCount: Int {
-		backlogOccurrenceIDs.count
+		backlogScheduledTaskRows.count
 	}
 
 	var plannedScheduledTaskRows: [HomeScheduledTaskRow] {
@@ -59,7 +59,7 @@ final class HomeViewPresenter {
 			self.rooms = rooms
 			self.tasks = tasks
 			self.scheduledTasks = scheduledTasks
-			backlogOccurrenceIDs = Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id))
+			backlogOccurrenceIDs = Set(interactor.activeBacklogOccurrences(in: scheduledTasks, asOf: today).map(\.id))
 			scheduledTaskRows = makeScheduledTaskRows(tasks: tasks, scheduledTasks: scheduledTasks)
 		} catch {
 			router.showError(message: String(localized: .init(

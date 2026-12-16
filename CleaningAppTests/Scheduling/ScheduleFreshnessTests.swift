@@ -175,8 +175,8 @@ struct ScheduleFreshnessTests {
         func fetchAllRooms() throws -> [Room] { try fixture.rooms.fetchAll() }
         func fetchAllRoomTasks() throws -> [RoomTask] { try fixture.tasks.fetchAll() }
         func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }
-        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
-            fixture.coordinator.backlogOccurrences(in: scheduledTasks)
+        func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
+            fixture.coordinator.activeBacklogOccurrences(in: scheduledTasks, asOf: date)
         }
     }
 
