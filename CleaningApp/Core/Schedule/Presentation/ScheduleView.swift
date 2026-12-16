@@ -57,6 +57,22 @@ struct ScheduleView: View {
 		.scrollPosition(id: $selectedDay, anchor: .center)
 		.scrollEdgeEffectStyle(.soft, for: .top)
 		.background(FKColor.Background.primary)
+		.allowsHitTesting(presenter.scheduleLoadError == nil)
+		.accessibilityHidden(presenter.scheduleLoadError != nil)
+		.overlay {
+			if let message = presenter.scheduleLoadError {
+				ContentUnavailableView {
+					Label("schedule.error.load_title", systemImage: "exclamationmark.triangle")
+				} description: {
+					Text(message)
+				} actions: {
+					Button("schedule.action.try_again", systemImage: "arrow.clockwise") { refreshSchedule() }
+						.buttonStyle(.borderedProminent)
+				}
+				.frame(maxWidth: .infinity, maxHeight: .infinity)
+				.background(FKColor.Background.primary)
+			}
+		}
 		.onAppear {
 			refreshSchedule(resetSelection: true)
 		}
@@ -89,6 +105,7 @@ struct ScheduleView: View {
 				} label: {
 					Text(selectedDay?.name ?? "")
 				}
+				.disabled(presenter.scheduleLoadError != nil)
 			}
 		}
 	}
@@ -97,8 +114,10 @@ struct ScheduleView: View {
 		let today = Date()
 		let dayChanged = displayedDate.map { !Calendar.current.isDate($0, inSameDayAs: today) } ?? true
 		presenter.ensureSchedule(today: today)
-		if resetSelection || dayChanged { selectedDay = presenter.currentWeekday }
-		displayedDate = today
+		if presenter.scheduleLoadError == nil {
+			if resetSelection || dayChanged { selectedDay = presenter.currentWeekday }
+			displayedDate = today
+		}
 	}
 
 	private var isSelectedTab: Bool {

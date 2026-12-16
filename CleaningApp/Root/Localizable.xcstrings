@@ -3281,6 +3281,66 @@
         "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się zapisać zadania. Spróbuj ponownie." } }
       }
     },
+    "schedule.error.complete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The task could not be completed. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się oznaczyć zadania jako wykonanego. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.uncomplete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The completion could not be undone. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się cofnąć wykonania zadania. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.skip" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The task could not be skipped. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się pominąć zadania. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.inconsistent_skip" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This task has inconsistent skip history. Your schedule was not changed." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Historia pominięć tego zadania jest niespójna. Harmonogram nie został zmieniony." } }
+      }
+    },
+    "schedule.error.undo_skip" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The skipped task could not be restored. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się przywrócić pominiętego zadania. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.undo_skip_handled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This task cannot be restored because its replacement was already completed or skipped." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie można przywrócić tego zadania, ponieważ zadanie zastępcze zostało już wykonane lub pominięte." } }
+      }
+    },
+    "schedule.action.try_again" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try Again" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Spróbuj ponownie" } }
+      }
+    },
+    "schedule.error.load_title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Schedule Unavailable" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Harmonogram niedostępny" } }
+      }
+    },
+    "schedule.error.saved_refresh_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your change was saved, but the schedule could not be refreshed. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Zmiana została zapisana, ale nie udało się odświeżyć harmonogramu. Spróbuj ponownie." } }
+      }
+    },
+    "schedule.error.undo_reschedule" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The reschedule could not be undone. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się cofnąć przełożenia zadania. Spróbuj ponownie." } }
+      }
+    },
     "schedule.error.refresh" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not load or update your schedule. Please try again." } },

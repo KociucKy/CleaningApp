@@ -322,7 +322,9 @@ struct SchedulePresenterTests {
         )
         return try #require(calendar.date(from: components))
     }
+}
 
+private extension SchedulePresenterTests {
     // MARK: - Test Doubles
 
     private final class TestInteractor: ScheduleInteractor {
@@ -335,7 +337,11 @@ struct SchedulePresenterTests {
         var skipError: Error?
         var undoSkipError: Error?
         var rescheduleError: Error?
+        var undoRescheduleError: Error?
         var ensureError: Error?
+        var fetchError: String?
+        var actionError: Error?
+        private(set) var actions: [String] = []
         private(set) var fetchCount = 0
 
         func ensureScheduleCurrent(today: Date) throws {
@@ -361,38 +367,54 @@ struct SchedulePresenterTests {
         }
 
         func fetchAllRooms() throws -> [Room] {
-            rooms
+            if fetchError == "rooms" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
+            return rooms
         }
 
         func fetchAllRoomTasks() throws -> [RoomTask] {
-            roomTasks
+            if fetchError == "tasks" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
+            return roomTasks
         }
 
         func fetchAllScheduledTasks() throws -> [ScheduledTask] {
             fetchCount += 1
+            if fetchError == "scheduled" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
             return scheduledTasks
         }
 
-        func fetchAllCompletedTasks() throws -> [CompletedTask] { [] }
+        func fetchAllCompletedTasks() throws -> [CompletedTask] {
+            if fetchError == "completed" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
+            return []
+        }
 
-        func deleteHistoryOnlyCompletion(id: UUID) throws {}
+        func deleteHistoryOnlyCompletion(id: UUID) throws {
+            actions.append("history")
+            if let actionError { throw actionError }
+        }
 
         func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
             SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
         }
 
-        func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {}
+        func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
+            actions.append("complete")
+            if let actionError { throw actionError }
+        }
 
         func uncompleteScheduledTask(
             id: UUID,
             uncompletedAt: Date,
             dailyLimit: Int
         ) throws -> ScheduleMutation {
-            ScheduleMutation()
+            actions.append("uncomplete")
+            if let actionError { throw actionError }
+            return ScheduleMutation()
         }
 
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+            actions.append("skip")
             if let skipError { throw skipError }
+            if let actionError { throw actionError }
             return ScheduleMutation()
         }
 
@@ -401,13 +423,21 @@ struct SchedulePresenterTests {
             for scheduledDate: Date,
             rescheduledAt: Date
         ) throws {
+            actions.append("reschedule")
             if let rescheduleError { throw rescheduleError }
+            if let actionError { throw actionError }
         }
 
-        func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {}
+        func undoRescheduleScheduledTask(id: UUID, restoredAt: Date) throws {
+            actions.append("undoReschedule")
+            if let undoRescheduleError { throw undoRescheduleError }
+            if let actionError { throw actionError }
+        }
 
         func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws {
+            actions.append("undoSkip")
             if let undoSkipError { throw undoSkipError }
+            if let actionError { throw actionError }
         }
 
         func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
@@ -443,6 +473,96 @@ struct SchedulePresenterTests {
 }
 
 private extension SchedulePresenterTests {
+    @Test(arguments: ["rooms", "tasks", "scheduled", "completed"])
+    func failedFetchShowsRetryableStateAndKeepsLastSnapshot(fetch: String) throws {
+        let today = try makeDate(day: 19)
+        let room = Room(name: "Kitchen", kind: .kitchen, createdAt: today)
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: .weekly,
+                            estimatedDuration: .fifteenMinutes, createdAt: today)
+        let occurrence = ScheduledTask(taskId: task.id, scheduledDate: today)
+        let interactor = TestInteractor(scheduledTasks: [occurrence])
+        interactor.rooms = [room]
+        interactor.roomTasks = [task]
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        #expect(presenter.tasks(for: .monday).map(\.id) == [occurrence.id])
+
+        interactor.fetchError = fetch
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        #expect(presenter.scheduleLoadError != nil)
+        #expect(presenter.tasks(for: .monday).map(\.id) == [occurrence.id])
+
+        interactor.fetchError = nil
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        #expect(presenter.scheduleLoadError == nil)
+        #expect(presenter.tasks(for: .monday).map(\.id) == [occurrence.id])
+    }
+
+    @Test(arguments: ["complete", "uncomplete", "history", "skip", "reschedule", "undoReschedule", "undoSkip"])
+    func savedActionWithFailedReloadShowsSavedMessage(action: String) {
+        let interactor = TestInteractor()
+        interactor.fetchError = "rooms"
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let rescheduleError = perform(action: action, presenter: presenter)
+
+        #expect(interactor.actions == [action])
+        #expect(rescheduleError == nil)
+        #expect(presenter.scheduleLoadError == String(localized: .init(
+            "schedule.error.saved_refresh_failed",
+            defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
+        )))
+        #expect(router.messages.isEmpty)
+
+        interactor.fetchError = nil
+        presenter.ensureSchedule(today: Date())
+        #expect(presenter.scheduleLoadError == nil)
+        #expect(interactor.actions == [action])
+    }
+
+    @Test(arguments: ["complete", "uncomplete", "history", "skip", "reschedule", "undoReschedule", "undoSkip"])
+    func failedActionReportsFailureWithoutReload(action: String) {
+        let interactor = TestInteractor()
+        interactor.actionError = CleaningScheduleCoordinatorError.pendingPersistenceChanges
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let rescheduleError = perform(action: action, presenter: presenter)
+
+        #expect(interactor.actions == [action])
+        #expect(interactor.fetchCount == 0)
+        #expect(presenter.scheduleLoadError == nil)
+        if action == "reschedule" {
+            #expect(rescheduleError?.isEmpty == false)
+            #expect(router.messages.isEmpty)
+        } else {
+            #expect(router.messages.count == 1)
+        }
+    }
+
+    @discardableResult
+    func perform(action: String, presenter: SchedulePresenter) -> String? {
+        let statuses: [String: ScheduledTaskStatus] = [
+            "uncomplete": .completed,
+            "history": .completed,
+            "undoReschedule": .postponed,
+            "undoSkip": .skipped
+        ]
+        let status = statuses[action] ?? .planned
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: status, canUndoReschedule: true,
+                                  historyOnlyCompletionID: action == "history" ? UUID() : nil)
+        switch action {
+        case "complete": presenter.complete(row)
+        case "uncomplete", "history": presenter.uncomplete(row)
+        case "skip": presenter.skip(row)
+        case "reschedule": return presenter.reschedule(row, for: Date())
+        case "undoReschedule": presenter.undoReschedule(row)
+        case "undoSkip": presenter.undoSkip(row)
+        default: Issue.record("Unknown action")
+        }
+        return nil
+    }
+
     @Test func scheduleDistinguishesActiveBacklogFromHistoryAndCancelledReplacements() throws {
         let monday = try makeDate(day: 19)
         let tuesday = try makeDate(day: 20)

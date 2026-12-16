@@ -9,6 +9,7 @@ final class SchedulePresenter {
 	private let router: any ScheduleRouter
 	private(set) var tasksByWeekday: [ScheduleWeekday: [ScheduleTaskRow]] = [:]
 	private(set) var currentWeekday: ScheduleWeekday = .monday
+	private(set) var scheduleLoadError: String?
 
 	// MARK: - Init
 
@@ -31,6 +32,7 @@ final class SchedulePresenter {
 				let completedTasks = try interactor.fetchAllCompletedTasks()
 				let startDate = calendar.startOfDay(for: today)
 				guard let currentWeek = currentWeek(containing: startDate, calendar: calendar) else {
+					scheduleLoadError = loadErrorMessage
 					return nil
 				}
 				currentWeekday = ScheduleWeekday(date: startDate, calendar: calendar)
@@ -43,6 +45,7 @@ final class SchedulePresenter {
 					week: currentWeek,
 				calendar: calendar
 			)
+			scheduleLoadError = nil
 
 			return scheduledTasks.contains { scheduledTask in
 				scheduledTask.status == .planned
@@ -50,6 +53,7 @@ final class SchedulePresenter {
 					&& scheduledTask.scheduledDate < currentWeek.end
 			}
 		} catch {
+			scheduleLoadError = loadErrorMessage
 			return nil
 		}
 	}
@@ -58,11 +62,24 @@ final class SchedulePresenter {
 		do {
 			try interactor.ensureScheduleCurrent(today: today)
 		} catch {
-			_ = fetchSchedule(today: today, calendar: calendar)
-			showRefreshError()
+			if fetchSchedule(today: today, calendar: calendar) != nil { showRefreshError() }
 			return
 		}
-		if fetchSchedule(today: today, calendar: calendar) == nil { showRefreshError() }
+		fetchSchedule(today: today, calendar: calendar)
+	}
+
+	private var loadErrorMessage: String {
+		String(localized: .init(
+			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+		))
+	}
+
+	private func refreshAfterSavedChange(today: Date) {
+		guard fetchSchedule(today: today) == nil else { return }
+		scheduleLoadError = String(localized: .init(
+			"schedule.error.saved_refresh_failed",
+			defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
+		))
 	}
 
 	private func showRefreshError() {
@@ -115,7 +132,7 @@ final class SchedulePresenter {
 				completedAt: completedAt,
 				measuredDuration: nil
 			)
-			fetchSchedule(today: completedAt)
+			refreshAfterSavedChange(today: completedAt)
 			} catch {
 				router.showError(message: String(localized: .init(
 					"schedule.error.complete",
@@ -139,7 +156,7 @@ final class SchedulePresenter {
 					dailyLimit: interactor.dailyScheduleLimit()
 				)
 			}
-			fetchSchedule(today: uncompletedAt)
+			refreshAfterSavedChange(today: uncompletedAt)
 			} catch {
 				router.showError(message: String(localized: .init(
 					"schedule.error.uncomplete",
@@ -159,7 +176,7 @@ final class SchedulePresenter {
 				skippedAt: skippedAt,
 				dailyLimit: interactor.dailyScheduleLimit()
 			)
-			fetchSchedule(today: skippedAt)
+			refreshAfterSavedChange(today: skippedAt)
 		} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory {
 			router.showError(message: String(localized: .init(
 				"schedule.error.inconsistent_skip",
@@ -192,7 +209,7 @@ final class SchedulePresenter {
 				for: scheduledDate,
 				rescheduledAt: rescheduledAt
 			)
-			fetchSchedule(today: rescheduledAt)
+			refreshAfterSavedChange(today: rescheduledAt)
 			return nil
 		} catch {
 			return rescheduleErrorMessage(error)
@@ -230,8 +247,13 @@ final class SchedulePresenter {
 
 		do {
 			try interactor.undoRescheduleScheduledTask(id: task.id, restoredAt: restoredAt)
-			fetchSchedule(today: restoredAt)
-		} catch {}
+			refreshAfterSavedChange(today: restoredAt)
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.undo_reschedule",
+				defaultValue: "The reschedule could not be undone. Please try again."
+			)))
+		}
 	}
 
 	func undoSkip(_ task: ScheduleTaskRow, restoredAt: Date = Date()) {
@@ -241,7 +263,7 @@ final class SchedulePresenter {
 
 		do {
 			try interactor.undoSkipScheduledTask(id: task.id, restoredAt: restoredAt)
-			fetchSchedule(today: restoredAt)
+			refreshAfterSavedChange(today: restoredAt)
 			} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory,
 			        CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound {
 				router.showError(message: String(localized: .init(
