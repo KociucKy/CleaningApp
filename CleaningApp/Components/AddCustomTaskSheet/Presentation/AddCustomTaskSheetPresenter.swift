@@ -60,6 +60,7 @@ final class AddCustomTaskSheetPresenter {
             roomId: roomId,
             frequency: selectedFrequency,
             estimatedDuration: selectedDuration,
+            learnedDuration: task?.learnedDuration,
             createdAt: task?.createdAt ?? Date()
         )
 
@@ -72,7 +73,9 @@ final class AddCustomTaskSheetPresenter {
             onTaskSaved(updatedTask)
             router.dismissScreen()
         } catch {
-            // TODO: Surface a save error in the sheet when app-level error presentation is added.
+            router.showError(message: String(localized: .init(
+                "task.schedule.update_failed", defaultValue: "The task could not be saved. Please try again."
+            )))
         }
     }
 }

@@ -62,6 +62,18 @@ final class CleaningScheduleCoordinator {
         return mutation
     }
 
+    @discardableResult
+    func replan(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let input = SchedulingInput(
+            tasks: try roomTaskManager.fetchAll(), scheduledTasks: try scheduledTaskManager.fetchAll(),
+            completedTasks: try completedTaskManager.fetchAll(), skippedTasks: try skippedTaskManager.fetchAll(),
+            today: today, dailyLimit: dailyLimit, calendar: calendar
+        )
+        let mutation = schedulingService.makeReplanMutation(input: input)
+        try scheduledTaskManager.apply(mutation)
+        return mutation
+    }
+
     func complete(
         scheduledTaskId: UUID,
         completedAt: Date,

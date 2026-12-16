@@ -13,6 +13,7 @@ struct CoreInteractor {
 	private let completedTaskManager: CompletedTaskManager
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
+	private let taskScheduleUpdateService: TaskScheduleUpdateService
 	private let completionHistoryService: CompletionHistoryService
 	private let completionReconciliationService: CompletionReconciliationService
 	private let notificationScheduler: any NotificationScheduling
@@ -32,6 +33,7 @@ struct CoreInteractor {
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
+		taskScheduleUpdateService = container.resolve(TaskScheduleUpdateService.self)!
 		completionHistoryService = container.resolve(CompletionHistoryService.self)!
 		completionReconciliationService = container.resolve(CompletionReconciliationService.self)!
 		notificationScheduler = container.resolve(NotificationScheduling.self)!
@@ -98,8 +100,7 @@ struct CoreInteractor {
 	}
 
 	func updateRoomTask(_ item: RoomTask) throws {
-		try roomTaskManager.update(item)
-		try refreshScheduleAfterStructureChange()
+		try taskScheduleUpdateService.update(item, today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	// MARK: - Schedule
@@ -126,8 +127,9 @@ struct CoreInteractor {
 
 	func updateDailyScheduleLimit(_ dailyLimit: Int) throws {
 		let updatedLimit = min(max(dailyLimit, 5), 120)
+		guard updatedLimit != dailyScheduleLimit() else { return }
+		try cleaningScheduleCoordinator.replan(today: Date(), dailyLimit: updatedLimit)
 		UserDefaultsStore.standard.set(updatedLimit, for: .dailyScheduleLimit)
-		try cleaningScheduleCoordinator.refresh(today: Date(), dailyLimit: updatedLimit)
 	}
 
 	func completeScheduledTask(

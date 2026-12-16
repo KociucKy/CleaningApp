@@ -48,6 +48,11 @@ struct Dependencies {
 		services.register(in: dependencyContainer)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		dependencyContainer.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
+			tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
+			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
+			scheduler: schedulingService, transaction: services.taskScheduleTransaction
+		))
 		dependencyContainer.register(CompletionHistoryService.self, service: CompletionHistoryService(
 			roomTaskManager: services.roomTaskManager,
 			completedTaskManager: services.completedTaskManager
@@ -72,13 +77,14 @@ struct Dependencies {
 		switch config {
 		case .mock:
 			let roomRepository = MockRoomRepository()
+			let taskRepository = MockRoomTaskRepository()
 			let scheduledRepository = MockScheduledTaskRepository()
 			let completedRepository = MockCompletedTaskRepository()
 			let skippedRepository = MockSkippedTaskRepository()
 			return PersistenceServices(
 				roomManager: RoomManager(repository: roomRepository),
 				roomTaskManager: RoomTaskManager(
-					taskRepository: MockRoomTaskRepository(),
+					taskRepository: taskRepository,
 					roomRepository: roomRepository
 				),
 				scheduledTaskManager: ScheduledTaskManager(
@@ -97,6 +103,9 @@ struct Dependencies {
 				skipTransaction: MockSkipTransactionRepository(
 					scheduledRepository: scheduledRepository,
 					skippedRepository: skippedRepository
+				),
+				taskScheduleTransaction: MockTaskPlanTransactionRepository(
+					tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
 				),
 				notificationScheduler: mockNotificationScheduler,
 				onboardingState: OnboardingState()
@@ -120,6 +129,7 @@ struct Dependencies {
 				),
 				completionTransaction: SwiftDataCompletionTransactionRepository(container: modelContainer),
 				skipTransaction: SwiftDataSkipTransactionRepository(container: modelContainer),
+				taskScheduleTransaction: SwiftDataTaskPlanTransactionRepository(container: modelContainer),
 				notificationScheduler: NotificationScheduler(),
 				onboardingState: OnboardingState()
 			)
@@ -143,6 +153,7 @@ struct Dependencies {
 		let skippedTaskManager: SkippedTaskManager
 		let completionTransaction: any CompletionTransactionRepository
 		let skipTransaction: any SkipTransactionRepository
+		let taskScheduleTransaction: any TaskPlanTransactionRepository
 		let notificationScheduler: any NotificationScheduling
 		let onboardingState: OnboardingState
 
@@ -178,6 +189,7 @@ final class DevPreview {
 	let schedulingService: SchedulingService
 	let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	let completionTransaction: any CompletionTransactionRepository
+	let taskScheduleTransaction: any TaskPlanTransactionRepository
 	let onboardingState: OnboardingState
 	let onboardingFlowState: OnboardingFlowState
 
@@ -190,6 +202,10 @@ final class DevPreview {
 		container.register(SkippedTaskManager.self, service: skippedTaskManager)
 		container.register(SchedulingService.self, service: schedulingService)
 		container.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		container.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
+			tasks: roomTaskManager, scheduled: scheduledTaskManager, completed: completedTaskManager,
+			skipped: skippedTaskManager, scheduler: schedulingService, transaction: taskScheduleTransaction
+		))
 		container.register(CompletionHistoryService.self, service: CompletionHistoryService(
 			roomTaskManager: roomTaskManager,
 			completedTaskManager: completedTaskManager
@@ -212,16 +228,20 @@ final class DevPreview {
 
 	init() {
 		let roomRepository = MockRoomRepository()
+		let taskRepository = MockRoomTaskRepository()
 		roomManager = RoomManager(
 			repository: roomRepository
 		)
 		roomTaskManager = RoomTaskManager(
-			taskRepository: MockRoomTaskRepository(),
+			taskRepository: taskRepository,
 			roomRepository: roomRepository
 		)
 		let scheduledRepository = MockScheduledTaskRepository()
 		let completedRepository = MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
+		taskScheduleTransaction = MockTaskPlanTransactionRepository(
+			tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
+		)
 		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository)
 		completedTaskManager = CompletedTaskManager(repository: completedRepository)
 		completionTransaction = MockCompletionTransactionRepository(

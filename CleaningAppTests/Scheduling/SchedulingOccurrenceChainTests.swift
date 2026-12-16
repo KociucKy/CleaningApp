@@ -164,7 +164,7 @@ struct SchedulingOccurrenceChainTests {
         let second = try occurrence(id: secondID, taskID: task.id, day: 20, status: .postponed, sourceID: firstID)
         let today = try date(day: 25)
         let horizon = service.makeHorizon(today: today, calendar: calendar)
-        let analysis = analyzer.analyze(scheduledTasks: [first, second], horizon: horizon)
+        let analysis = analyzer.analyze(scheduledTasks: [first, second], horizon: horizon, calendar: calendar)
         #expect(analysis.invalidTaskIDs == [task.id])
         #expect(analysis.backlogOccurrences.isEmpty)
         let cyclicInput = input(tasks: [task], occurrences: [first, second], today: today)
@@ -173,7 +173,7 @@ struct SchedulingOccurrenceChainTests {
         let parent = try occurrence(taskID: task.id, day: 19, status: .postponed)
         let child = try occurrence(taskID: task.id, day: 20, status: .planned, sourceID: parent.id)
         let otherChild = try occurrence(taskID: task.id, day: 21, status: .postponed, sourceID: parent.id)
-        let branch = analyzer.analyze(scheduledTasks: [parent, child, otherChild], horizon: horizon)
+        let branch = analyzer.analyze(scheduledTasks: [parent, child, otherChild], horizon: horizon, calendar: calendar)
         #expect(branch.invalidTaskIDs == [task.id])
         #expect(branch.backlogOccurrences.isEmpty)
     }

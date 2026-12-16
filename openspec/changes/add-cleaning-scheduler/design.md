@@ -87,7 +87,9 @@ struct ScheduleMutation {
 
 The coordinator obtains `today` and a calendar with Monday as the first weekday. `SchedulingService` normalizes every relevant timestamp with `calendar.startOfDay(for:)`. A regular plan horizon begins on `today` and ends on that calendar week’s Sunday; re-planning never revisits prior calendar days.
 
-Future `.planned` occurrences in that horizon are immutable reservations. Completed, skipped, cancelled, and postponed records remain history, while their active successors determine remaining work. An early completion changes the occurrence to `.completed` but does not trigger replacement allocation that day.
+During ordinary refresh, future `.planned` occurrences in that horizon are immutable reservations. A change to a task's frequency or effective duration re-plans its automatically generated occurrences in the current horizon; a daily-limit change re-plans automatically generated work for all tasks in that horizon. Linked occurrences, including manually moved and carried-over work, are preserved and may exceed the new limit. Completed, skipped, cancelled, and postponed records remain history, while their active successors determine remaining work. An early completion changes the occurrence to `.completed` but does not trigger replacement allocation that day.
+
+Task edits and their resulting schedule changes are committed together. A daily-limit change is saved only after its schedule update succeeds. If preserved linked work exceeds the new limit, the app explains that those occurrences stay in place.
 
 **Rationale:** Date normalization prevents time-of-day and time-zone changes from producing duplicate same-day work. Preserving reservations makes plans predictable.
 

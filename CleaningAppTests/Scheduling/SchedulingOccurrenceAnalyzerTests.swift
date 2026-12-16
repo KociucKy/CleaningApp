@@ -25,7 +25,7 @@ struct SchedulingOccurrenceAnalyzerTests {
 
         let analysis = analyzer.analyze(
             scheduledTasks: [fridayOccurrence, todayOccurrence],
-            horizon: horizon
+            horizon: horizon, calendar: calendar
         )
 
         #expect(analysis.preservedOccurrences == [todayOccurrence, fridayOccurrence])
@@ -39,7 +39,7 @@ struct SchedulingOccurrenceAnalyzerTests {
 
         let analysis = analyzer.analyze(
             scheduledTasks: [overdueOccurrence],
-            horizon: horizon
+            horizon: horizon, calendar: calendar
         )
 
         #expect(analysis.preservedOccurrences.isEmpty)
@@ -52,7 +52,7 @@ struct SchedulingOccurrenceAnalyzerTests {
 
         let analysis = analyzer.analyze(
             scheduledTasks: [backlogOccurrence],
-            horizon: horizon
+            horizon: horizon, calendar: calendar
         )
 
         #expect(analysis.backlogOccurrences == [backlogOccurrence])
@@ -68,7 +68,7 @@ struct SchedulingOccurrenceAnalyzerTests {
 
         let analysis = analyzer.analyze(
             scheduledTasks: [completedOccurrence, skippedOccurrence, cancelledOccurrence],
-            horizon: horizon
+            horizon: horizon, calendar: calendar
         )
 
         #expect(analysis.preservedOccurrences.isEmpty)

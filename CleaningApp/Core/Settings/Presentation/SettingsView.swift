@@ -10,7 +10,7 @@ struct SettingsView: View {
 
 	var body: some View {
 		Form {
-			Section("Schedule") {
+			Section {
 				Stepper(
 					"Daily limit: \(presenter.dailyScheduleLimit) min",
 					value: Binding(
@@ -20,6 +20,10 @@ struct SettingsView: View {
 					in: 5 ... 120,
 					step: 5
 				)
+			} header: {
+				Text("Schedule")
+			} footer: {
+				Text("settings.schedule.preserved_tasks")
 			}
 		}
 			.navigationTitle("settings.nav_title")

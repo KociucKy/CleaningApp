@@ -101,6 +101,9 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
     }
 
     func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws {
+        guard !mainContext.hasChanges else {
+            throw CleaningScheduleCoordinatorError.pendingPersistenceChanges
+        }
         do {
             try mainContext.transaction {
                 for item in updates {

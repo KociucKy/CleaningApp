@@ -93,6 +93,32 @@ final class SchedulingService {
         )
     }
 
+    func makeReplanMutation(input: SchedulingInput, taskIDs: Set<UUID>? = nil) -> ScheduleMutation {
+        let horizon = makeHorizon(today: input.today, calendar: input.calendar)
+        let analysis = occurrenceAnalyzer.analyze(
+            scheduledTasks: input.scheduledTasks, horizon: horizon, calendar: input.calendar
+        )
+        let linkedIDs = Set(input.completedTasks.compactMap(\.scheduledTaskId))
+        let cancellations = analysis.preservedOccurrences.compactMap { occurrence -> ScheduledTask? in
+            guard occurrence.sourceOccurrenceId == nil, !linkedIDs.contains(occurrence.id),
+                  !analysis.invalidTaskIDs.contains(occurrence.taskId),
+                  taskIDs.map({ $0.contains(occurrence.taskId) }) ?? true else { return nil }
+            var cancelled = occurrence
+            cancelled.status = .cancelled
+            cancelled.updatedAt = input.today
+            return cancelled
+        }
+        let cancelledByID = Dictionary(cancellations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let revised = SchedulingInput(
+            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { cancelledByID[$0.id] ?? $0 },
+            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
+            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+        )
+        let generated = makeMutation(input: revised)
+        return ScheduleMutation(occurrencesToCreate: generated.occurrencesToCreate,
+                                occurrencesToUpdate: cancellations + generated.occurrencesToUpdate)
+    }
+
     func makeMutation(input: SchedulingInput) -> ScheduleMutation {
         let inconsistentSkips = skipHistoryIntegrityAnalyzer.inconsistentOccurrenceIDs(
             occurrences: input.scheduledTasks,
@@ -111,7 +137,8 @@ final class SchedulingService {
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
             scheduledTasks: input.scheduledTasks,
-            horizon: horizon
+            horizon: horizon,
+            calendar: input.calendar
         )
         if !analysis.invalidTaskIDs.isEmpty {
             logger.error("Skipped scheduling for \(analysis.invalidTaskIDs.count) task(s) with invalid occurrence chains")
@@ -135,7 +162,7 @@ final class SchedulingService {
             allocation = initial
         } else {
             let updatedAnalysis = occurrenceAnalyzer.analyze(
-                scheduledTasks: finalInput.scheduledTasks, horizon: horizon
+                scheduledTasks: finalInput.scheduledTasks, horizon: horizon, calendar: input.calendar
             )
             allocation = makeAllocation(input: finalInput, horizon: horizon, analysis: updatedAnalysis)
         }
@@ -234,7 +261,8 @@ final class SchedulingService {
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
             scheduledTasks: input.scheduledTasks,
-            horizon: horizon
+            horizon: horizon,
+            calendar: input.calendar
         )
         guard !analysis.invalidTaskIDs.contains(task.id),
               !analysis.preservedOccurrences.contains(where: { $0.taskId == task.id }) else {

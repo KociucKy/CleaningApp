@@ -3257,6 +3257,30 @@
         "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tego zadania nie można już przełożyć." } }
       }
     },
+    "settings.schedule.preserved_tasks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Moved and carried-over tasks stay in place and may exceed the new limit. Other tasks may move or wait until a later week." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Przeniesione i zaległe zadania pozostają na swoich miejscach i mogą przekraczać nowy limit. Pozostałe zadania mogą zostać przesunięte na inny dzień lub późniejszy tydzień." } }
+      }
+    },
+    "settings.schedule.update_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The daily limit could not be updated. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się zmienić dziennego limitu. Spróbuj ponownie." } }
+      }
+    },
+    "task.schedule.preserved_tasks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Moved and carried-over tasks remain scheduled when you change the frequency or duration." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Przeniesione i zaległe zadania pozostają zaplanowane po zmianie częstotliwości lub czasu." } }
+      }
+    },
+    "task.schedule.update_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The task could not be saved. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się zapisać zadania. Spróbuj ponownie." } }
+      }
+    },
     "schedule.reschedule.date" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {

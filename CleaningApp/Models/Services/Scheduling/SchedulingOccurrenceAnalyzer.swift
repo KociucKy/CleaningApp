@@ -8,20 +8,20 @@ final class SchedulingOccurrenceAnalyzer {
 
     func analyze(
         scheduledTasks: [ScheduledTask],
-        horizon: SchedulingHorizon
+        horizon: SchedulingHorizon,
+        calendar: Calendar
     ) -> SchedulingOccurrenceAnalysis {
         let invalidTaskIDs = invalidChainTaskIDs(in: scheduledTasks)
         return SchedulingOccurrenceAnalysis(
             preservedOccurrences: sorted(
                 scheduledTasks.filter {
-                    $0.status == .planned
-                        && $0.scheduledDate >= horizon.startDate
-                        && $0.scheduledDate <= horizon.endDate
+                    let day = calendar.startOfDay(for: $0.scheduledDate)
+                    return $0.status == .planned && day >= horizon.startDate && day <= horizon.endDate
                 }
             ),
             overdueOccurrences: sorted(
                 scheduledTasks.filter {
-                    $0.status == .planned && $0.scheduledDate < horizon.startDate
+                    $0.status == .planned && calendar.startOfDay(for: $0.scheduledDate) < horizon.startDate
                 }
             ),
             backlogOccurrences: backlogOccurrences(in: scheduledTasks, excluding: invalidTaskIDs),

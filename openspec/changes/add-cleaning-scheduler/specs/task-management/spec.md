@@ -9,5 +9,13 @@ The system SHALL refresh eligible future schedule occurrences when a task is cre
 
 #### Scenario: Editing a task preserves completed history
 - **WHEN** the user changes a task’s frequency or estimated duration
-- **THEN** the system re-plans eligible future occurrences without deleting its completion history
+- **THEN** the system re-plans its automatically generated occurrences in the current planning week without deleting completion history or moving linked occurrences
+
+#### Scenario: An edit cannot be saved
+- **WHEN** an error prevents the task edit or its resulting schedule changes from being committed
+- **THEN** neither change is committed and the user is informed
+
+#### Scenario: Changing the daily limit
+- **WHEN** the user changes the daily schedule limit
+- **THEN** the system re-plans automatically generated occurrences in the current planning week while retaining linked occurrences and history
 

@@ -43,6 +43,10 @@ struct CustomTaskSheetView: View {
 				)
 			} header: {
 				Text("Task details")
+			} footer: {
+				if presenter.isEditing {
+					Text("task.schedule.preserved_tasks")
+				}
 			}
 		}
 		.navigationTitle("onb_custom_task.title")

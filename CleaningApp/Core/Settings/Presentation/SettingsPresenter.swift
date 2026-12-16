@@ -28,6 +28,11 @@ final class SettingsPresenter {
 		do {
 			try interactor.updateDailyScheduleLimit(dailyLimit)
 			self.dailyScheduleLimit = interactor.dailyScheduleLimit()
-		} catch {}
+		} catch {
+			router.showError(message: String(localized: .init(
+				"settings.schedule.update_failed",
+				defaultValue: "The daily limit could not be updated. Please try again."
+			)))
+		}
 	}
 }
