@@ -11,6 +11,69 @@ final class SchedulingMonthlyRecoveryPlanner {
         let recurrenceCalculator: SchedulingRecurrenceCalculator
     }
 
+    // Keep complete chains together, but only examine chains and completions relevant to a month.
+    private struct HistoryIndex {
+        let input: SchedulingInput
+        let backlogIDs: Set<UUID>
+        var occurrencesByMonth: [Date: Set<Int>] = [:]
+        var occurrencesByID: [UUID: Int] = [:]
+        var childrenBySource: [UUID: [Int]] = [:]
+        var completionsByMonth: [Date: [Int]] = [:]
+        var completionsByOccurrence: [UUID: [Int]] = [:]
+
+        init(input: SchedulingInput, backlog: [ScheduledTask]) {
+            self.input = input
+            backlogIDs = Set(backlog.map(\.id))
+            for (index, occurrence) in input.scheduledTasks.enumerated() {
+                occurrencesByID[occurrence.id] = index
+                if let month = input.calendar.dateInterval(of: .month, for: occurrence.scheduledDate)?.start {
+                    occurrencesByMonth[month, default: []].insert(index)
+                }
+                if let month = input.calendar.dateInterval(of: .month, for: occurrence.originalScheduledDate)?.start {
+                    occurrencesByMonth[month, default: []].insert(index)
+                }
+                if let sourceID = occurrence.sourceOccurrenceId {
+                    childrenBySource[sourceID, default: []].append(index)
+                }
+            }
+            for (index, completion) in input.completedTasks.enumerated() {
+                if let month = input.calendar.dateInterval(of: .month, for: completion.completedAt)?.start {
+                    completionsByMonth[month, default: []].append(index)
+                }
+                if let occurrenceID = completion.scheduledTaskId {
+                    completionsByOccurrence[occurrenceID, default: []].append(index)
+                }
+            }
+        }
+
+        func monthInput(_ month: Date) -> (SchedulingInput, [ScheduledTask]) {
+            var occurrenceIndices = occurrencesByMonth[month] ?? []
+            var completionIndices = Set(completionsByMonth[month] ?? [])
+            for index in completionIndices {
+                if let id = input.completedTasks[index].scheduledTaskId, let occurrence = occurrencesByID[id] {
+                    occurrenceIndices.insert(occurrence)
+                }
+            }
+            var queue = Array(occurrenceIndices)
+            var position = 0
+            while position < queue.count {
+                let occurrence = input.scheduledTasks[queue[position]]
+                position += 1
+                if let source = occurrence.sourceOccurrenceId, let index = occurrencesByID[source],
+                   occurrenceIndices.insert(index).inserted { queue.append(index) }
+                for index in childrenBySource[occurrence.id] ?? [] where occurrenceIndices.insert(index).inserted {
+                    queue.append(index)
+                }
+                completionIndices.formUnion(completionsByOccurrence[occurrence.id] ?? [])
+            }
+            let occurrences = occurrenceIndices.sorted().map { input.scheduledTasks[$0] }
+            let completions = completionIndices.sorted().map { input.completedTasks[$0] }
+            return (SchedulingInput(tasks: input.tasks, scheduledTasks: occurrences, completedTasks: completions,
+                                    skippedTasks: [], today: input.today, dailyLimit: input.dailyLimit,
+                                    calendar: input.calendar), occurrences.filter { backlogIDs.contains($0.id) })
+        }
+    }
+
     private let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
 
     func makeBacklogs(input: SchedulingInput, analysis: SchedulingOccurrenceAnalysis,
@@ -39,6 +102,7 @@ final class SchedulingMonthlyRecoveryPlanner {
     private func backlogs(for task: RoomTask, quota: Int, from firstMonth: Date,
                           context: RecoveryContext) -> [ScheduledTask] {
         let calendar = context.input.calendar
+        let history = HistoryIndex(input: context.input, backlog: context.backlog)
         var monthStart = firstMonth
         var result: [ScheduledTask] = []
         while monthStart < context.currentMonth,
@@ -51,10 +115,11 @@ final class SchedulingMonthlyRecoveryPlanner {
                 totalOccurrences: quota, activeDays: activeDays, periodDays: monthDays
             )
             let horizon = SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay])
+            let (monthInput, monthBacklog) = history.monthInput(monthStart)
             let monthContext = SchedulingMonthlyQuotaPlanner.Context(
-                input: context.input, horizon: horizon,
-                preservedOccurrences: context.input.scheduledTasks.filter { $0.status == .planned },
-                backlogOccurrences: context.backlog, deferredSources: context.input.deferredSources(after: lastDay),
+                input: monthInput, horizon: horizon,
+                preservedOccurrences: monthInput.scheduledTasks.filter { $0.status == .planned },
+                backlogOccurrences: monthBacklog, deferredSources: monthInput.deferredSources(after: lastDay),
                 urgentCandidates: [], urgentAllocations: [], recurrenceCalculator: context.recurrenceCalculator
             )
             let fulfilled = monthlyPlanner.fulfillmentCount(

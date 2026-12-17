@@ -82,10 +82,11 @@ final class SwiftDataSkipTransactionRepository: SkipTransactionRepository {
     }
 
     private func apply(_ schedule: ScheduleMutation, in context: ModelContext) throws {
+        var lookup = try ScheduledTaskEntityLookup(
+            ids: schedule.occurrencesToUpdate.map(\.id) + schedule.occurrencesToCreate.map(\.id), context: context
+        )
         for item in schedule.occurrencesToUpdate {
-            let id = item.id
-            let descriptor = FetchDescriptor<ScheduledTaskEntity>(predicate: #Predicate { $0.id == id })
-            let matches = try context.fetch(descriptor)
+            let matches = lookup.matches(for: item.id)
             guard let existing = matches.first else {
                 throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
             }
@@ -101,9 +102,7 @@ final class SwiftDataSkipTransactionRepository: SkipTransactionRepository {
             existing.updatedAt = item.updatedAt
         }
         for item in schedule.occurrencesToCreate {
-            let id = item.id
-            let descriptor = FetchDescriptor<ScheduledTaskEntity>(predicate: #Predicate { $0.id == id })
-            guard try context.fetch(descriptor).isEmpty else {
+            guard lookup.reserveInsertion(for: item.id) else {
                 throw CleaningScheduleCoordinatorError.duplicateScheduledTask
             }
             context.insert(scheduledMapper.toEntity(item))

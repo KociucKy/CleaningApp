@@ -177,6 +177,56 @@ struct MonthlyRecoveryTests {
         #expect(mutation == ScheduleMutation())
     }
 
+    @Test func indexedRecoveryMatchesFullHistoryForMixedMultiMonthChains() throws {
+        let start = try date(2023, 1, 1)
+        let today = try date(2026, 1, 5)
+        let task = RoomTask(name: "Monthly", roomId: UUID(), frequency: .timesPerMonth(3),
+                            estimatedDuration: .fifteenMinutes, createdAt: start)
+        var occurrences: [ScheduledTask] = []
+        var completions: [CompletedTask] = []
+        for offset in 0 ..< 36 {
+            let month = try #require(calendar.date(byAdding: .month, value: offset, to: start))
+            let later = try #require(calendar.date(byAdding: .month, value: 2, to: month))
+            let root = ScheduledTask(taskId: task.id, scheduledDate: month, status: .postponed)
+            let child = ScheduledTask(taskId: task.id, scheduledDate: later, originalScheduledDate: month,
+                                      status: offset.isMultiple(of: 2) ? .completed : .planned,
+                                      sourceOccurrenceId: root.id)
+            occurrences += [root, child]
+            if offset.isMultiple(of: 2) {
+                completions.append(CompletedTask(taskId: task.id, scheduledTaskId: child.id, completedAt: later))
+            }
+            if offset.isMultiple(of: 3) {
+                completions.append(CompletedTask(taskId: task.id, completedAt: month))
+            }
+        }
+        let recoveryInput = input(task: task, today: today, scheduled: occurrences, completed: completions)
+        let horizon = scheduler.makeHorizon(today: today, calendar: calendar)
+        let analysis = SchedulingOccurrenceAnalyzer().analyze(scheduledTasks: occurrences, horizon: horizon,
+                                                               calendar: calendar)
+        let calculator = SchedulingRecurrenceCalculator()
+        let actual = SchedulingMonthlyRecoveryPlanner().makeBacklogs(input: recoveryInput, analysis: analysis,
+                                                                      recurrenceCalculator: calculator)
+        let planner = SchedulingMonthlyQuotaPlanner()
+        var expected: [Date: Int] = [:]
+        for offset in 0 ..< 36 {
+            let month = try #require(calendar.date(byAdding: .month, value: offset, to: start))
+            let nextMonth = try #require(calendar.date(byAdding: .month, value: 1, to: month))
+            let lastDay = try #require(calendar.date(byAdding: .day, value: -1, to: nextMonth))
+            let context = SchedulingMonthlyQuotaPlanner.Context(
+                input: recoveryInput, horizon: SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay]),
+                preservedOccurrences: occurrences.filter { $0.status == .planned },
+                backlogOccurrences: analysis.backlogOccurrences,
+                deferredSources: recoveryInput.deferredSources(after: lastDay),
+                urgentCandidates: [], urgentAllocations: [], recurrenceCalculator: calculator
+            )
+            expected[lastDay] = max(0, 3 - planner.fulfillmentCount(
+                for: task.id, from: month, through: lastDay, context: context, includeHistoricalChains: true
+            ))
+        }
+        let actualCounts = Dictionary(grouping: actual, by: \.originalScheduledDate).mapValues(\.count)
+        #expect(expected.allSatisfy { actualCounts[$0.key, default: 0] == $0.value })
+    }
+
     @Test(arguments: [false, true])
     func openingWithAnotherCurrentPlanStillRecoversMissedMonths(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData, calendar: calendar)

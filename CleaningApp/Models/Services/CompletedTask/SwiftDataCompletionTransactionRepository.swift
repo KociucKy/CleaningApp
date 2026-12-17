@@ -37,10 +37,11 @@ final class SwiftDataCompletionTransactionRepository: CompletionTransactionRepos
     // MARK: - Private
 
     private func apply(_ schedule: ScheduleMutation, in context: ModelContext) throws {
+        var lookup = try ScheduledTaskEntityLookup(
+            ids: schedule.occurrencesToUpdate.map(\.id) + schedule.occurrencesToCreate.map(\.id), context: context
+        )
         for occurrence in schedule.occurrencesToUpdate {
-            let id = occurrence.id
-            let descriptor = FetchDescriptor<ScheduledTaskEntity>(predicate: #Predicate { $0.id == id })
-            guard let entity = try context.fetch(descriptor).first else {
+            guard let entity = lookup.matches(for: occurrence.id).first else {
                 throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
             }
             entity.scheduledDate = occurrence.scheduledDate
@@ -48,9 +49,7 @@ final class SwiftDataCompletionTransactionRepository: CompletionTransactionRepos
             entity.updatedAt = occurrence.updatedAt
         }
         for occurrence in schedule.occurrencesToCreate {
-            let id = occurrence.id
-            let descriptor = FetchDescriptor<ScheduledTaskEntity>(predicate: #Predicate { $0.id == id })
-            guard try context.fetch(descriptor).isEmpty else {
+            guard lookup.reserveInsertion(for: occurrence.id) else {
                 throw CleaningScheduleCoordinatorError.duplicateScheduledTask
             }
             context.insert(scheduledMapper.toEntity(occurrence))

@@ -25,16 +25,18 @@ final class SchedulingCandidateAllocator {
             dailyLimit: dailyLimit,
             calendar: calendar
         )
-        let sortedCandidates = candidates.sorted {
+        let sortedCandidates = candidates.map { candidate in
+            (candidate: candidate, eligibleDays: horizon.days.filter {
+                isEligible(candidate, for: $0, dailyLimit: dailyLimit, dayStates: dayStates, calendar: calendar)
+            }.count)
+        }.sorted {
             isOrderedBefore(
-                $0,
-                than: $1,
-                horizon: horizon,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
+                $0.candidate,
+                than: $1.candidate,
+                firstEligibleDayCount: $0.eligibleDays,
+                secondEligibleDayCount: $1.eligibleDays
             )
-        }
+        }.map(\.candidate)
         var allocations: [ScheduledCandidateAllocation] = []
         var unplacedCandidates: [SchedulingCandidate] = []
         var lastIntervalAssignment: [UUID: Date] = [:]
@@ -93,25 +95,34 @@ final class SchedulingCandidateAllocator {
                 ($0.id, $0.learnedDuration ?? $0.estimatedDuration.rawValue)
             }
         )
+        let dayKeys = Set(days.map { calendar.startOfDay(for: $0) })
+        var occurrencesByDay: [Date: [ScheduledTask]] = [:]
+        var completedByDay: [Date: Set<UUID>] = [:]
+        var deferredByDay: [Date: Set<UUID>] = [:]
+        for occurrence in preservedOccurrences where occurrence.status == .planned {
+            let day = calendar.startOfDay(for: occurrence.scheduledDate)
+            if dayKeys.contains(day) { occurrencesByDay[day, default: []].append(occurrence) }
+        }
+        for completion in completedTasks {
+            let day = calendar.startOfDay(for: completion.completedAt)
+            if dayKeys.contains(day) { completedByDay[day, default: []].insert(completion.taskId) }
+        }
+        for occurrence in deferredOccurrences {
+            let day = calendar.startOfDay(for: occurrence.scheduledDate)
+            if dayKeys.contains(day) { deferredByDay[day, default: []].insert(occurrence.taskId) }
+        }
 
         return days.map { day in
-            let occurrences = preservedOccurrences.filter {
-                calendar.isDate($0.scheduledDate, inSameDayAs: day) && $0.status == .planned
-            }
+            let key = calendar.startOfDay(for: day)
+            let occurrences = occurrencesByDay[key] ?? []
             let load = occurrences.reduce(into: 0) { result, occurrence in
                 result += durationsByTaskID[occurrence.taskId] ?? 0
             }
-            let completedTaskIDs = completedTasks.filter {
-                calendar.isDate($0.completedAt, inSameDayAs: day)
-            }.map(\.taskId)
-            let deferredTaskIDs = deferredOccurrences.filter {
-                calendar.isDate($0.scheduledDate, inSameDayAs: day)
-            }.map(\.taskId)
-
             return DayState(
                 date: day,
                 load: load,
-                taskIDs: Set(occurrences.map(\.taskId)).union(completedTaskIDs).union(deferredTaskIDs),
+                taskIDs: Set(occurrences.map(\.taskId)).union(completedByDay[key] ?? [])
+                    .union(deferredByDay[key] ?? []),
                 isExclusive: occurrences.contains {
                     (durationsByTaskID[$0.taskId] ?? 0) > dailyLimit
                 }
@@ -369,30 +380,9 @@ private extension SchedulingCandidateAllocator {
     private func isOrderedBefore(
         _ first: SchedulingCandidate,
         than second: SchedulingCandidate,
-        horizon: SchedulingHorizon,
-        dailyLimit: Int,
-        dayStates: [DayState],
-        calendar: Calendar
+        firstEligibleDayCount: Int,
+        secondEligibleDayCount: Int
     ) -> Bool {
-        let firstEligibleDayCount = horizon.days.filter {
-            isEligible(
-                first,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-        let secondEligibleDayCount = horizon.days.filter {
-            isEligible(
-                second,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-
         if priority(for: first.kind) != priority(for: second.kind) {
             return priority(for: first.kind) < priority(for: second.kind)
         }

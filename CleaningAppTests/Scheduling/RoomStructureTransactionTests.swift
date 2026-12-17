@@ -135,6 +135,38 @@ struct RoomStructureTransactionTests {
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.taskId == task.id)
     }
 
+    @Test func largeScheduleMutationsAreAppliedAndDuplicatesRollBackAcrossBatches() throws {
+        let fixture = try Fixture(useSwiftData: true)
+        let occurrences = (0 ..< 450).map { _ in ScheduledTask(taskId: fixture.task.id, scheduledDate: Date()) }
+        try fixture.scheduled.apply(ScheduleMutation(occurrencesToCreate: occurrences))
+        let updates = occurrences.map { occurrence in
+            var updated = occurrence
+            updated.status = .postponed
+            return updated
+        }
+        try fixture.scheduled.apply(ScheduleMutation(occurrencesToUpdate: updates))
+        #expect(try fixture.scheduled.fetchAll().filter { $0.status == .postponed }.count == 450)
+
+        let newRoom = Room(name: "Uncommitted", kind: .bedroom)
+        let newOccurrences = (0 ..< 220).map { _ in ScheduledTask(taskId: fixture.task.id, scheduledDate: Date()) }
+        #expect(throws: CleaningScheduleCoordinatorError.duplicateScheduledTask) {
+            try fixture.transaction.apply(change: .saveRoom(newRoom), deletingOccurrencesFor: [],
+                                          schedule: ScheduleMutation(
+                                              occurrencesToCreate: newOccurrences + [occurrences[400]]
+                                          ))
+        }
+        #expect(try !fixture.rooms.fetchAll().contains { $0.id == newRoom.id })
+        #expect(try fixture.scheduled.fetchAll().count == 452)
+        #expect(throws: CleaningScheduleCoordinatorError.duplicateScheduledTask) {
+            try fixture.transaction.apply(change: .saveRoom(newRoom), deletingOccurrencesFor: [],
+                                          schedule: ScheduleMutation(
+                                              occurrencesToCreate: [newOccurrences[0], newOccurrences[0]]
+                                          ))
+        }
+        #expect(try !fixture.rooms.fetchAll().contains { $0.id == newRoom.id })
+        #expect(try fixture.scheduled.fetchAll().count == 452)
+    }
+
     @MainActor
     private struct Fixture {
         let container: ModelContainer?

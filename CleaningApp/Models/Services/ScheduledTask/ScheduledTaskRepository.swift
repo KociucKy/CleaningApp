@@ -123,8 +123,11 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
         }
         do {
             try mainContext.transaction {
+                var lookup = try ScheduledTaskEntityLookup(
+                    ids: updates.map(\.id) + insertions.map(\.id), context: mainContext
+                )
                 for item in updates {
-                    guard let existing = try fetchSingle(for: item.id) else {
+                    guard let existing = lookup.matches(for: item.id).first else {
                         throw BatchError.occurrenceNotFound
                     }
                     existing.taskId = item.taskId
@@ -136,7 +139,7 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
                     existing.updatedAt = item.updatedAt
                 }
                 for item in insertions {
-                    guard try fetchSingle(for: item.id) == nil else {
+                    guard lookup.reserveInsertion(for: item.id) else {
                         throw BatchError.occurrenceAlreadyExists
                     }
                     mainContext.insert(item)

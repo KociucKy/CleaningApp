@@ -215,16 +215,21 @@ final class SchedulingService {
     }
 
     private func linkBacklogsToReservations(_ backlogs: [ScheduledTask], input: SchedulingInput) -> [ScheduledTask] {
-        var usedIDs = Set<UUID>()
+        guard !backlogs.isEmpty else { return [] }
+        var groups: [ReservationKey: [ScheduledTask]] = [:]
+        for occurrence in input.scheduledTasks where occurrence.status == .planned
+            && occurrence.sourceOccurrenceId == nil {
+            guard let month = input.calendar.dateInterval(of: .month, for: occurrence.scheduledDate)?.start else {
+                continue
+            }
+            groups[ReservationKey(taskID: occurrence.taskId, month: month), default: []].append(occurrence)
+        }
+        var reservations = groups.mapValues(AvailableReservations.init)
         return backlogs.compactMap { backlog in
             guard let month = input.calendar.dateInterval(of: .month, for: backlog.scheduledDate) else { return nil }
-            let reservation = input.scheduledTasks.filter {
-                $0.taskId == backlog.taskId && $0.status == .planned && $0.sourceOccurrenceId == nil
-                    && $0.scheduledDate >= backlog.scheduledDate && $0.scheduledDate < month.end
-                    && !usedIDs.contains($0.id)
-            }.min { $0.scheduledDate < $1.scheduledDate }
+            let key = ReservationKey(taskID: backlog.taskId, month: month.start)
+            let reservation = reservations[key]?.take(onOrAfter: backlog.scheduledDate)
             guard let reservation else { return nil }
-            usedIDs.insert(reservation.id)
             return ScheduledTask(
                 id: reservation.id, taskId: reservation.taskId, scheduledDate: reservation.scheduledDate,
                 originalScheduledDate: reservation.originalScheduledDate, status: reservation.status,
@@ -365,4 +370,45 @@ final class SchedulingService {
             return sourceOccurrence
         }
     }
+}
+
+private extension SchedulingService {
+    private struct ReservationKey: Hashable {
+        let taskID: UUID
+        let month: Date
+    }
+
+    private struct AvailableReservations {
+        let occurrences: [ScheduledTask]
+        var next: [Int]
+
+        init(_ occurrences: [ScheduledTask]) {
+            self.occurrences = occurrences.enumerated().sorted {
+                $0.element.scheduledDate == $1.element.scheduledDate
+                    ? $0.offset < $1.offset : $0.element.scheduledDate < $1.element.scheduledDate
+            }.map(\.element)
+            next = Array(0 ... occurrences.count)
+        }
+
+        mutating func take(onOrAfter date: Date) -> ScheduledTask? {
+            var lower = 0
+            var upper = occurrences.count
+            while lower < upper {
+                let middle = lower + (upper - lower) / 2
+                if occurrences[middle].scheduledDate < date { lower = middle + 1 } else { upper = middle }
+            }
+            var index = lower
+            while next[index] != index { index = next[index] }
+            var cursor = lower
+            while next[cursor] != cursor {
+                let following = next[cursor]
+                next[cursor] = index
+                cursor = following
+            }
+            guard index < occurrences.count else { return nil }
+            next[index] = index + 1
+            return occurrences[index]
+        }
+    }
+
 }
