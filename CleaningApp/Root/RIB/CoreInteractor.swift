@@ -13,6 +13,7 @@ struct CoreInteractor {
 	private let completedTaskManager: CompletedTaskManager
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
+	private let scheduleReadService: ScheduleReadService
 	private let taskScheduleUpdateService: TaskScheduleUpdateService
 	private let roomStructureScheduleService: RoomStructureScheduleService
 	private let completionHistoryService: CompletionHistoryService
@@ -34,6 +35,7 @@ struct CoreInteractor {
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
+		scheduleReadService = container.resolve(ScheduleReadService.self)!
 		taskScheduleUpdateService = container.resolve(TaskScheduleUpdateService.self)!
 		roomStructureScheduleService = container.resolve(RoomStructureScheduleService.self)!
 		completionHistoryService = container.resolve(CompletionHistoryService.self)!
@@ -99,16 +101,12 @@ struct CoreInteractor {
 		try scheduledTaskManager.fetchAll()
 	}
 
-	func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws -> [CompletedTask] {
-		try completedTaskManager.fetchForSchedule(from: start, until: end, occurrenceIDs: occurrenceIDs)
+	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
+		try scheduleReadService.fetch(today: today, calendar: calendar)
 	}
 
 	func deleteHistoryOnlyCompletion(id: UUID) throws {
 		try completionReconciliationService.deleteHistoryOnly(id: id)
-	}
-
-	func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
-		cleaningScheduleCoordinator.backlogOccurrences(in: scheduledTasks)
 	}
 
 	func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {

@@ -195,6 +195,7 @@ struct CompletionReconciliationTests {
         let calendar: Calendar
         let now: Date
         let room: Room
+        let rooms: RoomManager
         let task: RoomTask
         let tasks: RoomTaskManager
         let scheduled: ScheduledTaskManager
@@ -226,6 +227,7 @@ struct CompletionReconciliationTests {
             self.calendar = calendar
             self.now = now
             room = RoomMapper().toDomain(roomEntity)
+            rooms = RoomManager(repository: roomRepository)
             self.task = task
             self.tasks = tasks
             self.scheduled = scheduled
@@ -270,17 +272,12 @@ struct CompletionReconciliationTests {
     private struct ScheduleTestInteractor: ScheduleInteractor {
         let fixture: Fixture
         func ensureScheduleCurrent(today: Date) throws {}
-        func fetchAllRooms() throws -> [Room] { [fixture.room] }
-        func fetchAllRoomTasks() throws -> [RoomTask] { [fixture.task] }
-        func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }
-        func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws
-            -> [CompletedTask] {
-            try fixture.completions.fetchForSchedule(from: start, until: end, occurrenceIDs: occurrenceIDs)
+        func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
+            try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks,
+                                    scheduled: fixture.scheduled, completions: fixture.completions)
+                .fetch(today: today, calendar: calendar)
         }
         func deleteHistoryOnlyCompletion(id: UUID) throws { try fixture.service.deleteHistoryOnly(id: id) }
-        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
-            SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
-        }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
             try fixture.coordinator.complete(
                 scheduledTaskId: id, completedAt: completedAt, measuredDuration: measuredDuration

@@ -26,37 +26,20 @@ final class SchedulePresenter {
 	@discardableResult
 	func fetchSchedule(today: Date, calendar: Calendar = .current) -> Bool? {
 		do {
-			let rooms = try interactor.fetchAllRooms()
-			let tasks = try interactor.fetchAllRoomTasks()
-				let scheduledTasks = try interactor.fetchAllScheduledTasks()
-				let startDate = calendar.startOfDay(for: today)
-				guard let currentWeek = currentWeek(containing: startDate, calendar: calendar) else {
-					scheduleLoadError = loadErrorMessage
-					return nil
-				}
-				let completedIDs = scheduledTasks.filter {
-					$0.status == .completed && $0.scheduledDate >= currentWeek.start && $0.scheduledDate < currentWeek.end
-				}.map(\.id)
-				let completedTasks = try interactor.fetchScheduleCompletions(
-					from: currentWeek.start, until: currentWeek.end, occurrenceIDs: completedIDs
-				)
-				currentWeekday = ScheduleWeekday(date: startDate, calendar: calendar)
-			tasksByWeekday = makeTasksByWeekday(
-				rooms: rooms,
-				tasks: tasks,
-				scheduledTasks: scheduledTasks,
-					completedTasks: completedTasks,
-					backlogIDs: Set(interactor.backlogOccurrences(in: scheduledTasks).map(\.id)),
-					week: currentWeek,
-				calendar: calendar
-			)
-			scheduleLoadError = nil
-
-			return scheduledTasks.contains { scheduledTask in
-				scheduledTask.status == .planned
-					&& scheduledTask.scheduledDate >= startDate
-					&& scheduledTask.scheduledDate < currentWeek.end
+			let snapshot = try interactor.fetchScheduleSnapshot(today: today, calendar: calendar)
+			currentWeekday = ScheduleWeekday(date: calendar.startOfDay(for: today), calendar: calendar)
+			tasksByWeekday = snapshot.entries.reduce(into: [:]) { result, entry in
+				let day = ScheduleWeekday(date: entry.date, calendar: calendar)
+				result[day, default: []].append(ScheduleTaskRow(
+					id: entry.id, name: entry.task.name, roomName: entry.room.name, scheduledDate: entry.date,
+					duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
+					symbolName: entry.room.customIcon ?? entry.room.kind.symbolName, status: entry.status,
+					canUndoReschedule: entry.canUndoReschedule, isBacklog: entry.isBacklog,
+					historyOnlyCompletionID: entry.historyOnlyCompletionID
+				))
 			}
+			scheduleLoadError = nil
+			return snapshot.hasUpcomingPlannedTasks
 		} catch {
 			scheduleLoadError = loadErrorMessage
 			return nil
@@ -288,93 +271,4 @@ final class SchedulePresenter {
 			}
 	}
 
-	// MARK: - Private
-
-	private func currentWeek(containing date: Date, calendar: Calendar) -> DateInterval? {
-		var mondayFirstCalendar = calendar
-		mondayFirstCalendar.firstWeekday = 2
-
-		return mondayFirstCalendar.dateInterval(of: .weekOfYear, for: date)
-	}
-
-	private func makeTasksByWeekday(
-		rooms: [Room],
-		tasks: [RoomTask],
-		scheduledTasks: [ScheduledTask],
-		completedTasks: [CompletedTask],
-		backlogIDs: Set<UUID>,
-		week: DateInterval,
-		calendar: Calendar
-	) -> [ScheduleWeekday: [ScheduleTaskRow]] {
-		let roomsByID = Dictionary(uniqueKeysWithValues: rooms.map { ($0.id, $0) })
-		let tasksByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
-		let sourceOccurrenceIDsWithPlannedSuccessors = Set(
-			scheduledTasks
-				.filter { $0.status == .planned }
-				.compactMap(\.sourceOccurrenceId)
-		)
-		let sourceIDsWithSuccessors = Set(
-			scheduledTasks.filter { $0.status != .cancelled }.compactMap(\.sourceOccurrenceId)
-		)
-		let completionByOccurrenceID = Dictionary(
-			completedTasks.compactMap { completion in
-				completion.scheduledTaskId.map { ($0, completion) }
-			},
-			uniquingKeysWith: { first, second in
-				first.completedAt <= second.completedAt ? first : second
-			}
-		)
-
-		var result = scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
-			let isCarriedQuotaMarker = occurrence.status == .postponed && occurrence.sourceOccurrenceId == nil
-				&& calendar.startOfDay(for: occurrence.originalScheduledDate)
-					< calendar.startOfDay(for: occurrence.scheduledDate)
-				&& sourceIDsWithSuccessors.contains(occurrence.id)
-			let completion = completionByOccurrenceID[occurrence.id]
-			let displayDate = occurrence.status == .completed && completion?.taskId == occurrence.taskId
-				? completion?.completedAt ?? occurrence.scheduledDate : occurrence.scheduledDate
-				guard occurrence.status != .cancelled, !isCarriedQuotaMarker,
-					displayDate >= week.start, displayDate < week.end,
-				let task = tasksByID[occurrence.taskId],
-				let room = roomsByID[task.roomId]
-			else {
-				return
-			}
-
-			let weekday = ScheduleWeekday(date: displayDate, calendar: calendar)
-			result[weekday, default: []].append(
-				ScheduleTaskRow(
-					id: occurrence.id,
-					name: task.name,
-					roomName: room.name,
-					scheduledDate: displayDate,
-					duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-					symbolName: room.customIcon ?? room.kind.symbolName,
-					status: occurrence.status,
-					canUndoReschedule: occurrence.status == .postponed
-							&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id),
-						isBacklog: backlogIDs.contains(occurrence.id)
-				)
-			)
-		}
-		let scheduledIDs = Set(scheduledTasks.map(\.id))
-		for completion in completedTasks {
-			guard completion.scheduledTaskId.map({ !scheduledIDs.contains($0) }) ?? true,
-				  completion.completedAt >= week.start, completion.completedAt < week.end,
-				  let task = tasksByID[completion.taskId],
-				  let room = roomsByID[task.roomId] else { continue }
-			let weekday = ScheduleWeekday(date: completion.completedAt, calendar: calendar)
-			result[weekday, default: []].append(ScheduleTaskRow(
-				id: completion.id,
-				name: task.name,
-				roomName: room.name,
-				scheduledDate: completion.completedAt,
-				duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-				symbolName: room.customIcon ?? room.kind.symbolName,
-				status: .completed,
-				historyOnlyCompletionID: completion.id
-			))
-		}
-		return result
-	}
 }

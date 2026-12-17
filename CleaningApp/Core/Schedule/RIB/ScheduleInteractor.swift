@@ -3,12 +3,8 @@ import Foundation
 @MainActor
 protocol ScheduleInteractor {
 	func ensureScheduleCurrent(today: Date) throws
-	func fetchAllRooms() throws -> [Room]
-	func fetchAllRoomTasks() throws -> [RoomTask]
-	func fetchAllScheduledTasks() throws -> [ScheduledTask]
-	func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws -> [CompletedTask]
+	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
 	func deleteHistoryOnlyCompletion(id: UUID) throws
-	func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask]
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
 	func uncompleteScheduledTask(id: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation

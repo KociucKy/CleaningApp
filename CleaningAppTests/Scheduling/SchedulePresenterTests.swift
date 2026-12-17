@@ -367,35 +367,18 @@ private extension SchedulePresenterTests {
             self.scheduledTasks = scheduledTasks
         }
 
-        func fetchAllRooms() throws -> [Room] {
-            if fetchError == "rooms" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
-            return rooms
-        }
-
-        func fetchAllRoomTasks() throws -> [RoomTask] {
-            if fetchError == "tasks" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
-            return roomTasks
-        }
-
-        func fetchAllScheduledTasks() throws -> [ScheduledTask] {
+        func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
             fetchCount += 1
-            if fetchError == "scheduled" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
-            return scheduledTasks
-        }
-
-        func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws
-            -> [CompletedTask] {
-            if fetchError == "completed" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
-            return completions
+            if fetchError != nil { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
+            return try ScheduleReadService.makeSnapshot(input: ScheduleReadService.Input(
+                today: today, calendar: calendar, rooms: rooms, tasks: roomTasks,
+                occurrences: scheduledTasks, completions: completions
+            ))
         }
 
         func deleteHistoryOnlyCompletion(id: UUID) throws {
             actions.append("history")
             if let actionError { throw actionError }
-        }
-
-        func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
-            SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)
         }
 
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
