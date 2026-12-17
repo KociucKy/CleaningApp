@@ -14,6 +14,8 @@ struct CoreInteractorScheduleTests {
         let scheduledTaskManager = try #require(
             dependencies.dependencyContainer.resolve(ScheduledTaskManager.self)
         )
+        let taskManager = try #require(dependencies.dependencyContainer.resolve(RoomTaskManager.self))
+        for task in try taskManager.fetchAll() { try taskManager.delete(task) }
         let interactor = CoreInteractor(container: dependencies.dependencyContainer)
         let room = Room(name: "Kitchen", kind: .kitchen)
         let roomTask = RoomTask(

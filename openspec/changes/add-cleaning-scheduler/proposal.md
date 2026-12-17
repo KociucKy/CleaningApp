@@ -21,7 +21,7 @@ CleaningApp currently stores rooms, recurring cleaning tasks, completions, and s
 - Repeated occurrences of a task are spread apart when possible and never appear more than once on the same calendar day.
 - A task whose duration exceeds the daily limit may be scheduled alone on an otherwise empty day; no other task is added to that day.
 - Skipping removes the task from today's active list immediately, keeps it visible as an undoable skipped item, and returns it to the general pool for allocation from tomorrow onward.
-- Undoing a skip restores the original occurrence to today, even if that exceeds the daily limit.
+- Undoing a skip restores the original occurrence to its scheduled day, even if that exceeds the daily limit.
 - Unfinished work after midnight competes as overdue work and may push regular work to later days.
 - If capacity runs out, the scheduler persists the occurrence as backlog. Backlog is visible to the user and has priority when Monday's new plan is generated.
 - Monthly and longer frequencies target the appropriate calendar period while distributing occurrences across applicable weeks.
@@ -35,7 +35,7 @@ CleaningApp currently stores rooms, recurring cleaning tasks, completions, and s
 - Process candidates in this priority order: persisted backlog, overdue occurrences, then regular recurrence occurrences. Within each tier, place the least flexible work first (longer tasks, then tasks with fewer eligible days).
 - Place backlog and overdue work on the earliest eligible day, using workload balance as the tie-breaker. Place regular work by greatest same-task separation, then the lowest projected daily-load standard deviation, lowest resulting load, and earliest date.
 - Persist schedule occurrences as an immutable-intent chain. Each occurrence retains its original scheduled date and lifecycle status; a reallocated successor links to the occurrence it carries forward.
-- Keep completion and skip history as the audit trail and add an optional exact link from each history record to its scheduled occurrence. Undoing a skip cancels its linked successor and restores the original occurrence to today.
+- Keep completion and skip history as the audit trail and add an optional exact link from each history record to its scheduled occurrence. Undoing a skip cancels its linked successor and restores the original occurrence to its scheduled day.
 - Keep recurrence and allocation logic in a pure `SchedulingService` that accepts explicit value inputs and returns a schedule mutation. A `CleaningScheduleCoordinator` loads and persists data through managers and exposes lifecycle operations to feature interactors.
 - Add an optional persisted `learnedDuration` to `RoomTask`. Until a future learning feature writes it, the scheduler uses `learnedDuration ?? estimatedDuration.rawValue`.
 

@@ -18,9 +18,9 @@ final class SchedulingCandidateGenerator {
             !analysis.invalidTaskIDs.contains($0.id)
         }.map { ($0.id, $0) })
         let backlogCandidates = makeCandidates(
-            from: earliestOccurrencesByTask(analysis.backlogOccurrences.filter {
+            from: boundedBacklogOccurrences(analysis.backlogOccurrences.filter {
                 calendar.startOfDay(for: $0.scheduledDate) <= horizon.endDate
-            }),
+            }, horizon: horizon, calendar: calendar),
             tasksByID: tasksByID,
             kind: .backlog,
             earliestDate: horizon.startDate,
@@ -129,6 +129,24 @@ final class SchedulingCandidateGenerator {
     }
 
     // MARK: - Private
+
+    private func boundedBacklogOccurrences(_ occurrences: [ScheduledTask], horizon: SchedulingHorizon,
+                                           calendar: Calendar) -> [ScheduledTask] {
+        var counts: [UUID: [Date: Int]] = [:]
+        return occurrences.sorted {
+            if $0.originalScheduledDate != $1.originalScheduledDate {
+                return $0.originalScheduledDate < $1.originalScheduledDate
+            }
+            return $0.id.uuidString < $1.id.uuidString
+        }.filter { occurrence in
+            let firstDay = max(horizon.startDate, calendar.startOfDay(for: occurrence.scheduledDate))
+            let slots = horizon.days.filter { $0 >= firstDay }.count
+            let count = counts[occurrence.taskId, default: [:]][firstDay, default: 0]
+            guard count < slots else { return false }
+            counts[occurrence.taskId, default: [:]][firstDay] = count + 1
+            return true
+        }
+    }
 
     private func earliestOccurrencesByTask(
         _ occurrences: [ScheduledTask]

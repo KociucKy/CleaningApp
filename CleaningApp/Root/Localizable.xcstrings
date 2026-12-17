@@ -3040,6 +3040,18 @@
         }
       }
     },
+    "room.error.delete_task" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The task could not be deleted. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się usunąć zadania. Spróbuj ponownie." } }
+      }
+    },
+    "room.error.delete_room" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The room could not be deleted. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się usunąć pomieszczenia. Spróbuj ponownie." } }
+      }
+    },
     "schedule.accessibility.complete_label" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@, %3$lld minutes, mark complete" } },

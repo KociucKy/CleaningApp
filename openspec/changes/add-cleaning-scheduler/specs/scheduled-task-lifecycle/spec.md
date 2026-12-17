@@ -33,11 +33,11 @@ The system SHALL mark an occurrence skipped, save a linked skip-history record, 
 - **THEN** its replacement is scheduled after that occurrence's scheduled day, even if the schedule is refreshed before then
 
 ### Requirement: Undo a skipped occurrence
-The system SHALL cancel the active successor linked to an undone skip and restore the original occurrence to planned status on the current day, even when doing so exceeds the normal daily limit.
+The system SHALL cancel the active successor linked to an undone skip and restore the original occurrence to planned status on the day it was scheduled for before the skip, even when doing so exceeds the normal daily limit.
 
-#### Scenario: Undoing a skip restores today’s task
+#### Scenario: Undoing a skip restores the original scheduled day
 - **WHEN** the user undoes a skipped occurrence after a successor has been allocated
-- **THEN** the successor is cancelled and the original occurrence is returned to today’s planned list
+- **THEN** the successor is cancelled and the original occurrence is returned to the day it was scheduled for before the skip
 
 ### Requirement: Carry forward incomplete planned work
 The system SHALL mark a planned occurrence as postponed after its scheduled day has ended without completion or skip. It SHALL create or retain a linked active successor/backlog representation while ensuring no more than one overdue candidate per task is active.

@@ -20,6 +20,7 @@ final class SwiftDataCompletionTransactionRepository: CompletionTransactionRepos
         updating completionToUpdate: CompletedTask?
     ) throws {
         let context = container.mainContext
+        guard !context.hasChanges else { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
         do {
             try context.transaction {
                 try apply(schedule, in: context)

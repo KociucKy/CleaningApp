@@ -97,6 +97,25 @@ struct SchedulingCandidateGeneratorTests {
         #expect(candidates.isEmpty)
     }
 
+    @Test func lateEligibleBacklogDoesNotHideEarlierEligibleWorkForTheSameTask() throws {
+        let horizon = try makeHorizon()
+        let task = try makeTask(name: "Task")
+        let late = try (0 ..< 7).map { _ in
+            ScheduledTask(taskId: task.id, scheduledDate: try makeDate(day: 25),
+                          originalScheduledDate: try makeDate(day: 1), status: .postponed)
+        }
+        let ready = ScheduledTask(taskId: task.id, scheduledDate: try makeDate(day: 19),
+                                  originalScheduledDate: try makeDate(day: 2), status: .postponed)
+        let analysis = SchedulingOccurrenceAnalysis(preservedOccurrences: [], overdueOccurrences: [],
+                                                    backlogOccurrences: late + [ready])
+
+        let candidates = generator.makeUrgentCandidates(tasks: [task], analysis: analysis,
+                                                        horizon: horizon, calendar: calendar)
+
+        #expect(candidates.contains { $0.sourceOccurrenceId == ready.id })
+        #expect(candidates.filter { candidate in late.contains { $0.id == candidate.sourceOccurrenceId } }.count == 1)
+    }
+
     // MARK: - Regular Candidates
 
     @Test func makeRegularCandidates_dailyTaskCreatesOneCandidatePerActiveDay() throws {

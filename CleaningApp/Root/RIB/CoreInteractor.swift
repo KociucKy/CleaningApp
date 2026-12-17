@@ -14,6 +14,7 @@ struct CoreInteractor {
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	private let taskScheduleUpdateService: TaskScheduleUpdateService
+	private let roomStructureScheduleService: RoomStructureScheduleService
 	private let completionHistoryService: CompletionHistoryService
 	private let completionReconciliationService: CompletionReconciliationService
 	private let notificationScheduler: any NotificationScheduling
@@ -34,6 +35,7 @@ struct CoreInteractor {
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
 		taskScheduleUpdateService = container.resolve(TaskScheduleUpdateService.self)!
+		roomStructureScheduleService = container.resolve(RoomStructureScheduleService.self)!
 		completionHistoryService = container.resolve(CompletionHistoryService.self)!
 		completionReconciliationService = container.resolve(CompletionReconciliationService.self)!
 		notificationScheduler = container.resolve(NotificationScheduling.self)!
@@ -48,23 +50,15 @@ struct CoreInteractor {
 	}
 
 	func saveRoom(_ item: Room) throws {
-		try roomManager.save(item)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.saveRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func updateRoom(_ item: Room) throws {
-		try roomManager.update(item)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.updateRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func deleteRoom(_ item: Room) throws {
-		let roomTasks = try roomTaskManager.fetchAll(for: item.id)
-		for task in roomTasks {
-			try deleteScheduledOccurrences(for: task.id)
-			try roomTaskManager.delete(task)
-		}
-		try roomManager.delete(item)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.deleteRoom(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func saveCustomRoom(name: String, icon: String) throws {
@@ -74,8 +68,7 @@ struct CoreInteractor {
 			isCustom: true,
 			customIcon: icon
 		)
-		try roomManager.save(room)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.saveRoom(room), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	// MARK: - Room Task Manager
@@ -89,14 +82,11 @@ struct CoreInteractor {
 	}
 
 	func saveRoomTask(_ item: RoomTask) throws {
-		try roomTaskManager.save(item)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.saveTask(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func deleteRoomTask(_ item: RoomTask) throws {
-		try deleteScheduledOccurrences(for: item.id)
-		try roomTaskManager.delete(item)
-		try refreshScheduleAfterStructureChange()
+		try roomStructureScheduleService.apply(.deleteTask(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func updateRoomTask(_ item: RoomTask) throws {
@@ -202,22 +192,6 @@ struct CoreInteractor {
 
 	func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
 		try cleaningScheduleCoordinator.endDay(endedAt: endedAt, dailyLimit: dailyLimit)
-	}
-
-	// MARK: - Private
-
-	private func refreshScheduleAfterStructureChange() throws {
-		try cleaningScheduleCoordinator.refresh(
-			today: Date(),
-			dailyLimit: dailyScheduleLimit()
-		)
-	}
-
-	private func deleteScheduledOccurrences(for roomTaskID: UUID) throws {
-		let scheduledOccurrences = try scheduledTaskManager.fetchAll(for: roomTaskID)
-		for occurrence in scheduledOccurrences {
-			try scheduledTaskManager.delete(occurrence)
-		}
 	}
 
 	// MARK: - Completed Task Manager

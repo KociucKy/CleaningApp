@@ -54,7 +54,8 @@ final class SchedulingMonthlyQuotaPlanner {
         }
     }
 
-    private func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date, context: Context) -> Int {
+    func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date, context: Context,
+                          includeHistoricalChains: Bool = false) -> Int {
         let calendar = context.input.calendar
         func isInPeriod(_ date: Date) -> Bool {
             let day = calendar.startOfDay(for: date)
@@ -65,9 +66,11 @@ final class SchedulingMonthlyQuotaPlanner {
         }
         let periodReservations = context.preservedOccurrences.filter {
             $0.taskId == taskID && isInPeriod($0.scheduledDate)
+                && (!includeHistoricalChains || calendar.startOfDay(for: $0.originalScheduledDate) >= start)
         }
         let periodDeferred = context.deferredSources.filter {
             $0.taskId == taskID && isInPeriod($0.scheduledDate)
+                && (!includeHistoricalChains || calendar.startOfDay(for: $0.originalScheduledDate) >= start)
         }
         let byID = Dictionary(context.input.scheduledTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let deferredIDs = Set(context.deferredSources.map(\.id))
@@ -75,7 +78,9 @@ final class SchedulingMonthlyQuotaPlanner {
             guard occurrence.taskId == taskID, occurrence.status == .planned,
                   !isInPeriod(occurrence.scheduledDate), let sourceID = occurrence.sourceOccurrenceId,
                   !deferredIDs.contains(sourceID), let source = byID[sourceID],
-                  isInPeriod(source.scheduledDate) else { return nil }
+                  isInPeriod(source.scheduledDate),
+                  !includeHistoricalChains || calendar.startOfDay(for: source.originalScheduledDate) >= start
+            else { return nil }
             return source
         }
         let periodUrgent = context.urgentCandidates.filter { candidate in
@@ -99,8 +104,45 @@ final class SchedulingMonthlyQuotaPlanner {
         let pendingIDs = Set(pending.map(\.id))
         let excluded = urgentSourceIDs.union(pendingIDs).union(representedAncestors)
         let carried = carriedCount(for: taskID, excluding: excluded, context: context, isInPeriod: isInPeriod)
+        let historical = includeHistoricalChains ? historicalChainCount(
+            taskID: taskID, start: start, represented: representedIDs.union(pendingIDs).union(urgentSourceIDs),
+            context: context, isInPeriod: isInPeriod
+        ) : 0
         return periodCompletions.count + periodReservations.count + periodDeferred.count + movedSources.count
-            + periodUrgent.count + pending.count + carried
+            + periodUrgent.count + pending.count + carried + historical
+    }
+
+    private func historicalChainCount(
+        taskID: UUID, start: Date, represented: Set<UUID>, context: Context, isInPeriod: (Date) -> Bool
+    ) -> Int {
+        let occurrences = context.input.scheduledTasks
+        let representedAncestors = ancestorIDs(of: represented, occurrences: occurrences)
+        let activeChildren = Dictionary(grouping: occurrences.filter {
+            $0.status != .cancelled && $0.sourceOccurrenceId != nil
+        }, by: \.sourceOccurrenceId)
+        let completions = Dictionary(grouping: context.input.completedTasks.compactMap { completion in
+            completion.scheduledTaskId.map { ($0, completion) }
+        }, by: { $0.0 })
+        let calendar = context.input.calendar
+        return occurrences.filter { root in
+            guard root.taskId == taskID, root.sourceOccurrenceId == nil,
+                  isInPeriod(root.originalScheduledDate), !representedAncestors.contains(root.id),
+                  calendar.startOfDay(for: root.scheduledDate) <= calendar.startOfDay(for: root.originalScheduledDate),
+                  activeChildren[root.id] != nil else { return false }
+            guard root.status == .postponed || root.status == .skipped else { return false }
+            var current = root
+            var visited = Set<UUID>()
+            while let children = activeChildren[current.id], children.count == 1, let child = children.first {
+                guard visited.insert(current.id).inserted else { return false }
+                current = child
+            }
+            guard activeChildren[current.id] == nil else { return false }
+            if current.status == .completed {
+                let completionDate = completions[current.id]?.map { $0.1.completedAt }.min() ?? current.scheduledDate
+                return calendar.startOfDay(for: completionDate) >= start
+            }
+            return current.status == .planned || current.status == .postponed
+        }.count
     }
 
     private func carriedCount(

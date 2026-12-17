@@ -88,6 +88,29 @@ struct ScheduleCompletionHistoryTests {
         #expect(try completions.fetchAll().count == 1)
     }
 
+    @Test func completionTransactionLeavesUnrelatedPendingChangesUntouched() throws {
+        let container = try ModelContainer(
+            for: ScheduledTaskEntity.self, CompletedTaskEntity.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let context = container.mainContext
+        let history = CompletedTaskEntity(taskId: UUID(), taskName: "Original")
+        context.insert(history)
+        try context.save()
+        history.taskName = "Unsaved change"
+        let missing = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        let transaction = SwiftDataCompletionTransactionRepository(container: container)
+
+        #expect(throws: CleaningScheduleCoordinatorError.pendingPersistenceChanges) {
+            try transaction.apply(schedule: ScheduleMutation(occurrencesToUpdate: [missing]),
+                                  inserting: nil, deleting: nil)
+        }
+
+        #expect(context.hasChanges)
+        #expect(history.taskName == "Unsaved change")
+        context.rollback()
+    }
+
     @Test func swiftDataCompletionAppearsInRoomHistoryAndCanBeRestored() throws {
         let container = try ModelContainer(
             for: RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self,

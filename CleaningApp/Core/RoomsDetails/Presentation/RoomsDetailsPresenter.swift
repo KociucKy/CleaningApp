@@ -91,7 +91,8 @@ final class RoomsDetailsPresenter {
 				Group {
 					Button("Yes", role: .destructive) {
 						FKHaptics.notification(.warning)
-						self?.deleteTask(task, roomId: roomId)
+						self?.router.dismissAlert()
+						self?.onConfirmDeleteTask(task, roomId: roomId)
 					}
 					Button("Cancel", role: .cancel) {
 						self?.router.dismissAlert()
@@ -146,7 +147,8 @@ final class RoomsDetailsPresenter {
 				Group {
 					Button("Yes", role: .destructive) {
 						FKHaptics.notification(.warning)
-						self?.deleteRoom()
+						self?.router.dismissAlert()
+						self?.onConfirmDeleteRoom()
 					}
 					Button("Cancel", role: .cancel) {
 						self?.router.dismissAlert()
@@ -214,23 +216,31 @@ final class RoomsDetailsPresenter {
 
 	// MARK: - Private
 
-	private func deleteTask(_ task: RoomTask, roomId: UUID) {
+	func onConfirmDeleteTask(_ task: RoomTask, roomId: UUID) {
 		do {
 			try interactor.deleteRoomTask(task)
 			withAnimation {
 				reloadTasks(for: roomId)
 			}
 		} catch {
-			errorMessage = "Unable to delete this task."
+			let message = String(localized: .init(
+				"room.error.delete_task", defaultValue: "The task could not be deleted. Please try again."
+			))
+			errorMessage = message
+			router.showError(message: message)
 		}
 	}
 
-	private func deleteRoom() {
+	func onConfirmDeleteRoom() {
 		do {
 			try interactor.deleteRoom(room)
 			router.dismissScreen()
 		} catch {
-			errorMessage = "Error while deleting a room"
+			let message = String(localized: .init(
+				"room.error.delete_room", defaultValue: "The room could not be deleted. Please try again."
+			))
+			errorMessage = message
+			router.showError(message: message)
 		}
 	}
 }

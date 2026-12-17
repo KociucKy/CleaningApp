@@ -81,6 +81,12 @@ The system SHALL persist a candidate that cannot be assigned within the planning
 - **WHEN** no eligible day has capacity for a candidate
 - **THEN** the system persists the candidate as postponed backlog instead of discarding it
 
+#### Scenario: The app misses several month ends
+- **WHEN** the app next plans a monthly task after one or more months passed without a final planning run
+- **THEN** the system reconstructs the unmet quota for each missed month as backlog
+- **AND** it uses the task's current frequency as an estimate for older months because past frequency changes are not stored
+- **AND** completed work and existing occurrence chains prevent the same work from being recovered twice
+
 ### Requirement: Present the operational plan in ScheduleView
 The system SHALL present planned, postponed/backlog, and skipped schedule occurrences in the separate `ScheduleView` feature. `ScheduleView` SHALL retain its Monday–Sunday pager, render occurrences only from the current planning date through Sunday, and leave earlier weekday pages intentionally empty. `ScheduleView` SHALL obtain display data and lifecycle actions through its interactor and presenter, and SHALL NOT own mock schedule data or local completion state. `HomeView` SHALL remain outside the operational schedule UI scope.
 

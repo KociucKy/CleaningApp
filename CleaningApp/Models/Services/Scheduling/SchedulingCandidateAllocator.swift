@@ -119,51 +119,6 @@ final class SchedulingCandidateAllocator {
         }
     }
 
-    private func isOrderedBefore(
-        _ first: SchedulingCandidate,
-        than second: SchedulingCandidate,
-        horizon: SchedulingHorizon,
-        dailyLimit: Int,
-        dayStates: [DayState],
-        calendar: Calendar
-    ) -> Bool {
-        let firstEligibleDayCount = horizon.days.filter {
-            isEligible(
-                first,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-        let secondEligibleDayCount = horizon.days.filter {
-            isEligible(
-                second,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-
-        if priority(for: first.kind) != priority(for: second.kind) {
-            return priority(for: first.kind) < priority(for: second.kind)
-        }
-        if first.effectiveDuration != second.effectiveDuration {
-            return first.effectiveDuration > second.effectiveDuration
-        }
-        if firstEligibleDayCount != secondEligibleDayCount {
-            return firstEligibleDayCount < secondEligibleDayCount
-        }
-        if first.task.id != second.task.id {
-            return first.task.id.uuidString < second.task.id.uuidString
-        }
-        if let firstDate = first.preferredDate, let secondDate = second.preferredDate, firstDate != secondDate {
-            return firstDate < secondDate
-        }
-        return first.id.uuidString < second.id.uuidString
-    }
-
     private func priority(for kind: SchedulingCandidateKind) -> Int {
         switch kind {
         case .backlog:
@@ -407,5 +362,57 @@ private struct DayState {
         load += duration
         taskIDs.insert(taskID)
         isExclusive = duration > dailyLimit
+    }
+}
+
+private extension SchedulingCandidateAllocator {
+    private func isOrderedBefore(
+        _ first: SchedulingCandidate,
+        than second: SchedulingCandidate,
+        horizon: SchedulingHorizon,
+        dailyLimit: Int,
+        dayStates: [DayState],
+        calendar: Calendar
+    ) -> Bool {
+        let firstEligibleDayCount = horizon.days.filter {
+            isEligible(
+                first,
+                for: $0,
+                dailyLimit: dailyLimit,
+                dayStates: dayStates,
+                calendar: calendar
+            )
+        }.count
+        let secondEligibleDayCount = horizon.days.filter {
+            isEligible(
+                second,
+                for: $0,
+                dailyLimit: dailyLimit,
+                dayStates: dayStates,
+                calendar: calendar
+            )
+        }.count
+
+        if priority(for: first.kind) != priority(for: second.kind) {
+            return priority(for: first.kind) < priority(for: second.kind)
+        }
+        if first.effectiveDuration != second.effectiveDuration {
+            return first.effectiveDuration > second.effectiveDuration
+        }
+        if firstEligibleDayCount != secondEligibleDayCount {
+            return firstEligibleDayCount < secondEligibleDayCount
+        }
+        if first.task.id != second.task.id {
+            return first.task.id.uuidString < second.task.id.uuidString
+        }
+        if first.kind == .backlog, second.kind == .backlog,
+           let firstDate = first.originalScheduledDate, let secondDate = second.originalScheduledDate,
+           firstDate != secondDate {
+            return firstDate < secondDate
+        }
+        if let firstDate = first.preferredDate, let secondDate = second.preferredDate, firstDate != secondDate {
+            return firstDate < secondDate
+        }
+        return first.id.uuidString < second.id.uuidString
     }
 }

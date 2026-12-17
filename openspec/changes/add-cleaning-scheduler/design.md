@@ -102,7 +102,7 @@ Canonicalize frequency aliases first. Candidate generation follows these rules:
 - `daily` and `everyXDays` use a rolling cadence. The latest completion and active planned reservation establish context; `RoomTask.createdAt` is the initial anchor. The interval is a placement preference, not a persisted next-due date.
 - `everyXWeeks` and `everyXMonths` use the same rolling-activity principle at week or month scale.
 - `timesPerWeek` and `timesPerMonth` use cumulative quota accounting. The first active calendar period is pro-rated from the task creation date. For each later window, calculate the target count due through that window’s end, then subtract completed and preserved active occurrences already counted in the period.
-- When a planning week spans two months, calculate and allocate each monthly quota within its own month. Work that cannot fit before month-end becomes backlog eligible from the following month; when completed there, it also counts toward the new month’s quota. Existing suitable reservations are retained and may fulfill carried work.
+- When a planning week spans two months, calculate and allocate each monthly quota within its own month. Work that cannot fit before month-end becomes backlog eligible from the following month; when completed there, it also counts toward the new month’s quota. Existing suitable reservations are retained and may fulfill carried work. If the app missed one or more month ends, reconstruct each unmet quota using the task’s current frequency as an estimate for older periods.
 - Candidate generation produces no more than one active occurrence for a task on a calendar day and coalesces a carried occurrence with an otherwise duplicate regular occurrence.
 - Past incomplete planned work produces one overdue candidate per task. When capacity cannot accommodate an active candidate, persist it as postponed/backlog rather than dropping it.
 
@@ -120,7 +120,7 @@ Manual rescheduling applies the same capacity and duration rules to the chosen d
 
 For backlog and overdue candidates, the earliest eligible day wins and projected load imbalance breaks ties. For regular candidates, select the day with greatest separation from the task’s nearby occurrences, then lowest projected standard deviation of daily load, lowest resulting day load, and earliest date.
 
-Skipped work becomes inactive immediately and remains visible for Undo. Its successor can be allocated no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If capacity is unavailable, the successor retains that earliest eligible day while it is postponed. Undo cancels the linked successor and returns the original occurrence to `.planned` today, even if this exceeds the normal limit.
+Skipped work becomes inactive immediately and remains visible for Undo. Its successor can be allocated no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If capacity is unavailable, the successor retains that earliest eligible day while it is postponed. Undo cancels the linked successor and returns the original occurrence to `.planned` on its original scheduled day, even if this exceeds the normal limit.
 
 **Rationale:** The order recovers late work promptly while best-fit ordering prevents large tasks from being starved by smaller tasks. The regular-task score keeps the weekly plan even without sacrificing recurrence spacing.
 

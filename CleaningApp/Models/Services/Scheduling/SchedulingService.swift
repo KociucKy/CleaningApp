@@ -12,6 +12,7 @@ final class SchedulingService {
     private let candidateAllocator: SchedulingCandidateAllocator
     private let recurrenceCalculator: SchedulingRecurrenceCalculator
     private let skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer
+    private let monthlyRecoveryPlanner = SchedulingMonthlyRecoveryPlanner()
     private let logger = Logger(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
 
     // MARK: - Init
@@ -151,17 +152,31 @@ final class SchedulingService {
         if !analysis.invalidTaskIDs.isEmpty {
             logger.error("Skipped scheduling for \(analysis.invalidTaskIDs.count) task(s) with invalid occurrence chains")
         }
-        let initial = makeAllocation(input: input, horizon: horizon, analysis: analysis)
+        let recovered = monthlyRecoveryPlanner.makeBacklogs(
+            input: input, analysis: analysis, recurrenceCalculator: recurrenceCalculator
+        )
+        let recoveryLinks = linkBacklogsToReservations(recovered, input: input)
+        let recoveryLinksByID = Dictionary(recoveryLinks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let planningInput = SchedulingInput(
+            tasks: input.tasks,
+            scheduledTasks: input.scheduledTasks.map { recoveryLinksByID[$0.id] ?? $0 } + recovered,
+            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
+            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+        )
+        let planningAnalysis = recovered.isEmpty ? analysis : occurrenceAnalyzer.analyze(
+            scheduledTasks: planningInput.scheduledTasks, horizon: horizon, calendar: input.calendar
+        )
+        let initial = makeAllocation(input: planningInput, horizon: horizon, analysis: planningAnalysis)
         let backlogs = initial.unplacedCandidates.compactMap { candidate -> ScheduledTask? in
             guard let backlogDate = candidate.backlogDate, let originalDate = candidate.latestDate else { return nil }
             return ScheduledTask(taskId: candidate.task.id, scheduledDate: backlogDate,
                                  originalScheduledDate: originalDate, status: .postponed,
                                  createdAt: input.today, updatedAt: input.today)
         }
-        let linkedReservations = linkBacklogsToReservations(backlogs, input: input)
+        let linkedReservations = linkBacklogsToReservations(backlogs, input: planningInput)
         let linkedByID = Dictionary(linkedReservations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let finalInput = SchedulingInput(
-            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { linkedByID[$0.id] ?? $0 } + backlogs,
+            tasks: input.tasks, scheduledTasks: planningInput.scheduledTasks.map { linkedByID[$0.id] ?? $0 } + backlogs,
             completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
             today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
         )
@@ -179,21 +194,23 @@ final class SchedulingService {
             uniquingKeysWith: { first, _ in first }
         )
 
+        let updates = recoveryLinks + linkedReservations + occurrenceUpdates(
+            for: allocation.allocations + allocation.unplacedCandidates.map {
+                ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
+            },
+            occurrencesByID: occurrencesByID,
+            now: input.today
+        )
+        let updatesByID = Dictionary(updates.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
         return ScheduleMutation(
-            occurrencesToCreate: backlogs + allocation.allocations.map {
+            occurrencesToCreate: recovered + backlogs + allocation.allocations.map {
                 makePlannedOccurrence(
                     from: $0.candidate,
                     scheduledDate: $0.scheduledDate,
                     now: input.today
                 )
             },
-            occurrencesToUpdate: linkedReservations + occurrenceUpdates(
-                for: allocation.allocations + allocation.unplacedCandidates.map {
-                    ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
-                },
-                occurrencesByID: occurrencesByID,
-                now: input.today
-            )
+            occurrencesToUpdate: updatesByID.values.sorted { $0.id.uuidString < $1.id.uuidString }
         )
     }
 

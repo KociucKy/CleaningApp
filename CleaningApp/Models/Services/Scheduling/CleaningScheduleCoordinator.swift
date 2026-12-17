@@ -56,7 +56,12 @@ final class CleaningScheduleCoordinator {
         let planned = try scheduledTaskManager.fetchPlanned(before: endExclusive)
         switch try planner.action(today: today, occurrences: planned, calendar: calendar) {
         case .none:
-            break
+            if try roomTaskManager.fetchAll().contains(where: {
+                if case .timesPerMonth = $0.frequency.canonicalized { return true }
+                return false
+            }) {
+                try refresh(today: today, dailyLimit: dailyLimit)
+            }
         case .refresh:
             try refresh(today: today, dailyLimit: dailyLimit)
         case let .endDay(yesterday):

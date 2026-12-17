@@ -35,8 +35,29 @@ struct SkipCoordinatorAtomicityTests {
 
         try fixture.coordinator.undoSkip(scheduledTaskId: occurrence.id, restoredAt: skippedAt)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.scheduledDate == scheduledTime)
         #expect(try fixture.scheduled.fetchSingle(for: successor.id)?.status == .cancelled)
         #expect(try fixture.skipped.fetchAll().isEmpty)
+    }
+
+    @Test(arguments: [false, true])
+    func undoSkipRestoresTheMovedOccurrencesDayRatherThanTheChainOrigin(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        try fixture.scheduled.delete(fixture.original)
+        let friday = try #require(fixture.calendar.date(byAdding: .day, value: 4, to: fixture.today))
+        let origin = ScheduledTask(taskId: fixture.task.id, scheduledDate: fixture.today, status: .postponed)
+        let moved = ScheduledTask(taskId: fixture.task.id, scheduledDate: friday,
+                                  originalScheduledDate: fixture.today, sourceOccurrenceId: origin.id)
+        try fixture.scheduled.save(origin)
+        try fixture.scheduled.save(moved)
+
+        _ = try fixture.coordinator.skip(scheduledTaskId: moved.id, skippedAt: fixture.today, dailyLimit: 30)
+        try fixture.coordinator.undoSkip(scheduledTaskId: moved.id, restoredAt: fixture.today)
+
+        let restored = try #require(try fixture.scheduled.fetchSingle(for: moved.id))
+        #expect(restored.status == .planned)
+        #expect(restored.scheduledDate == friday)
+        #expect(restored.originalScheduledDate == fixture.today)
     }
 
     @Test(arguments: [false, true])

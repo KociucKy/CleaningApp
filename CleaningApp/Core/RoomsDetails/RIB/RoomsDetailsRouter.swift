@@ -7,6 +7,7 @@ protocol RoomsDetailsRouter {
 	func dismissScreen()
 	func showAlert(_ option: AlertType, title: String, subtitle: String?, buttons: (@MainActor @Sendable () -> AnyView)?)
 	func dismissAlert()
+	func showError(message: String)
 	func presentRoomsDetailsTaskCompletionSheet(
 		props: RoomsDetailsTaskCompletionProps,
 		onDismiss: (() -> Void)?

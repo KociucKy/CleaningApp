@@ -48,6 +48,11 @@ struct Dependencies {
 		services.register(in: dependencyContainer)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		dependencyContainer.register(RoomStructureScheduleService.self, service: RoomStructureScheduleService(
+			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
+			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
+			scheduler: schedulingService, transaction: services.roomStructureTransaction
+		))
 		dependencyContainer.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
 			tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
@@ -107,6 +112,9 @@ struct Dependencies {
 				taskScheduleTransaction: MockTaskPlanTransactionRepository(
 					tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
 				),
+				roomStructureTransaction: MockRoomPlanTransactionRepository(
+					rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
+				),
 				notificationScheduler: mockNotificationScheduler,
 				onboardingState: OnboardingState()
 			)
@@ -130,6 +138,7 @@ struct Dependencies {
 				completionTransaction: SwiftDataCompletionTransactionRepository(container: modelContainer),
 				skipTransaction: SwiftDataSkipTransactionRepository(container: modelContainer),
 				taskScheduleTransaction: SwiftDataTaskPlanTransactionRepository(container: modelContainer),
+				roomStructureTransaction: SwiftDataRoomPlanTransactionRepository(container: modelContainer),
 				notificationScheduler: NotificationScheduler(),
 				onboardingState: OnboardingState()
 			)
@@ -154,6 +163,7 @@ struct Dependencies {
 		let completionTransaction: any CompletionTransactionRepository
 		let skipTransaction: any SkipTransactionRepository
 		let taskScheduleTransaction: any TaskPlanTransactionRepository
+		let roomStructureTransaction: any RoomPlanTransactionRepository
 		let notificationScheduler: any NotificationScheduling
 		let onboardingState: OnboardingState
 
@@ -190,6 +200,7 @@ final class DevPreview {
 	let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	let completionTransaction: any CompletionTransactionRepository
 	let taskScheduleTransaction: any TaskPlanTransactionRepository
+	let roomStructureTransaction: any RoomPlanTransactionRepository
 	let onboardingState: OnboardingState
 	let onboardingFlowState: OnboardingFlowState
 
@@ -202,6 +213,11 @@ final class DevPreview {
 		container.register(SkippedTaskManager.self, service: skippedTaskManager)
 		container.register(SchedulingService.self, service: schedulingService)
 		container.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		container.register(RoomStructureScheduleService.self, service: RoomStructureScheduleService(
+			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
+			completed: completedTaskManager, skipped: skippedTaskManager,
+			scheduler: schedulingService, transaction: roomStructureTransaction
+		))
 		container.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
 			tasks: roomTaskManager, scheduled: scheduledTaskManager, completed: completedTaskManager,
 			skipped: skippedTaskManager, scheduler: schedulingService, transaction: taskScheduleTransaction
@@ -241,6 +257,9 @@ final class DevPreview {
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = MockTaskPlanTransactionRepository(
 			tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
+		)
+		roomStructureTransaction = MockRoomPlanTransactionRepository(
+			rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
 		)
 		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository)
 		completedTaskManager = CompletedTaskManager(repository: completedRepository)
