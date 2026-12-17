@@ -382,7 +382,8 @@ private extension SchedulePresenterTests {
             return scheduledTasks
         }
 
-        func fetchAllCompletedTasks() throws -> [CompletedTask] {
+        func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws
+            -> [CompletedTask] {
             if fetchError == "completed" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
             return []
         }

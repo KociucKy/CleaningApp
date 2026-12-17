@@ -6,6 +6,7 @@ import SwiftData
 @MainActor
 protocol ScheduledTaskRepository {
     func fetchAll() throws -> [ScheduledTaskEntity]
+    func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity]
     func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity]
     func fetchAll(for taskId: UUID) throws -> [ScheduledTaskEntity]
     func fetchSingle(for id: UUID) throws -> ScheduledTaskEntity?
@@ -40,6 +41,22 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
 
     func fetchAll() throws -> [ScheduledTaskEntity] {
         let descriptor = FetchDescriptor<ScheduledTaskEntity>(
+            sortBy: [SortDescriptor(\.scheduledDate)]
+        )
+        return try mainContext.fetch(descriptor)
+    }
+
+    func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity] {
+        // The mapper treats unknown encoded statuses as planned.
+        let completed = ScheduledTaskStatus.completed.rawValue
+        let skipped = ScheduledTaskStatus.skipped.rawValue
+        let postponed = ScheduledTaskStatus.postponed.rawValue
+        let cancelled = ScheduledTaskStatus.cancelled.rawValue
+        let descriptor = FetchDescriptor<ScheduledTaskEntity>(
+            predicate: #Predicate {
+                $0.scheduledDate < endDate && $0.statusEncoded != completed && $0.statusEncoded != skipped
+                    && $0.statusEncoded != postponed && $0.statusEncoded != cancelled
+            },
             sortBy: [SortDescriptor(\.scheduledDate)]
         )
         return try mainContext.fetch(descriptor)

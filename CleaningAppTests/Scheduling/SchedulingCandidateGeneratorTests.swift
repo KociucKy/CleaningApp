@@ -402,3 +402,43 @@ struct SchedulingCandidateGeneratorTests {
         )
     }
 }
+
+private extension SchedulingCandidateGeneratorTests {
+    @Test func unrelatedTaskHistoryDoesNotChangeRecurrenceCandidates() throws {
+        let horizon = try makeHorizon()
+        let tasks = try [Frequency.timesPerWeek(2), .everyXDays(3), .timesPerMonth(3), .yearly].enumerated().map {
+            try makeTask(name: "Task \($0.offset)", frequency: $0.element, createdDay: 1)
+        }
+        let source = try makeOccurrence(task: tasks[2], day: 20, status: .postponed)
+        let moved = ScheduledTask(taskId: tasks[2].id, scheduledDate: try makeDate(day: 26),
+                                  sourceOccurrenceId: source.id)
+        let backlog = try makeOccurrence(task: tasks[0], day: 18, status: .postponed)
+        let reserved = try makeOccurrence(task: tasks[1], day: 23)
+        let scheduled = [source, moved, backlog, reserved]
+        let completions = try tasks.map { CompletedTask(taskId: $0.id, completedAt: try makeDate(day: 17)) }
+        let analyzer = SchedulingOccurrenceAnalyzer()
+
+        func candidates(for selectedTasks: [RoomTask], occurrences: [ScheduledTask], history: [CompletedTask])
+            -> [SchedulingCandidate] {
+            let input = SchedulingInput(tasks: selectedTasks, scheduledTasks: occurrences, completedTasks: history,
+                                        skippedTasks: [], today: horizon.startDate, dailyLimit: 30, calendar: calendar)
+            let analysis = analyzer.analyze(scheduledTasks: occurrences, horizon: horizon, calendar: calendar)
+            let urgent = generator.makeUrgentCandidates(tasks: selectedTasks, analysis: analysis,
+                                                        horizon: horizon, calendar: calendar)
+            return generator.makeRegularCandidates(input: input, horizon: horizon, analysis: analysis,
+                                                   urgentCandidates: urgent, recurrenceCalculator: recurrenceCalculator)
+        }
+
+        let combined = candidates(for: tasks, occurrences: scheduled, history: completions)
+        for task in tasks {
+            let actual = combined.filter { $0.task.id == task.id }
+            let isolated = candidates(for: [task], occurrences: scheduled.filter { $0.taskId == task.id },
+                                      history: completions.filter { $0.taskId == task.id })
+            #expect(actual.map(\.earliestDate) == isolated.map(\.earliestDate))
+            #expect(actual.map(\.latestDate) == isolated.map(\.latestDate))
+            #expect(actual.map(\.preferredDate) == isolated.map(\.preferredDate))
+            #expect(actual.map(\.spacingReferenceDates) == isolated.map(\.spacingReferenceDates))
+            #expect(actual.map(\.backlogDate) == isolated.map(\.backlogDate))
+        }
+    }
+}

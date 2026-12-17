@@ -6,7 +6,7 @@ protocol ScheduleInteractor {
 	func fetchAllRooms() throws -> [Room]
 	func fetchAllRoomTasks() throws -> [RoomTask]
 	func fetchAllScheduledTasks() throws -> [ScheduledTask]
-	func fetchAllCompletedTasks() throws -> [CompletedTask]
+	func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws -> [CompletedTask]
 	func deleteHistoryOnlyCompletion(id: UUID) throws
 	func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask]
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws

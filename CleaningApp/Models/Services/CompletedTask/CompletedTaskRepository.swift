@@ -4,6 +4,8 @@ import SwiftData
 @MainActor
 protocol CompletedTaskRepository {
 	func fetchAll() throws -> [CompletedTaskEntity]
+	func fetchAll(from start: Date, until end: Date) throws -> [CompletedTaskEntity]
+	func fetchAll(linkedTo ids: [UUID], outsideStart start: Date, until end: Date) throws -> [CompletedTaskEntity]
 	func fetchAllForTaskId(_ id: UUID) throws -> [CompletedTaskEntity]
 	func fetchAllForTaskIDs(_ ids: [UUID]) throws -> [CompletedTaskEntity]
 	func fetchAllForRoomId(_ id: UUID) throws -> [CompletedTaskEntity]
@@ -34,6 +36,29 @@ final class SwiftDataCompletedTaskRepository: CompletedTaskRepository {
 
 	func fetchAll() throws -> [CompletedTaskEntity] {
 		let descriptor = FetchDescriptor<CompletedTaskEntity>(sortBy: [SortDescriptor(\.completedAt)])
+		return try mainContext.fetch(descriptor)
+	}
+
+	func fetchAll(from start: Date, until end: Date) throws -> [CompletedTaskEntity] {
+		let descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { $0.completedAt >= start && $0.completedAt < end },
+			sortBy: [SortDescriptor(\.completedAt)]
+		)
+		return try mainContext.fetch(descriptor)
+	}
+
+	func fetchAll(linkedTo ids: [UUID], outsideStart start: Date, until end: Date) throws -> [CompletedTaskEntity] {
+		guard !ids.isEmpty else { return [] }
+		let descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { completion in
+				if let occurrenceID = completion.scheduledTaskId {
+					return (completion.completedAt < start || completion.completedAt >= end) && ids.contains(occurrenceID)
+				} else {
+					return false
+				}
+			},
+			sortBy: [SortDescriptor(\.completedAt)]
+		)
 		return try mainContext.fetch(descriptor)
 	}
 

@@ -159,6 +159,7 @@ struct CoreInteractorScheduleTests {
 
     private final class FailingScheduledRepository: ScheduledTaskRepository {
         func fetchAll() throws -> [ScheduledTaskEntity] { [] }
+        func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity] { [] }
         func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity] { [] }
         func fetchAll(for taskId: UUID) throws -> [ScheduledTaskEntity] { [] }
         func fetchSingle(for id: UUID) throws -> ScheduledTaskEntity? { nil }

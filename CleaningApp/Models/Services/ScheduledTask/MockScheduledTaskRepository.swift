@@ -24,6 +24,12 @@ final class MockScheduledTaskRepository: ScheduledTaskRepository {
         items.sorted { $0.scheduledDate < $1.scheduledDate }
     }
 
+    func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity] {
+        items.filter {
+            $0.scheduledDate < endDate && (ScheduledTaskStatus(rawValue: $0.statusEncoded) ?? .planned) == .planned
+        }.sorted { $0.scheduledDate < $1.scheduledDate }
+    }
+
     func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity] {
         items
             .filter { $0.scheduledDate >= startDate && $0.scheduledDate <= endDate }

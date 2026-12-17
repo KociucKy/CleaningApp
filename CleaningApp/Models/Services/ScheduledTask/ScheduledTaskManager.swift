@@ -30,6 +30,10 @@ final class ScheduledTaskManager {
         return entities.map(mapper.toDomain)
     }
 
+    func fetchPlanned(before endDate: Date) throws -> [ScheduledTask] {
+        try repository.fetchPlanned(before: endDate).map(mapper.toDomain)
+    }
+
     func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTask] {
         let entities = try repository.fetchAll(from: startDate, through: endDate)
         return entities.map(mapper.toDomain)

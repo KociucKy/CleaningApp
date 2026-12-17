@@ -49,7 +49,12 @@ final class CleaningScheduleCoordinator {
 
     func ensureCurrent(today: Date, dailyLimit: Int) throws {
         let planner = SchedulingFreshnessPlanner(scheduler: schedulingService)
-        switch try planner.action(today: today, occurrences: scheduledTaskManager.fetchAll(), calendar: calendar) {
+        let horizon = schedulingService.makeHorizon(today: today, calendar: calendar)
+        guard let endExclusive = calendar.date(byAdding: .day, value: 1, to: horizon.endDate) else {
+            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+        }
+        let planned = try scheduledTaskManager.fetchPlanned(before: endExclusive)
+        switch try planner.action(today: today, occurrences: planned, calendar: calendar) {
         case .none:
             break
         case .refresh:

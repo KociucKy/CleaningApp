@@ -29,12 +29,17 @@ final class SchedulePresenter {
 			let rooms = try interactor.fetchAllRooms()
 			let tasks = try interactor.fetchAllRoomTasks()
 				let scheduledTasks = try interactor.fetchAllScheduledTasks()
-				let completedTasks = try interactor.fetchAllCompletedTasks()
 				let startDate = calendar.startOfDay(for: today)
 				guard let currentWeek = currentWeek(containing: startDate, calendar: calendar) else {
 					scheduleLoadError = loadErrorMessage
 					return nil
 				}
+				let completedIDs = scheduledTasks.filter {
+					$0.status == .completed && $0.scheduledDate >= currentWeek.start && $0.scheduledDate < currentWeek.end
+				}.map(\.id)
+				let completedTasks = try interactor.fetchScheduleCompletions(
+					from: currentWeek.start, until: currentWeek.end, occurrenceIDs: completedIDs
+				)
 				currentWeekday = ScheduleWeekday(date: startDate, calendar: calendar)
 			tasksByWeekday = makeTasksByWeekday(
 				rooms: rooms,

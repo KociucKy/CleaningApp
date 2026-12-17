@@ -50,10 +50,26 @@ final class SchedulingCandidateGenerator {
         recurrenceCalculator: SchedulingRecurrenceCalculator
     ) -> [SchedulingCandidate] {
         let deferredSources = input.deferredSources(after: horizon.endDate)
+        let scheduledByTask = Dictionary(grouping: input.scheduledTasks, by: \.taskId)
+        let completedByTask = Dictionary(grouping: input.completedTasks, by: \.taskId)
+        let skippedByTask = Dictionary(grouping: input.skippedTasks, by: \.taskId)
+        let deferredByTask = Dictionary(grouping: deferredSources, by: \.taskId)
+        let preservedByTask = Dictionary(grouping: analysis.preservedOccurrences, by: \.taskId)
+        let backlogByTask = Dictionary(grouping: analysis.backlogOccurrences, by: \.taskId)
+        let urgentByTask = Dictionary(grouping: urgentCandidates, by: \.task.id)
+        let urgentAllocationsByTask = Dictionary(grouping: monthlyUrgentAllocations, by: \.candidate.task.id)
         return input.tasks
             .filter { !analysis.invalidTaskIDs.contains($0.id) }
             .sorted { $0.id.uuidString < $1.id.uuidString }
             .flatMap { task -> [SchedulingCandidate] in
+                let taskInput = SchedulingInput(
+                    tasks: [task], scheduledTasks: scheduledByTask[task.id] ?? [],
+                    completedTasks: completedByTask[task.id] ?? [], skippedTasks: skippedByTask[task.id] ?? [],
+                    today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+                )
+                let taskDeferred = deferredByTask[task.id] ?? []
+                let taskPreserved = preservedByTask[task.id] ?? []
+                let taskUrgent = urgentByTask[task.id] ?? []
                 let activationDate = max(
                     horizon.startDate,
                     input.calendar.startOfDay(for: task.createdAt)
@@ -64,18 +80,18 @@ final class SchedulingCandidateGenerator {
 
                 if case let .intervalDays(interval) = recurrenceCalculator.rule(for: task.frequency), interval > 1 {
                     return dayIntervalPlanner.makeCandidates(
-                        for: task, interval: interval, input: input, horizon: horizon,
-                        urgentCandidates: urgentCandidates, deferredSources: deferredSources
+                        for: task, interval: interval, input: taskInput, horizon: horizon,
+                        urgentCandidates: taskUrgent, deferredSources: taskDeferred
                     )
                 }
 
                 if case let .monthlyQuota(quota) = recurrenceCalculator.rule(for: task.frequency) {
                     return monthlyQuotaPlanner.makeCandidates(
                         for: task, quota: quota, context: SchedulingMonthlyQuotaPlanner.Context(
-                            input: input, horizon: horizon, preservedOccurrences: analysis.preservedOccurrences,
-                            backlogOccurrences: analysis.backlogOccurrences, deferredSources: deferredSources,
-                            urgentCandidates: urgentCandidates,
-                            urgentAllocations: monthlyUrgentAllocations,
+                            input: taskInput, horizon: horizon, preservedOccurrences: taskPreserved,
+                            backlogOccurrences: backlogByTask[task.id] ?? [], deferredSources: taskDeferred,
+                            urgentCandidates: taskUrgent,
+                            urgentAllocations: urgentAllocationsByTask[task.id] ?? [],
                             recurrenceCalculator: recurrenceCalculator
                         )
                     )
@@ -85,18 +101,18 @@ final class SchedulingCandidateGenerator {
                     for: task,
                     activationDate: activationDate,
                     horizon: horizon,
-                    input: input,
-                    deferredSources: deferredSources,
+                    input: taskInput,
+                    deferredSources: taskDeferred,
                     recurrenceCalculator: recurrenceCalculator
                 ) else { return [] }
                 let fulfilledCount = fulfilledCount(
                     for: task.id,
                     fulfillmentStartDate: demand.fulfillmentStartDate,
                     horizon: horizon,
-                    completedTasks: input.completedTasks,
-                    deferredSources: deferredSources,
-                    preservedOccurrences: analysis.preservedOccurrences,
-                    urgentCandidates: urgentCandidates,
+                    completedTasks: taskInput.completedTasks,
+                    deferredSources: taskDeferred,
+                    preservedOccurrences: taskPreserved,
+                    urgentCandidates: taskUrgent,
                     calendar: input.calendar
                 )
                 let candidateCount = max(0, demand.targetCount - fulfilledCount)

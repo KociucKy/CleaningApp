@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import CleaningApp
 
@@ -8,6 +9,39 @@ import Testing
 @MainActor
 struct ScheduledTaskManagerTests {
     // MARK: - Tests
+
+    @Test(arguments: [false, true])
+    func fetchPlannedBeforeBoundaryMatchesMappedStatuses(useSwiftData: Bool) throws {
+        let repository: any ScheduledTaskRepository
+        if useSwiftData {
+            let container = try ModelContainer(for: ScheduledTaskEntity.self,
+                                               configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+            repository = SwiftDataScheduledTaskRepository(container: container)
+        } else {
+            repository = MockScheduledTaskRepository()
+        }
+        let manager = ScheduledTaskManager(repository: repository)
+        let day = try makeDate()
+        let end = try #require(Calendar.current.date(byAdding: .day, value: 1, to: day))
+        let earlier = try #require(Calendar.current.date(byAdding: .day, value: -1, to: day))
+        let overdue = ScheduledTask(taskId: UUID(), scheduledDate: earlier)
+        let current = ScheduledTask(taskId: UUID(), scheduledDate: day)
+        let next = ScheduledTask(taskId: UUID(), scheduledDate: end)
+        for occurrence in [overdue, current, next] {
+            try manager.save(occurrence)
+        }
+        for status in [ScheduledTaskStatus.completed, .skipped, .postponed, .cancelled] {
+            try manager.save(ScheduledTask(taskId: UUID(), scheduledDate: day, status: status))
+        }
+        let unknown = ScheduledTaskEntity(taskId: UUID(), scheduledDate: day,
+                                          originalScheduledDate: day, statusEncoded: "unknown")
+        try repository.save(unknown)
+
+        let planned = try manager.fetchPlanned(before: end)
+
+        #expect(Set(planned.map(\.id)) == [overdue.id, current.id, unknown.id])
+        #expect(planned.allSatisfy { $0.status == .planned })
+    }
 
     @Test func fetchActiveOccurrences_excludesFinishedStates() throws {
         let taskID = UUID()

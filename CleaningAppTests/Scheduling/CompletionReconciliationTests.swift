@@ -109,6 +109,20 @@ struct CompletionReconciliationTests {
         #expect(try fixture.completions.fetchAll().isEmpty)
     }
 
+    @Test func completionMovedAcrossWeekBoundaryAppearsOnlyOnItsCompletionDay() throws {
+        let fixture = try Fixture()
+        let scheduledThisWeek = try fixture.addOccurrence(day: 24)
+        try fixture.coordinator.complete(scheduledTaskId: scheduledThisWeek.id, completedAt: fixture.date(day: 17))
+        let scheduledEarlier = try fixture.addOccurrence(day: 10)
+        try fixture.coordinator.complete(scheduledTaskId: scheduledEarlier.id, completedAt: fixture.date(day: 20))
+
+        let presenter = fixture.presenter()
+        presenter.fetchSchedule(today: fixture.now, calendar: fixture.calendar)
+
+        #expect(presenter.tasks(for: .saturday).isEmpty)
+        #expect(presenter.tasks(for: .tuesday).map(\.id) == [scheduledEarlier.id])
+    }
+
     @Test func editingAnUnscheduledCompletionMovesItsScheduleEntry() throws {
         let fixture = try Fixture()
         let item = CompletedTask(taskId: fixture.task.id, completedAt: fixture.now)
@@ -259,7 +273,10 @@ struct CompletionReconciliationTests {
         func fetchAllRooms() throws -> [Room] { [fixture.room] }
         func fetchAllRoomTasks() throws -> [RoomTask] { [fixture.task] }
         func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }
-        func fetchAllCompletedTasks() throws -> [CompletedTask] { try fixture.completions.fetchAll() }
+        func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws
+            -> [CompletedTask] {
+            try fixture.completions.fetchForSchedule(from: start, until: end, occurrenceIDs: occurrenceIDs)
+        }
         func deleteHistoryOnlyCompletion(id: UUID) throws { try fixture.service.deleteHistoryOnly(id: id) }
         func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
             SchedulingOccurrenceAnalyzer().backlogOccurrences(in: scheduledTasks)

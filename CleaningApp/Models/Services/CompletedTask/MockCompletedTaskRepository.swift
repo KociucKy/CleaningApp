@@ -24,6 +24,20 @@ final class MockCompletedTaskRepository: CompletedTaskRepository {
 		return items
 	}
 
+	func fetchAll(from start: Date, until end: Date) throws -> [CompletedTaskEntity] {
+		if let error { throw error }
+		return items.filter { $0.completedAt >= start && $0.completedAt < end }
+	}
+
+	func fetchAll(linkedTo ids: [UUID], outsideStart start: Date, until end: Date) throws -> [CompletedTaskEntity] {
+		if let error { throw error }
+		let occurrenceIDs = Set(ids)
+		return items.filter {
+			($0.completedAt < start || $0.completedAt >= end)
+				&& $0.scheduledTaskId.map { occurrenceIDs.contains($0) } == true
+		}
+	}
+
 	func fetchAllForTaskId(_ id: UUID) throws -> [CompletedTaskEntity] {
 		items.filter { $0.taskId == id }
 	}

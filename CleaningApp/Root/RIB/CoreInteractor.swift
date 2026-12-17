@@ -109,6 +109,10 @@ struct CoreInteractor {
 		try scheduledTaskManager.fetchAll()
 	}
 
+	func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws -> [CompletedTask] {
+		try completedTaskManager.fetchForSchedule(from: start, until: end, occurrenceIDs: occurrenceIDs)
+	}
+
 	func deleteHistoryOnlyCompletion(id: UUID) throws {
 		try completionReconciliationService.deleteHistoryOnly(id: id)
 	}

@@ -143,12 +143,48 @@ struct ScheduleFreshnessTests {
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
     }
 
+    @Test func currentPlanChecksOnlyRelevantPlannedOccurrences() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let repository = FailingScheduledRepository()
+        repository.shouldFail = false
+        let scheduled = ScheduledTaskManager(repository: repository)
+        let today = try fixture.date(20)
+        try scheduled.save(ScheduledTask(taskId: fixture.task.id, scheduledDate: today))
+        let coordinator = CleaningScheduleCoordinator(
+            roomTaskManager: fixture.tasks, scheduledTaskManager: scheduled, completedTaskManager: fixture.completed,
+            skippedTaskManager: fixture.skipped,
+            completionTransaction: MockCompletionTransactionRepository(
+                scheduledRepository: repository.base, completedRepository: MockCompletedTaskRepository(items: [])
+            ),
+            skipTransaction: MockSkipTransactionRepository(
+                scheduledRepository: repository.base, skippedRepository: MockSkippedTaskRepository()
+            ), calendar: fixture.calendar
+        )
+
+        try coordinator.ensureCurrent(today: today, dailyLimit: 30)
+
+        #expect(repository.plannedFetchCount == 1)
+        #expect(repository.allFetchCount == 0)
+        #expect(repository.plannedBefore == (try fixture.date(26)))
+    }
+
     private enum TestError: Error { case failed }
 
     private final class FailingScheduledRepository: ScheduledTaskRepository {
         let base = MockScheduledTaskRepository()
         var shouldFail = true
-        func fetchAll() throws -> [ScheduledTaskEntity] { try base.fetchAll() }
+        private(set) var allFetchCount = 0
+        private(set) var plannedFetchCount = 0
+        private(set) var plannedBefore: Date?
+        func fetchAll() throws -> [ScheduledTaskEntity] {
+            allFetchCount += 1
+            return try base.fetchAll()
+        }
+        func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity] {
+            plannedFetchCount += 1
+            plannedBefore = endDate
+            return try base.fetchPlanned(before: endDate)
+        }
         func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity] {
             try base.fetchAll(from: startDate, through: endDate)
         }
