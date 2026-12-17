@@ -3040,6 +3040,30 @@
         }
       }
     },
+    "schedule.accessibility.complete_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@, %3$lld minutes, mark complete" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@, %3$lld min, oznacz jako wykonane" } }
+      }
+    },
+    "schedule.accessibility.uncomplete_label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@, %3$lld minutes, undo completion" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "%1$@, %2$@, %3$lld min, cofnij wykonanie" } }
+      }
+    },
+    "schedule.accessibility.retry_task" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry %@" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Ponów zadanie: %@" } }
+      }
+    },
+    "schedule.accessibility.undo_reschedule_task" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Undo reschedule for %@" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Cofnij zmianę terminu zadania: %@" } }
+      }
+    },
     "schedule.accessibility.refresh" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3432,6 +3456,12 @@
         }
       }
     },
+    "schedule.status.moved" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Postponed" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Przełożone" } }
+      }
+    },
     "schedule.status.postponed" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -3444,7 +3474,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Odroczone"
+            "value" : "Zaległe"
           }
         }
       }

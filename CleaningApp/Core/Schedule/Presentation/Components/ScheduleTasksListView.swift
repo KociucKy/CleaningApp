@@ -48,6 +48,7 @@ struct ScheduleTasksListView: View {
 	@ViewBuilder
 	private func taskCard(_ task: ScheduleTaskRow) -> some View {
 		taskCardContent(task)
+			.accessibilityHidden(!isReadOnly && (task.status == .planned || task.status == .completed))
 			.contentShape(.rect)
 			.overlay {
 				if !isReadOnly, task.status == .planned || task.status == .completed {
@@ -63,6 +64,20 @@ struct ScheduleTasksListView: View {
 
 	@ViewBuilder
 	private func taskInteractionButton(_ task: ScheduleTaskRow) -> some View {
+		if task.status == .planned {
+			completionButton(task)
+				.accessibilityAction(named: Text("schedule.action.reschedule")) {
+					taskToReschedule = task
+				}
+				.accessibilityAction(named: Text("schedule.action.skip")) {
+					withAnimation(.snappy) { onSkip(task) }
+				}
+		} else {
+			completionButton(task)
+		}
+	}
+
+	private func completionButton(_ task: ScheduleTaskRow) -> some View {
 		Button {
 			withAnimation(.snappy) {
 				if task.status == .planned {
@@ -77,7 +92,16 @@ struct ScheduleTasksListView: View {
 				.contentShape(.rect)
 		}
 		.buttonStyle(.fkFade)
-		.accessibilityLabel(task.name)
+		.accessibilityLabel(task.status == .planned
+			? String(localized: .init(
+				"schedule.accessibility.complete_label",
+				defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes, mark complete"
+			))
+			: String(localized: .init(
+				"schedule.accessibility.uncomplete_label",
+				defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes, undo completion"
+			)))
+		.accessibilityValue(task.statusDescription)
 	}
 
 	@ViewBuilder

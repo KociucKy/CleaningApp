@@ -17,6 +17,12 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     let isBacklog: Bool
     let historyOnlyCompletionID: UUID?
 
+    var accessibilityLabel: String {
+        String(localized: .init(
+            "schedule.task.accessibility_label", defaultValue: "\(name), \(roomName), \(duration) minutes"
+        ))
+    }
+
     var statusDescription: String {
         switch status {
 		case .planned: String(localized: .init("schedule.status.planned", defaultValue: "Planned"))

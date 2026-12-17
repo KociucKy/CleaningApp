@@ -331,6 +331,7 @@ private extension SchedulePresenterTests {
         private(set) var scheduledTasks: [ScheduledTask]
         var rooms: [Room] = []
         var roomTasks: [RoomTask] = []
+        var completions: [CompletedTask] = []
         var schedulerCalendar: Calendar?
         private(set) var endDayCalls: [Date] = []
         private(set) var refreshCalls: [Date] = []
@@ -385,7 +386,7 @@ private extension SchedulePresenterTests {
         func fetchScheduleCompletions(from start: Date, until end: Date, occurrenceIDs: [UUID]) throws
             -> [CompletedTask] {
             if fetchError == "completed" { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
-            return []
+            return completions
         }
 
         func deleteHistoryOnlyCompletion(id: UUID) throws {
@@ -474,6 +475,33 @@ private extension SchedulePresenterTests {
 }
 
 private extension SchedulePresenterTests {
+    @Test func scheduleUsesRoomCustomIconsForOccurrencesAndHistory() throws {
+        let today = try makeDate(day: 19)
+        let custom = Room(name: "Studio", kind: .customRoom, isCustom: true, customIcon: "paintbrush", createdAt: today)
+        let standard = Room(name: "Kitchen", kind: .kitchen, createdAt: today)
+        let customTask = RoomTask(name: "Clean studio", roomId: custom.id, frequency: .weekly,
+                                  estimatedDuration: .fifteenMinutes, createdAt: today)
+        let standardTask = RoomTask(name: "Clean kitchen", roomId: standard.id, frequency: .weekly,
+                                    estimatedDuration: .fifteenMinutes, createdAt: today)
+        let customPlan = ScheduledTask(taskId: customTask.id, scheduledDate: today)
+        let standardPlan = ScheduledTask(taskId: standardTask.id, scheduledDate: today)
+        let customHistory = CompletedTask(taskId: customTask.id, completedAt: today)
+        let standardHistory = CompletedTask(taskId: standardTask.id, completedAt: today)
+        let interactor = TestInteractor(scheduledTasks: [customPlan, standardPlan])
+        interactor.rooms = [custom, standard]
+        interactor.roomTasks = [customTask, standardTask]
+        interactor.completions = [customHistory, standardHistory]
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.fetchSchedule(today: today, calendar: calendar)
+
+        let rows = presenter.tasks(for: .monday)
+        #expect(rows.first { $0.id == customPlan.id }?.symbolName == "paintbrush")
+        #expect(rows.first { $0.id == customHistory.id }?.symbolName == "paintbrush")
+        #expect(rows.first { $0.id == standardPlan.id }?.symbolName == standard.kind.symbolName)
+        #expect(rows.first { $0.id == standardHistory.id }?.symbolName == standard.kind.symbolName)
+    }
+
     @Test(arguments: ["rooms", "tasks", "scheduled", "completed"])
     func failedFetchShowsRetryableStateAndKeepsLastSnapshot(fetch: String) throws {
         let today = try makeDate(day: 19)

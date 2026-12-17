@@ -349,7 +349,7 @@ final class SchedulePresenter {
 					roomName: room.name,
 					scheduledDate: displayDate,
 					duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-					symbolName: room.kind.symbolName,
+					symbolName: room.customIcon ?? room.kind.symbolName,
 					status: occurrence.status,
 					canUndoReschedule: occurrence.status == .postponed
 							&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id),
@@ -370,7 +370,7 @@ final class SchedulePresenter {
 				roomName: room.name,
 				scheduledDate: completion.completedAt,
 				duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-				symbolName: room.kind.symbolName,
+				symbolName: room.customIcon ?? room.kind.symbolName,
 				status: .completed,
 				historyOnlyCompletionID: completion.id
 			))
