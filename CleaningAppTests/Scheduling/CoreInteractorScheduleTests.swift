@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UserDefaultsKit
 @testable import CleaningApp
 
 // MARK: - CoreInteractorScheduleTests
@@ -146,6 +147,9 @@ struct CoreInteractorScheduleTests {
             )
         )
         container.register(CleaningScheduleCoordinator.self, service: coordinator)
+        container.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
+            coordinator: coordinator, store: MockUserDefaultsStore()
+        ))
         let interactor = CoreInteractor(container: container)
         let before = interactor.dailyScheduleLimit()
         let proposed = before == 30 ? 35 : 30

@@ -48,6 +48,9 @@ struct Dependencies {
 		services.register(in: dependencyContainer)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		dependencyContainer.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
+			coordinator: cleaningScheduleCoordinator
+		))
 		dependencyContainer.register(ScheduleReadService.self, service: ScheduleReadService(
 			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completions: services.completedTaskManager
@@ -217,6 +220,9 @@ final class DevPreview {
 		container.register(SkippedTaskManager.self, service: skippedTaskManager)
 		container.register(SchedulingService.self, service: schedulingService)
 		container.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
+		container.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
+			coordinator: cleaningScheduleCoordinator
+		))
 		container.register(ScheduleReadService.self, service: ScheduleReadService(
 			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
 			completions: completedTaskManager
