@@ -10,7 +10,9 @@ import Testing
 struct ScheduleCompletionHistoryTests {
     @Test func completionPersistsRoomAndTaskSnapshotsAndCanBeDeleted() throws {
         let fixture = try Fixture()
-        try fixture.coordinator.complete(scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today)
+        try fixture.coordinator.complete(
+            scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today, recordedAt: fixture.today
+        )
 
         let history = try #require(fixture.completions.fetchAll().first)
         #expect(history.scheduledTaskId == fixture.occurrence.id)
@@ -26,7 +28,9 @@ struct ScheduleCompletionHistoryTests {
 
     @Test func deletingAnElapsedCompletionReconcilesItIntoTheCurrentPlan() throws {
         let fixture = try Fixture()
-        try fixture.coordinator.complete(scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today)
+        try fixture.coordinator.complete(
+            scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today, recordedAt: fixture.today
+        )
         let history = try #require(fixture.completions.fetchAll().first)
         let tomorrow = try #require(fixture.calendar.date(byAdding: .day, value: 1, to: fixture.today))
 
@@ -42,7 +46,9 @@ struct ScheduleCompletionHistoryTests {
         let fixture = try Fixture()
         fixture.taskRepository.items = []
         #expect(throws: CleaningScheduleCoordinatorError.roomTaskNotFound) {
-            try fixture.coordinator.complete(scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today)
+            try fixture.coordinator.complete(
+                scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today, recordedAt: fixture.today
+            )
         }
         #expect(try fixture.scheduled.fetchSingle(for: fixture.occurrence.id)?.status == .planned)
         #expect(try fixture.completions.fetchAll().isEmpty)
@@ -50,7 +56,9 @@ struct ScheduleCompletionHistoryTests {
         try fixture.tasks.save(fixture.task)
         fixture.roomRepository.items = []
         #expect(throws: CleaningScheduleCoordinatorError.roomNotFound) {
-            try fixture.coordinator.complete(scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today)
+            try fixture.coordinator.complete(
+                scheduledTaskId: fixture.occurrence.id, completedAt: fixture.today, recordedAt: fixture.today
+            )
         }
         #expect(try fixture.scheduled.fetchSingle(for: fixture.occurrence.id)?.status == .planned)
         #expect(try fixture.completions.fetchAll().isEmpty)
@@ -143,7 +151,7 @@ struct ScheduleCompletionHistoryTests {
         let occurrence = ScheduledTask(taskId: task.id, scheduledDate: today)
         try scheduled.save(occurrence)
 
-        try coordinator.complete(scheduledTaskId: occurrence.id, completedAt: today)
+        try coordinator.complete(scheduledTaskId: occurrence.id, completedAt: today, recordedAt: today)
         let service = CompletionHistoryService(roomTaskManager: tasks, completedTaskManager: completions)
         let history = try #require(service.fetch(forRoomID: room.id, limit: 50, offset: 0).first)
         #expect(history.taskName == task.name)

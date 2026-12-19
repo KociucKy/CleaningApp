@@ -87,7 +87,7 @@ struct CompletionReconciliationTests {
     @Test func editingCompletionMovesDisplayedDayButPreservesPlanForUndo() throws {
         let fixture = try Fixture()
         let future = try fixture.addOccurrence(day: 24)
-        try fixture.coordinator.complete(scheduledTaskId: future.id, completedAt: fixture.now)
+        try fixture.coordinator.complete(scheduledTaskId: future.id, completedAt: fixture.now, recordedAt: fixture.now)
         let saved = try #require(fixture.completions.fetchAll().first)
         let edited = CompletedTask(id: saved.id, taskId: saved.taskId, completedAt: try fixture.date(day: 21))
 
@@ -112,9 +112,11 @@ struct CompletionReconciliationTests {
     @Test func completionMovedAcrossWeekBoundaryAppearsOnlyOnItsCompletionDay() throws {
         let fixture = try Fixture()
         let scheduledThisWeek = try fixture.addOccurrence(day: 24)
-        try fixture.coordinator.complete(scheduledTaskId: scheduledThisWeek.id, completedAt: fixture.date(day: 17))
+        try fixture.coordinator.complete(scheduledTaskId: scheduledThisWeek.id, completedAt: fixture.date(day: 17),
+                                         recordedAt: fixture.now)
         let scheduledEarlier = try fixture.addOccurrence(day: 10)
-        try fixture.coordinator.complete(scheduledTaskId: scheduledEarlier.id, completedAt: fixture.date(day: 20))
+        try fixture.coordinator.complete(scheduledTaskId: scheduledEarlier.id, completedAt: fixture.date(day: 20),
+                                         recordedAt: fixture.now)
 
         let presenter = fixture.presenter()
         presenter.fetchSchedule(today: fixture.now, calendar: fixture.calendar)
@@ -144,8 +146,60 @@ struct CompletionReconciliationTests {
         #expect(throws: CleaningScheduleCoordinatorError.completionDateInFuture) {
             try fixture.service.record(item, recordedAt: fixture.now)
         }
+        #expect(throws: CleaningScheduleCoordinatorError.completionDateInFuture) {
+            try fixture.service.complete(scheduledTaskId: planned.id, completedAt: item.completedAt,
+                                         recordedAt: fixture.now)
+        }
         #expect(try fixture.completions.fetchAll().isEmpty)
         #expect(try fixture.scheduled.fetchSingle(for: planned.id)?.status == .planned)
+    }
+
+    @Test func scheduleCompletionUsesTheSelectedOccurrenceRatherThanTheNearestOne() throws {
+        let fixture = try Fixture()
+        let nearest = try fixture.addOccurrence(day: 23)
+        let selected = try fixture.addOccurrence(day: 24)
+
+        try fixture.service.complete(scheduledTaskId: selected.id, completedAt: fixture.now, recordedAt: fixture.now)
+
+        #expect(try fixture.scheduled.fetchSingle(for: nearest.id)?.status == .planned)
+        #expect(try fixture.scheduled.fetchSingle(for: selected.id)?.status == .completed)
+        #expect(try fixture.completions.fetchAll().first?.scheduledTaskId == selected.id)
+    }
+
+    @Test func invalidOccurrenceChainIsRejectedFromBothCompletionPaths() throws {
+        let fixture = try Fixture()
+        let original = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(day: 21),
+                                     status: .postponed)
+        let first = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(day: 23),
+                                  sourceOccurrenceId: original.id)
+        let second = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(day: 24),
+                                   sourceOccurrenceId: original.id)
+        for occurrence in [original, first, second] { try fixture.scheduled.save(occurrence) }
+        let item = CompletedTask(taskId: fixture.task.id, completedAt: fixture.now)
+
+        #expect(throws: CleaningScheduleCoordinatorError.invalidOccurrenceChain) {
+            try fixture.service.record(item, recordedAt: fixture.now)
+        }
+        #expect(throws: CleaningScheduleCoordinatorError.invalidOccurrenceChain) {
+            try fixture.service.complete(scheduledTaskId: first.id, completedAt: fixture.now, recordedAt: fixture.now)
+        }
+        #expect(try fixture.scheduled.fetchSingle(for: first.id)?.status == .planned)
+        #expect(try fixture.scheduled.fetchSingle(for: second.id)?.status == .planned)
+        #expect(try fixture.completions.fetchAll().isEmpty)
+    }
+
+    @Test func staleHistoryOnlyUndoDoesNotDeleteALinkedCompletion() throws {
+        let fixture = try Fixture()
+        let planned = try fixture.addOccurrence(day: 24)
+        let item = CompletedTask(taskId: fixture.task.id, completedAt: fixture.now)
+        try fixture.service.record(item, recordedAt: fixture.now)
+
+        #expect(throws: CleaningScheduleCoordinatorError.completionDoesNotMatchScheduledTask) {
+            try fixture.service.undo(id: item.id, historyOnlyCompletionID: item.id,
+                                     undoneAt: fixture.now, dailyLimit: 30)
+        }
+        #expect(try fixture.completions.fetchSingle(for: item.id) != nil)
+        #expect(try fixture.scheduled.fetchSingle(for: planned.id)?.status == .completed)
     }
 
     @Test func failedTransactionDoesNotCompletePlannedWork() throws {
@@ -154,6 +208,9 @@ struct CompletionReconciliationTests {
         let item = CompletedTask(taskId: fixture.task.id, completedAt: fixture.now)
         let service = fixture.makeService(transaction: FailingTransaction())
         #expect(throws: TestError.failed) { try service.record(item, recordedAt: fixture.now) }
+        #expect(throws: TestError.failed) {
+            try service.complete(scheduledTaskId: planned.id, completedAt: fixture.now, recordedAt: fixture.now)
+        }
         #expect(try fixture.scheduled.fetchSingle(for: planned.id)?.status == .planned)
         #expect(try fixture.completions.fetchAll().isEmpty)
     }
@@ -183,6 +240,30 @@ struct CompletionReconciliationTests {
         #expect(presenter.tasks(for: day).contains { $0.id == occurrence.id && $0.status == .completed })
     }
 
+    @Test func coreInteractorRejectsFutureScheduleCompletionWithoutChangingThePlan() throws {
+        let container = Dependencies(config: .mock).dependencyContainer
+        let rooms = try #require(container.resolve(RoomManager.self))
+        let tasks = try #require(container.resolve(RoomTaskManager.self))
+        let scheduled = try #require(container.resolve(ScheduledTaskManager.self))
+        let completions = try #require(container.resolve(CompletedTaskManager.self))
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .daily,
+                            estimatedDuration: .fifteenMinutes)
+        try rooms.save(room)
+        try tasks.save(task)
+        let occurrence = ScheduledTask(taskId: task.id, scheduledDate: Date())
+        try scheduled.save(occurrence)
+
+        #expect(throws: CleaningScheduleCoordinatorError.completionDateInFuture) {
+            try CoreInteractor(container: container).completeScheduledTask(
+                id: occurrence.id, completedAt: Date().addingTimeInterval(3600), measuredDuration: nil
+            )
+        }
+
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(try !completions.fetchAll().contains { $0.taskId == task.id })
+    }
+
     private enum TestError: Error { case failed }
 
     private struct FailingTransaction: CompletionTransactionRepository {
@@ -200,6 +281,7 @@ struct CompletionReconciliationTests {
         let tasks: RoomTaskManager
         let scheduled: ScheduledTaskManager
         let completions: CompletedTaskManager
+        let skipped: SkippedTaskManager
         let transaction: MockCompletionTransactionRepository
         let service: CompletionReconciliationService
         let coordinator: CleaningScheduleCoordinator
@@ -218,6 +300,7 @@ struct CompletionReconciliationTests {
             let scheduledRepository = MockScheduledTaskRepository()
             let completedRepository = MockCompletedTaskRepository(items: [])
             let skippedRepository = MockSkippedTaskRepository()
+            let skipped = SkippedTaskManager(repository: skippedRepository)
             let scheduled = ScheduledTaskManager(repository: scheduledRepository)
             let completions = CompletedTaskManager(repository: completedRepository)
             let transaction = MockCompletionTransactionRepository(
@@ -232,14 +315,16 @@ struct CompletionReconciliationTests {
             self.tasks = tasks
             self.scheduled = scheduled
             self.completions = completions
+            self.skipped = skipped
             self.transaction = transaction
             service = CompletionReconciliationService(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
+                skippedTaskManager: skipped,
                 completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar
             )
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
-                skippedTaskManager: SkippedTaskManager(repository: skippedRepository),
+                skippedTaskManager: skipped,
                 completionTransaction: CompletionTransactionManager(repository: transaction),
                 skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                     scheduledRepository: scheduledRepository, skippedRepository: skippedRepository
@@ -261,6 +346,7 @@ struct CompletionReconciliationTests {
         func makeService(transaction: any CompletionTransactionRepository) -> CompletionReconciliationService {
             CompletionReconciliationService(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
+                skippedTaskManager: skipped,
                 completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar
             )
         }
@@ -278,15 +364,15 @@ struct CompletionReconciliationTests {
                                     scheduled: fixture.scheduled, completions: fixture.completions)
                 .fetch(today: today, calendar: calendar)
         }
-        func deleteHistoryOnlyCompletion(id: UUID) throws { try fixture.service.deleteHistoryOnly(id: id) }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
-            try fixture.coordinator.complete(
-                scheduledTaskId: id, completedAt: completedAt, measuredDuration: measuredDuration
+            try fixture.service.complete(
+                scheduledTaskId: id, completedAt: completedAt, recordedAt: fixture.now,
+                measuredDuration: measuredDuration
             )
         }
-        func uncompleteScheduledTask(id: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
-            try fixture.coordinator.uncomplete(
-                scheduledTaskId: id, uncompletedAt: uncompletedAt, dailyLimit: dailyLimit
+        func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
+            try fixture.service.undo(
+                id: id, historyOnlyCompletionID: historyOnlyCompletionID, undoneAt: undoneAt, dailyLimit: dailyLimit
             )
         }
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {

@@ -89,6 +89,7 @@ struct CleaningScheduleCoordinatorTests {
         try coordinator.complete(
             scheduledTaskId: occurrence.id,
             completedAt: completedAt,
+            recordedAt: completedAt,
             measuredDuration: 18
         )
 

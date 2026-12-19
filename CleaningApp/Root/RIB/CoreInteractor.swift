@@ -106,10 +106,6 @@ struct CoreInteractor {
 		try scheduleReadService.fetch(today: today, calendar: calendar)
 	}
 
-	func deleteHistoryOnlyCompletion(id: UUID) throws {
-		try completionReconciliationService.deleteHistoryOnly(id: id)
-	}
-
 	func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
 		cleaningScheduleCoordinator.activeBacklogOccurrences(in: scheduledTasks, asOf: date)
 	}
@@ -138,18 +134,21 @@ struct CoreInteractor {
 		try cleaningScheduleCoordinator.complete(
 			scheduledTaskId: id,
 			completedAt: completedAt,
+			recordedAt: Date(),
 			measuredDuration: measuredDuration
 		)
 	}
 
-	func uncompleteScheduledTask(
+	func undoCompletion(
 		id: UUID,
-		uncompletedAt: Date,
+		historyOnlyCompletionID: UUID?,
+		undoneAt: Date,
 		dailyLimit: Int
-	) throws -> ScheduleMutation {
-		try cleaningScheduleCoordinator.uncomplete(
-			scheduledTaskId: id,
-			uncompletedAt: uncompletedAt,
+	) throws {
+		try cleaningScheduleCoordinator.undoCompletion(
+			id: id,
+			historyOnlyCompletionID: historyOnlyCompletionID,
+			undoneAt: undoneAt,
 			dailyLimit: dailyLimit
 		)
 	}

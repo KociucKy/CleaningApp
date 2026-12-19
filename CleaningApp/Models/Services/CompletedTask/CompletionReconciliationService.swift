@@ -7,6 +7,8 @@ final class CompletionReconciliationService {
     private let roomTaskManager: RoomTaskManager
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
+    private let skippedTaskManager: SkippedTaskManager
+    private let schedulingService: SchedulingService
     private let completionTransaction: CompletionTransactionManager
     private let calendar: Calendar
 
@@ -14,73 +16,95 @@ final class CompletionReconciliationService {
         roomTaskManager: RoomTaskManager,
         scheduledTaskManager: ScheduledTaskManager,
         completedTaskManager: CompletedTaskManager,
+        skippedTaskManager: SkippedTaskManager,
         completionTransaction: CompletionTransactionManager,
+        schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
     ) {
         self.roomTaskManager = roomTaskManager
         self.scheduledTaskManager = scheduledTaskManager
         self.completedTaskManager = completedTaskManager
+        self.skippedTaskManager = skippedTaskManager
+        self.schedulingService = schedulingService
         self.completionTransaction = completionTransaction
         self.calendar = calendar
     }
 
     func record(_ item: CompletedTask, recordedAt: Date) throws {
-        guard item.completedAt <= recordedAt else {
-            throw CleaningScheduleCoordinatorError.completionDateInFuture
-        }
-        guard let task = try roomTaskManager.fetchAll().first(where: { $0.id == item.taskId }) else {
-            throw CleaningScheduleCoordinatorError.roomTaskNotFound
-        }
-        guard let room = try roomTaskManager.fetchRoom(for: task.roomId) else {
-            throw CleaningScheduleCoordinatorError.roomNotFound
-        }
+        try validateDate(item.completedAt, recordedAt: recordedAt)
+        let task = try findTask(item.taskId)
+        let room = try findRoom(task.roomId)
         let completionDay = calendar.startOfDay(for: item.completedAt)
         let occurrence = try scheduledTaskManager.fetchAll(for: task.id).filter {
             $0.status == .planned && calendar.startOfDay(for: $0.scheduledDate) >= completionDay
         }.sorted {
-            if $0.scheduledDate != $1.scheduledDate {
-                return $0.scheduledDate < $1.scheduledDate
-            }
+            if $0.scheduledDate != $1.scheduledDate { return $0.scheduledDate < $1.scheduledDate }
             return $0.createdAt == $1.createdAt
                 ? $0.id.uuidString < $1.id.uuidString : $0.createdAt < $1.createdAt
         }.first
-        if occurrence != nil {
+        try persist(item, task: task, room: room, occurrence: occurrence, updatedAt: recordedAt)
+    }
+
+    func complete(scheduledTaskId: UUID, completedAt: Date, recordedAt: Date,
+                  measuredDuration: Int? = nil) throws {
+        try validateDate(completedAt, recordedAt: recordedAt)
+        guard let occurrence = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
+        }
+        guard occurrence.status == .planned else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
+        }
+        let task = try findTask(occurrence.taskId)
+        let room = try findRoom(task.roomId)
+        let completion = CompletedTask(taskId: task.id, completedAt: completedAt, measuredDuration: measuredDuration)
+        try persist(completion, task: task, room: room, occurrence: occurrence, updatedAt: completedAt)
+    }
+
+    private func persist(_ item: CompletedTask, task: RoomTask, room: Room, occurrence: ScheduledTask?,
+                         updatedAt: Date) throws {
+        if let occurrence {
             let allOccurrences = try scheduledTaskManager.fetchAll()
             guard SchedulingOccurrenceAnalyzer().hasValidChain(for: task.id, in: allOccurrences) else {
                 throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
             }
-        }
-        if let occurrence,
-           try completedTaskManager.fetchAll().contains(where: { $0.scheduledTaskId == occurrence.id }) {
-            throw CleaningScheduleCoordinatorError.duplicateCompletionHistory
+            guard try !completedTaskManager.fetchAll().contains(where: { $0.scheduledTaskId == occurrence.id }) else {
+                throw CleaningScheduleCoordinatorError.duplicateCompletionHistory
+            }
         }
         var updates: [ScheduledTask] = []
         if var occurrence {
             occurrence.status = .completed
-            occurrence.updatedAt = recordedAt
+            occurrence.updatedAt = updatedAt
             updates.append(occurrence)
         }
         let completion = CompletedTask(
-            id: item.id,
-            taskId: task.id,
-            roomId: room.id,
-            roomName: room.name,
-            taskName: task.name,
-            scheduledTaskId: occurrence?.id,
-            completedAt: item.completedAt,
-            measuredDuration: item.measuredDuration
+            id: item.id, taskId: task.id, roomId: room.id, roomName: room.name, taskName: task.name,
+            scheduledTaskId: occurrence?.id, completedAt: item.completedAt, measuredDuration: item.measuredDuration
         )
-        try completionTransaction.apply(
-            schedule: ScheduleMutation(occurrencesToUpdate: updates),
-            inserting: completion,
-            deleting: nil
-        )
+        try completionTransaction.apply(schedule: ScheduleMutation(occurrencesToUpdate: updates),
+                                        inserting: completion, deleting: nil)
+    }
+
+    private func validateDate(_ completedAt: Date, recordedAt: Date) throws {
+        guard completedAt <= recordedAt else { throw CleaningScheduleCoordinatorError.completionDateInFuture }
+    }
+
+    private func findTask(_ id: UUID) throws -> RoomTask {
+        guard let task = try roomTaskManager.fetchAll().first(where: { $0.id == id }) else {
+            throw CleaningScheduleCoordinatorError.roomTaskNotFound
+        }
+        return task
+    }
+
+    private func findRoom(_ id: UUID) throws -> Room {
+        guard let room = try roomTaskManager.fetchRoom(for: id) else {
+            throw CleaningScheduleCoordinatorError.roomNotFound
+        }
+        return room
     }
 
     func edit(_ item: CompletedTask, editedAt: Date) throws {
-        guard item.completedAt <= editedAt else {
-            throw CleaningScheduleCoordinatorError.completionDateInFuture
-        }
+        try validateDate(item.completedAt, recordedAt: editedAt)
         guard let stored = try completedTaskManager.fetchSingle(for: item.id) else {
             throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
         }
@@ -111,7 +135,96 @@ final class CompletionReconciliationService {
         )
     }
 
-    func deleteHistoryOnly(id: UUID) throws {
+    @discardableResult
+    func undo(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        if let historyOnlyCompletionID {
+            guard id == historyOnlyCompletionID else {
+                throw CleaningScheduleCoordinatorError.completionDoesNotMatchScheduledTask
+            }
+            try deleteHistoryOnly(id: historyOnlyCompletionID)
+            return ScheduleMutation()
+        }
+        return try uncomplete(scheduledTaskId: id, uncompletedAt: undoneAt, dailyLimit: dailyLimit)
+    }
+
+    @discardableResult
+    func uncomplete(
+        scheduledTaskId: UUID,
+        uncompletedAt: Date,
+        dailyLimit: Int
+    ) throws -> ScheduleMutation {
+        guard let scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
+        }
+        guard scheduledTask.status == .completed else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotCompleted
+        }
+        guard let completedTask = try completedTaskManager.fetchAll().first(where: {
+            $0.scheduledTaskId == scheduledTaskId
+        }) else {
+            throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
+        }
+
+        return try restore(scheduledTask, deleting: completedTask, at: uncompletedAt, dailyLimit: dailyLimit)
+    }
+
+    func deleteCompletion(_ item: CompletedTask, deletedAt: Date, dailyLimit: Int) throws {
+        guard let stored = try completedTaskManager.fetchSingle(for: item.id) else {
+            throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
+        }
+        guard let occurrenceID = stored.scheduledTaskId,
+              let occurrence = try scheduledTaskManager.fetchSingle(for: occurrenceID) else {
+            try completionTransaction.apply(schedule: ScheduleMutation(), inserting: nil, deleting: stored)
+            return
+        }
+        guard occurrence.taskId == stored.taskId else {
+            throw CleaningScheduleCoordinatorError.completionDoesNotMatchScheduledTask
+        }
+        guard occurrence.status == .completed else {
+            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotCompleted
+        }
+        _ = try restore(occurrence, deleting: stored, at: deletedAt, dailyLimit: dailyLimit)
+    }
+
+    private func restore(
+        _ occurrence: ScheduledTask,
+        deleting completedTask: CompletedTask,
+        at date: Date,
+        dailyLimit: Int
+    ) throws -> ScheduleMutation {
+        guard occurrence.taskId == completedTask.taskId else {
+            throw CleaningScheduleCoordinatorError.completionDoesNotMatchScheduledTask
+        }
+        var restored = occurrence
+        restored.status = .planned
+        restored.updatedAt = date
+        var mutation = ScheduleMutation()
+        if restored.scheduledDate < calendar.startOfDay(for: date) {
+            let occurrences = try scheduledTaskManager.fetchAll().map { $0.id == restored.id ? restored : $0 }
+            mutation = schedulingService.makeMutation(input: SchedulingInput(
+                tasks: try roomTaskManager.fetchAll(),
+                scheduledTasks: occurrences,
+                completedTasks: try completedTaskManager.fetchAll().filter { $0.id != completedTask.id },
+                skippedTasks: try skippedTaskManager.fetchAll(),
+                today: date,
+                dailyLimit: dailyLimit,
+                calendar: calendar
+            ))
+        }
+        let updated = mutation.occurrencesToUpdate.first(where: { $0.id == restored.id }) ?? restored
+        let otherUpdates = mutation.occurrencesToUpdate.filter { $0.id != restored.id }
+        try completionTransaction.apply(
+            schedule: ScheduleMutation(
+                occurrencesToCreate: mutation.occurrencesToCreate,
+                occurrencesToUpdate: [updated] + otherUpdates
+            ),
+            inserting: nil,
+            deleting: completedTask
+        )
+        return mutation
+    }
+
+    private func deleteHistoryOnly(id: UUID) throws {
         guard let completion = try completedTaskManager.fetchSingle(for: id) else {
             throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
         }

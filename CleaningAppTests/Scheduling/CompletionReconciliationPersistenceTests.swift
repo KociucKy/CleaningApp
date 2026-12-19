@@ -45,6 +45,35 @@ struct CompletionReconciliationPersistenceTests {
         #expect(try fixture.completions.fetchAll().count == 1)
     }
 
+    @Test func scheduledCompletionRejectsInvalidChainsWithoutWriting() throws {
+        let fixture = try Fixture()
+        let source = ScheduledTask(taskId: fixture.task.id, scheduledDate: fixture.today, status: .postponed)
+        let selected = ScheduledTask(taskId: fixture.task.id, scheduledDate: fixture.today,
+                                     sourceOccurrenceId: source.id)
+        let other = ScheduledTask(taskId: fixture.task.id, scheduledDate: fixture.today, sourceOccurrenceId: source.id)
+        for occurrence in [source, selected, other] { try fixture.scheduled.save(occurrence) }
+
+        #expect(throws: CleaningScheduleCoordinatorError.invalidOccurrenceChain) {
+            try fixture.service.complete(scheduledTaskId: selected.id, completedAt: fixture.today,
+                                         recordedAt: fixture.now)
+        }
+
+        #expect(try fixture.scheduled.fetchSingle(for: selected.id)?.status == .planned)
+        #expect(try fixture.completions.fetchAll().isEmpty)
+    }
+
+    @Test func historyOnlyUndoIsPersisted() throws {
+        let fixture = try Fixture()
+        let completion = CompletedTask(taskId: fixture.task.id, completedAt: fixture.today)
+        try fixture.service.record(completion, recordedAt: fixture.now)
+
+        try fixture.service.undo(id: completion.id, historyOnlyCompletionID: completion.id,
+                                 undoneAt: fixture.now, dailyLimit: 30)
+
+        #expect(try fixture.completions.fetchSingle(for: completion.id)?.id == nil)
+        #expect(try fixture.scheduled.fetchAll().isEmpty)
+    }
+
     @MainActor
     private struct Fixture {
         let calendar: Calendar
@@ -58,6 +87,7 @@ struct CompletionReconciliationPersistenceTests {
         init() throws {
             let container = try ModelContainer(
                 for: RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self, CompletedTaskEntity.self,
+                SkippedTaskEntity.self,
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
             var calendar = Calendar(identifier: .gregorian)
@@ -83,6 +113,9 @@ struct CompletionReconciliationPersistenceTests {
             self.completions = completions
             service = CompletionReconciliationService(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
+                skippedTaskManager: SkippedTaskManager(
+                    repository: SwiftDataSkippedTaskRepository(container: container)
+                ),
                 completionTransaction: CompletionTransactionManager(
                     repository: SwiftDataCompletionTransactionRepository(container: container)
                 ),

@@ -4,9 +4,8 @@ import Foundation
 protocol ScheduleInteractor {
 	func ensureScheduleCurrent(today: Date) throws
 	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
-	func deleteHistoryOnlyCompletion(id: UUID) throws
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
-	func uncompleteScheduledTask(id: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
+	func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws
 	func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func rescheduleScheduledTask(
 		id: UUID,

@@ -135,15 +135,12 @@ final class SchedulePresenter {
 		}
 
 		do {
-			if let completionID = task.historyOnlyCompletionID {
-				try interactor.deleteHistoryOnlyCompletion(id: completionID)
-			} else {
-				_ = try interactor.uncompleteScheduledTask(
-					id: task.id,
-					uncompletedAt: uncompletedAt,
-					dailyLimit: interactor.dailyScheduleLimit()
-				)
-			}
+			try interactor.undoCompletion(
+				id: task.id,
+				historyOnlyCompletionID: task.historyOnlyCompletionID,
+				undoneAt: uncompletedAt,
+				dailyLimit: interactor.dailyScheduleLimit()
+			)
 			refreshAfterSavedChange(today: uncompletedAt)
 			} catch {
 				router.showError(message: String(localized: .init(

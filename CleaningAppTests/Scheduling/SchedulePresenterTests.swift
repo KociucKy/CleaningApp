@@ -376,24 +376,19 @@ private extension SchedulePresenterTests {
             ))
         }
 
-        func deleteHistoryOnlyCompletion(id: UUID) throws {
-            actions.append("history")
-            if let actionError { throw actionError }
-        }
-
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
             actions.append("complete")
             if let actionError { throw actionError }
         }
 
-        func uncompleteScheduledTask(
+        func undoCompletion(
             id: UUID,
-            uncompletedAt: Date,
+            historyOnlyCompletionID: UUID?,
+            undoneAt: Date,
             dailyLimit: Int
-        ) throws -> ScheduleMutation {
-            actions.append("uncomplete")
+        ) throws {
+            actions.append(historyOnlyCompletionID == nil ? "uncomplete" : "history")
             if let actionError { throw actionError }
-            return ScheduleMutation()
         }
 
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
@@ -560,9 +555,10 @@ private extension SchedulePresenterTests {
             "undoSkip": .skipped
         ]
         let status = statuses[action] ?? .planned
-        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+        let rowID = UUID()
+        let row = ScheduleTaskRow(id: rowID, name: "Task", roomName: "Kitchen", duration: 15,
                                   symbolName: "house", status: status, canUndoReschedule: true,
-                                  historyOnlyCompletionID: action == "history" ? UUID() : nil)
+                                  historyOnlyCompletionID: action == "history" ? rowID : nil)
         switch action {
         case "complete": presenter.complete(row)
         case "uncomplete", "history": presenter.uncomplete(row)
