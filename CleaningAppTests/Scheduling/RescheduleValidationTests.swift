@@ -195,8 +195,12 @@ struct RescheduleValidationTests {
                 repository: SwiftDataCompletedTaskRepository(container: container)
             ),
             skippedTaskManager: SkippedTaskManager(repository: SwiftDataSkippedTaskRepository(container: container)),
-            completionTransaction: SwiftDataCompletionTransactionRepository(container: container),
-            skipTransaction: SwiftDataSkipTransactionRepository(container: container), calendar: calendar
+            completionTransaction: CompletionTransactionManager(
+                repository: SwiftDataCompletionTransactionRepository(container: container)
+            ),
+            skipTransaction: SkipTransactionManager(
+                repository: SwiftDataSkipTransactionRepository(container: container)
+            ), calendar: calendar
         )
 
         #expect(throws: CleaningScheduleCoordinatorError.rescheduleDailyLimitExceeded) {

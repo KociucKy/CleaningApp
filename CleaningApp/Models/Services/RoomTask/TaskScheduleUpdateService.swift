@@ -9,12 +9,12 @@ final class TaskScheduleUpdateService {
     private let completed: CompletedTaskManager
     private let skipped: SkippedTaskManager
     private let scheduler: SchedulingService
-    private let transaction: any TaskPlanTransactionRepository
+    private let transaction: TaskPlanTransactionManager
     private let calendar: Calendar
 
     init(tasks: RoomTaskManager, scheduled: ScheduledTaskManager, completed: CompletedTaskManager,
          skipped: SkippedTaskManager, scheduler: SchedulingService,
-         transaction: any TaskPlanTransactionRepository, calendar: Calendar = .current) {
+         transaction: TaskPlanTransactionManager, calendar: Calendar = .current) {
         self.tasks = tasks
         self.scheduled = scheduled
         self.completed = completed

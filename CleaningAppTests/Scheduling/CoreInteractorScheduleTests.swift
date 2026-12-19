@@ -139,12 +139,12 @@ struct CoreInteractorScheduleTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
             skippedTaskManager: skipped,
-            completionTransaction: MockCompletionTransactionRepository(
+            completionTransaction: CompletionTransactionManager(repository: MockCompletionTransactionRepository(
                 scheduledRepository: scheduledMock, completedRepository: completedMock
-            ),
-            skipTransaction: MockSkipTransactionRepository(
+            )),
+            skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                 scheduledRepository: scheduledMock, skippedRepository: skippedMock
-            )
+            ))
         )
         container.register(CleaningScheduleCoordinator.self, service: coordinator)
         container.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(

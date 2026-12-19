@@ -10,8 +10,8 @@ final class CleaningScheduleCoordinator {
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
     private let skippedTaskManager: SkippedTaskManager
-    private let completionTransaction: any CompletionTransactionRepository
-    private let skipTransaction: any SkipTransactionRepository
+    private let completionTransaction: CompletionTransactionManager
+    private let skipTransaction: SkipTransactionManager
     private let schedulingService: SchedulingService
     private let calendar: Calendar
 
@@ -22,8 +22,8 @@ final class CleaningScheduleCoordinator {
         scheduledTaskManager: ScheduledTaskManager,
         completedTaskManager: CompletedTaskManager,
         skippedTaskManager: SkippedTaskManager,
-        completionTransaction: any CompletionTransactionRepository,
-        skipTransaction: any SkipTransactionRepository,
+        completionTransaction: CompletionTransactionManager,
+        skipTransaction: SkipTransactionManager,
         schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
     ) {

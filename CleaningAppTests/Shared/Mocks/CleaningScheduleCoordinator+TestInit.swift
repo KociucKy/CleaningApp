@@ -23,14 +23,14 @@ extension CleaningScheduleCoordinator {
             scheduledTaskManager: scheduledTaskManager,
             completedTaskManager: completedTaskManager,
             skippedTaskManager: skippedTaskManager,
-            completionTransaction: MockCompletionTransactionRepository(
+            completionTransaction: CompletionTransactionManager(repository: MockCompletionTransactionRepository(
                 scheduledRepository: scheduledRepository,
                 completedRepository: completedRepository
-            ),
-            skipTransaction: MockSkipTransactionRepository(
+            )),
+            skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                 scheduledRepository: scheduledRepository,
                 skippedRepository: skippedRepository
-            ),
+            )),
             schedulingService: schedulingService,
             calendar: calendar
         )

@@ -322,8 +322,8 @@ struct SkipCoordinatorAtomicityTests {
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: stores.tasks, scheduledTaskManager: stores.scheduled,
                 completedTaskManager: stores.completed, skippedTaskManager: stores.skipped,
-                completionTransaction: stores.completionTransaction,
-                skipTransaction: skipTransaction, calendar: calendar
+                completionTransaction: CompletionTransactionManager(repository: stores.completionTransaction),
+                skipTransaction: SkipTransactionManager(repository: skipTransaction), calendar: calendar
             )
         }
     }

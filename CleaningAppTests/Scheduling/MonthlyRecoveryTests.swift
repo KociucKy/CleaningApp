@@ -317,8 +317,9 @@ struct MonthlyRecoveryTests {
             try roomManager.save(room)
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
-                skippedTaskManager: skipped, completionTransaction: completionTransaction,
-                skipTransaction: skipTransaction, calendar: calendar
+                skippedTaskManager: skipped,
+                completionTransaction: CompletionTransactionManager(repository: completionTransaction),
+                skipTransaction: SkipTransactionManager(repository: skipTransaction), calendar: calendar
             )
         }
     }

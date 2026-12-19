@@ -83,7 +83,9 @@ struct CompletionReconciliationPersistenceTests {
             self.completions = completions
             service = CompletionReconciliationService(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
-                completionTransaction: SwiftDataCompletionTransactionRepository(container: container),
+                completionTransaction: CompletionTransactionManager(
+                    repository: SwiftDataCompletionTransactionRepository(container: container)
+                ),
                 calendar: calendar
             )
         }

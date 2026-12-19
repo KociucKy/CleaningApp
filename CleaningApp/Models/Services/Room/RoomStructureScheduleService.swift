@@ -10,12 +10,12 @@ final class RoomStructureScheduleService {
     private let completed: CompletedTaskManager
     private let skipped: SkippedTaskManager
     private let scheduler: SchedulingService
-    private let transaction: any RoomPlanTransactionRepository
+    private let transaction: RoomPlanTransactionManager
     private let calendar: Calendar
 
     init(rooms: RoomManager, tasks: RoomTaskManager, scheduled: ScheduledTaskManager,
          completed: CompletedTaskManager, skipped: SkippedTaskManager, scheduler: SchedulingService,
-         transaction: any RoomPlanTransactionRepository, calendar: Calendar = .current) {
+         transaction: RoomPlanTransactionManager, calendar: Calendar = .current) {
         self.rooms = rooms
         self.tasks = tasks
         self.scheduled = scheduled

@@ -130,8 +130,9 @@ struct ScheduleFreshnessTests {
         )
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: fixture.tasks, scheduledTaskManager: scheduled, completedTaskManager: fixture.completed,
-            skippedTaskManager: fixture.skipped, completionTransaction: completionTransaction,
-            skipTransaction: skipTransaction, calendar: fixture.calendar
+            skippedTaskManager: fixture.skipped,
+            completionTransaction: CompletionTransactionManager(repository: completionTransaction),
+            skipTransaction: SkipTransactionManager(repository: skipTransaction), calendar: fixture.calendar
         )
 
         #expect(throws: TestError.failed) {
@@ -153,12 +154,12 @@ struct ScheduleFreshnessTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: fixture.tasks, scheduledTaskManager: scheduled, completedTaskManager: fixture.completed,
             skippedTaskManager: fixture.skipped,
-            completionTransaction: MockCompletionTransactionRepository(
+            completionTransaction: CompletionTransactionManager(repository: MockCompletionTransactionRepository(
                 scheduledRepository: repository.base, completedRepository: MockCompletedTaskRepository(items: [])
-            ),
-            skipTransaction: MockSkipTransactionRepository(
+            )),
+            skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                 scheduledRepository: repository.base, skippedRepository: MockSkippedTaskRepository()
-            ), calendar: fixture.calendar
+            )), calendar: fixture.calendar
         )
 
         try coordinator.ensureCurrent(today: today, dailyLimit: 30)
@@ -265,7 +266,8 @@ struct ScheduleFreshnessTests {
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: stores.tasks, scheduledTaskManager: stores.scheduled,
                 completedTaskManager: stores.completed, skippedTaskManager: stores.skipped,
-                completionTransaction: stores.completionTransaction, skipTransaction: stores.skipTransaction,
+                completionTransaction: CompletionTransactionManager(repository: stores.completionTransaction),
+                skipTransaction: SkipTransactionManager(repository: stores.skipTransaction),
                 calendar: calendar
             )
         }

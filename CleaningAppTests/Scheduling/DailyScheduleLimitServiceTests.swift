@@ -99,12 +99,12 @@ struct DailyScheduleLimitServiceTests {
                 roomTaskManager: tasks, scheduledTaskManager: occurrences,
                 completedTaskManager: CompletedTaskManager(repository: completedRepository),
                 skippedTaskManager: SkippedTaskManager(repository: skippedRepository),
-                completionTransaction: MockCompletionTransactionRepository(
+                completionTransaction: CompletionTransactionManager(repository: MockCompletionTransactionRepository(
                     scheduledRepository: scheduledRepository, completedRepository: completedRepository
-                ),
-                skipTransaction: MockSkipTransactionRepository(
+                )),
+                skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                     scheduledRepository: scheduledRepository, skippedRepository: skippedRepository
-                )
+                ))
             )
             self.rooms = rooms
             self.store = store

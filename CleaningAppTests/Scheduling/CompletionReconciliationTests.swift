@@ -235,15 +235,15 @@ struct CompletionReconciliationTests {
             self.transaction = transaction
             service = CompletionReconciliationService(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
-                completionTransaction: transaction, calendar: calendar
+                completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar
             )
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
                 skippedTaskManager: SkippedTaskManager(repository: skippedRepository),
-                completionTransaction: transaction,
-                skipTransaction: MockSkipTransactionRepository(
+                completionTransaction: CompletionTransactionManager(repository: transaction),
+                skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
                     scheduledRepository: scheduledRepository, skippedRepository: skippedRepository
-                ),
+                )),
                 calendar: calendar
             )
         }
@@ -259,9 +259,10 @@ struct CompletionReconciliationTests {
         }
 
         func makeService(transaction: any CompletionTransactionRepository) -> CompletionReconciliationService {
-            CompletionReconciliationService(roomTaskManager: tasks, scheduledTaskManager: scheduled,
-                                            completedTaskManager: completions, completionTransaction: transaction,
-                                            calendar: calendar)
+            CompletionReconciliationService(
+                roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
+                completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar
+            )
         }
 
         func presenter() -> SchedulePresenter {

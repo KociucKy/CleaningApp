@@ -153,7 +153,7 @@ struct TaskScheduleUpdateTests {
         let task: RoomTask
         let tasks: RoomTaskManager
         let scheduled: ScheduledTaskManager
-        let transaction: any TaskPlanTransactionRepository
+        let transaction: TaskPlanTransactionManager
         let container: ModelContainer?
         let service: TaskScheduleUpdateService
 
@@ -170,12 +170,13 @@ struct TaskScheduleUpdateTests {
             self.task = task
             tasks = stores.tasks
             scheduled = stores.scheduled
-            transaction = stores.transaction
+            transaction = TaskPlanTransactionManager(repository: stores.transaction)
             container = stores.container
-            service = TaskScheduleUpdateService(tasks: stores.tasks, scheduled: stores.scheduled,
-                                                completed: stores.completed, skipped: stores.skipped,
-                                                scheduler: SchedulingService(), transaction: stores.transaction,
-                                                calendar: calendar)
+            service = TaskScheduleUpdateService(
+                tasks: stores.tasks, scheduled: stores.scheduled, completed: stores.completed, skipped: stores.skipped,
+                scheduler: SchedulingService(), transaction: TaskPlanTransactionManager(repository: stores.transaction),
+                calendar: calendar
+            )
         }
 
         func date(_ day: Int) throws -> Date {

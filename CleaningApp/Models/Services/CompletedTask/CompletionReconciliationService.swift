@@ -7,14 +7,14 @@ final class CompletionReconciliationService {
     private let roomTaskManager: RoomTaskManager
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
-    private let completionTransaction: any CompletionTransactionRepository
+    private let completionTransaction: CompletionTransactionManager
     private let calendar: Calendar
 
     init(
         roomTaskManager: RoomTaskManager,
         scheduledTaskManager: ScheduledTaskManager,
         completedTaskManager: CompletedTaskManager,
-        completionTransaction: any CompletionTransactionRepository,
+        completionTransaction: CompletionTransactionManager,
         calendar: Calendar = .current
     ) {
         self.roomTaskManager = roomTaskManager

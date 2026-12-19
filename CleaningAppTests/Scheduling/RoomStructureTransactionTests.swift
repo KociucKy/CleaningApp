@@ -173,7 +173,7 @@ struct RoomStructureTransactionTests {
         let rooms: RoomManager
         let tasks: RoomTaskManager
         let scheduled: ScheduledTaskManager
-        let transaction: any RoomPlanTransactionRepository
+        let transaction: RoomPlanTransactionManager
         let room: Room
         let task: RoomTask
         let occurrence: ScheduledTask
@@ -192,7 +192,9 @@ struct RoomStructureTransactionTests {
                 roomRepository = SwiftDataRoomRepository(container: container)
                 taskRepository = SwiftDataRoomTaskRepository(container: container)
                 scheduledRepository = SwiftDataScheduledTaskRepository(container: container)
-                transaction = SwiftDataRoomPlanTransactionRepository(container: container)
+                transaction = RoomPlanTransactionManager(repository: SwiftDataRoomPlanTransactionRepository(
+                    container: container
+                ))
             } else {
                 container = nil
                 let rooms = MockRoomRepository(items: [])
@@ -201,7 +203,9 @@ struct RoomStructureTransactionTests {
                 roomRepository = rooms
                 taskRepository = tasks
                 scheduledRepository = scheduled
-                transaction = MockRoomPlanTransactionRepository(rooms: rooms, tasks: tasks, scheduled: scheduled)
+                transaction = RoomPlanTransactionManager(repository: MockRoomPlanTransactionRepository(
+                    rooms: rooms, tasks: tasks, scheduled: scheduled
+                ))
             }
             rooms = RoomManager(repository: roomRepository)
             tasks = RoomTaskManager(taskRepository: taskRepository, roomRepository: roomRepository)
