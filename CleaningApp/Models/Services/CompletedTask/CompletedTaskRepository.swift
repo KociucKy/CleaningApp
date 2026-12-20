@@ -6,7 +6,11 @@ protocol CompletedTaskRepository {
 	func fetchAll() throws -> [CompletedTaskEntity]
 	func fetchAll(from start: Date, until end: Date) throws -> [CompletedTaskEntity]
 	func fetchAll(linkedTo ids: [UUID], outsideStart start: Date, until end: Date) throws -> [CompletedTaskEntity]
+	func fetchAll(linkedTo occurrenceID: UUID) throws -> [CompletedTaskEntity]
 	func fetchAllForTaskId(_ id: UUID) throws -> [CompletedTaskEntity]
+	func fetchLatest(forTaskId id: UUID, before date: Date) throws -> CompletedTaskEntity?
+	func countForTaskIDs(_ ids: [UUID], before date: Date) throws -> Int
+	func fetchAllForTaskIDs(_ ids: [UUID], before date: Date) throws -> [CompletedTaskEntity]
 	func fetchAllForTaskIDs(_ ids: [UUID]) throws -> [CompletedTaskEntity]
 	func fetchAllForRoomId(_ id: UUID) throws -> [CompletedTaskEntity]
 	func fetchAllForRoomId(_ id: UUID, limit: Int, offset: Int) throws -> [CompletedTaskEntity]
@@ -15,6 +19,24 @@ protocol CompletedTaskRepository {
 	func save(_ item: CompletedTaskEntity) throws
 	func update(_ item: CompletedTaskEntity) throws
 	func delete(_ item: CompletedTaskEntity) throws
+}
+
+extension CompletedTaskRepository {
+	func fetchAll(linkedTo occurrenceID: UUID) throws -> [CompletedTaskEntity] {
+		try fetchAll().filter { $0.scheduledTaskId == occurrenceID }
+	}
+
+	func fetchLatest(forTaskId id: UUID, before date: Date) throws -> CompletedTaskEntity? {
+		try fetchAllForTaskId(id).filter { $0.completedAt < date }.max { $0.completedAt < $1.completedAt }
+	}
+
+	func countForTaskIDs(_ ids: [UUID], before date: Date) throws -> Int {
+		try fetchAllForTaskIDs(ids).filter { $0.completedAt < date }.count
+	}
+
+	func fetchAllForTaskIDs(_ ids: [UUID], before date: Date) throws -> [CompletedTaskEntity] {
+		try fetchAllForTaskIDs(ids).filter { $0.completedAt < date }
+	}
 }
 
 @MainActor
@@ -62,12 +84,45 @@ final class SwiftDataCompletedTaskRepository: CompletedTaskRepository {
 		return try mainContext.fetch(descriptor)
 	}
 
+	func fetchAll(linkedTo occurrenceID: UUID) throws -> [CompletedTaskEntity] {
+		let descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { $0.scheduledTaskId == occurrenceID },
+			sortBy: [SortDescriptor(\.completedAt)]
+		)
+		return try mainContext.fetch(descriptor)
+	}
+
 	func fetchAllForTaskId(_ id: UUID) throws -> [CompletedTaskEntity] {
 		let descriptor = FetchDescriptor<CompletedTaskEntity>(
 			predicate: #Predicate { $0.taskId == id },
 			sortBy: [SortDescriptor(
 				\.completedAt
 			)]
+		)
+		return try mainContext.fetch(descriptor)
+	}
+
+	func fetchLatest(forTaskId id: UUID, before date: Date) throws -> CompletedTaskEntity? {
+		var descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { $0.taskId == id && $0.completedAt < date },
+			sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+		)
+		descriptor.fetchLimit = 1
+		return try mainContext.fetch(descriptor).first
+	}
+
+	func countForTaskIDs(_ ids: [UUID], before date: Date) throws -> Int {
+		guard !ids.isEmpty else { return 0 }
+		let descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { ids.contains($0.taskId) && $0.completedAt < date }
+		)
+		return try mainContext.fetchCount(descriptor)
+	}
+
+	func fetchAllForTaskIDs(_ ids: [UUID], before date: Date) throws -> [CompletedTaskEntity] {
+		guard !ids.isEmpty else { return [] }
+		let descriptor = FetchDescriptor<CompletedTaskEntity>(
+			predicate: #Predicate { ids.contains($0.taskId) && $0.completedAt < date }
 		)
 		return try mainContext.fetch(descriptor)
 	}

@@ -43,12 +43,22 @@ final class ScheduleReadService {
     func fetch(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
         let allRooms = try rooms.fetchAll()
         let allTasks = try tasks.fetchAll()
-        let occurrences = try scheduled.fetchAll()
         let week = try Self.week(containing: today, calendar: calendar)
-        let completionIDs = occurrences.filter {
+        let weekOccurrences = try scheduled.fetchAll(from: week.start, through: week.end).filter {
+            $0.scheduledDate < week.end
+        }
+        let completionIDs = weekOccurrences.filter {
             $0.status == .completed && $0.scheduledDate >= week.start && $0.scheduledDate < week.end
         }.map(\.id)
         let history = try completions.fetchForSchedule(from: week.start, until: week.end, occurrenceIDs: completionIDs)
+        let occurrences: [ScheduledTask]
+        if weekOccurrences.contains(where: { $0.status == .postponed }) {
+            occurrences = try scheduled.fetchAll()
+        } else {
+            let linked = try scheduled.fetchAll(ids: history.compactMap(\.scheduledTaskId),
+                                                outsideStart: week.start, until: week.end)
+            occurrences = (weekOccurrences + linked).sorted { $0.scheduledDate < $1.scheduledDate }
+        }
         let input = Input(today: today, calendar: calendar, rooms: allRooms, tasks: allTasks,
                           occurrences: occurrences, completions: history)
         return Self.makeSnapshot(input: input, week: week)

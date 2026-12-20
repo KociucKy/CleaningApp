@@ -9,6 +9,7 @@ final class CompletionReconciliationService {
     private let completedTaskManager: CompletedTaskManager
     private let skippedTaskManager: SkippedTaskManager
     private let schedulingService: SchedulingService
+    private let completionLoader: SchedulingCompletionLoader
     private let completionTransaction: CompletionTransactionManager
     private let calendar: Calendar
 
@@ -26,6 +27,7 @@ final class CompletionReconciliationService {
         self.completedTaskManager = completedTaskManager
         self.skippedTaskManager = skippedTaskManager
         self.schedulingService = schedulingService
+        completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService)
         self.completionTransaction = completionTransaction
         self.calendar = calendar
     }
@@ -67,7 +69,7 @@ final class CompletionReconciliationService {
             guard SchedulingOccurrenceAnalyzer().hasValidChain(for: task.id, in: allOccurrences) else {
                 throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
             }
-            guard try !completedTaskManager.fetchAll().contains(where: { $0.scheduledTaskId == occurrence.id }) else {
+            guard try completedTaskManager.fetchAll(linkedTo: occurrence.id).isEmpty else {
                 throw CleaningScheduleCoordinatorError.duplicateCompletionHistory
             }
         }
@@ -159,9 +161,7 @@ final class CompletionReconciliationService {
         guard scheduledTask.status == .completed else {
             throw CleaningScheduleCoordinatorError.scheduledTaskIsNotCompleted
         }
-        guard let completedTask = try completedTaskManager.fetchAll().first(where: {
-            $0.scheduledTaskId == scheduledTaskId
-        }) else {
+        guard let completedTask = try completedTaskManager.fetchAll(linkedTo: scheduledTaskId).first else {
             throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
         }
 
@@ -201,10 +201,13 @@ final class CompletionReconciliationService {
         var mutation = ScheduleMutation()
         if restored.scheduledDate < calendar.startOfDay(for: date) {
             let occurrences = try scheduledTaskManager.fetchAll().map { $0.id == restored.id ? restored : $0 }
+            let tasks = try roomTaskManager.fetchAll()
             mutation = schedulingService.makeMutation(input: SchedulingInput(
-                tasks: try roomTaskManager.fetchAll(),
+                tasks: tasks,
                 scheduledTasks: occurrences,
-                completedTasks: try completedTaskManager.fetchAll().filter { $0.id != completedTask.id },
+                completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
+                                                          today: date, calendar: calendar,
+                                                          excludingCompletionIDs: [completedTask.id]),
                 skippedTasks: try skippedTaskManager.fetchAll(),
                 today: date,
                 dailyLimit: dailyLimit,

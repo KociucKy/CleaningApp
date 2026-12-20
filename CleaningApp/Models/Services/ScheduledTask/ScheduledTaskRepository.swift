@@ -8,12 +8,22 @@ protocol ScheduledTaskRepository {
     func fetchAll() throws -> [ScheduledTaskEntity]
     func fetchPlanned(before endDate: Date) throws -> [ScheduledTaskEntity]
     func fetchAll(from startDate: Date, through endDate: Date) throws -> [ScheduledTaskEntity]
+    func fetchAll(ids: [UUID], outsideStart startDate: Date, until endDate: Date) throws -> [ScheduledTaskEntity]
     func fetchAll(for taskId: UUID) throws -> [ScheduledTaskEntity]
     func fetchSingle(for id: UUID) throws -> ScheduledTaskEntity?
     func save(_ item: ScheduledTaskEntity) throws
     func update(_ item: ScheduledTaskEntity) throws
     func delete(_ item: ScheduledTaskEntity) throws
     func apply(updates: [ScheduledTaskEntity], insertions: [ScheduledTaskEntity]) throws
+}
+
+extension ScheduledTaskRepository {
+    func fetchAll(ids: [UUID], outsideStart startDate: Date, until endDate: Date) throws -> [ScheduledTaskEntity] {
+        let wanted = Set(ids)
+        return try fetchAll().filter {
+            wanted.contains($0.id) && ($0.scheduledDate < startDate || $0.scheduledDate >= endDate)
+        }
+    }
 }
 
 // MARK: - SwiftDataScheduledTaskRepository
@@ -66,6 +76,17 @@ final class SwiftDataScheduledTaskRepository: ScheduledTaskRepository {
         let descriptor = FetchDescriptor<ScheduledTaskEntity>(
             predicate: #Predicate {
                 $0.scheduledDate >= startDate && $0.scheduledDate <= endDate
+            },
+            sortBy: [SortDescriptor(\.scheduledDate)]
+        )
+        return try mainContext.fetch(descriptor)
+    }
+
+    func fetchAll(ids: [UUID], outsideStart startDate: Date, until endDate: Date) throws -> [ScheduledTaskEntity] {
+        guard !ids.isEmpty else { return [] }
+        let descriptor = FetchDescriptor<ScheduledTaskEntity>(
+            predicate: #Predicate {
+                ids.contains($0.id) && ($0.scheduledDate < startDate || $0.scheduledDate >= endDate)
             },
             sortBy: [SortDescriptor(\.scheduledDate)]
         )

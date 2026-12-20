@@ -36,6 +36,13 @@ final class MockScheduledTaskRepository: ScheduledTaskRepository {
             .sorted { $0.scheduledDate < $1.scheduledDate }
     }
 
+    func fetchAll(ids: [UUID], outsideStart startDate: Date, until endDate: Date) throws -> [ScheduledTaskEntity] {
+        let wanted = Set(ids)
+        return items.filter {
+            wanted.contains($0.id) && ($0.scheduledDate < startDate || $0.scheduledDate >= endDate)
+        }.sorted { $0.scheduledDate < $1.scheduledDate }
+    }
+
     func fetchAll(for taskId: UUID) throws -> [ScheduledTaskEntity] {
         items
             .filter { $0.taskId == taskId }

@@ -6,9 +6,9 @@ import Foundation
 final class TaskScheduleUpdateService {
     private let tasks: RoomTaskManager
     private let scheduled: ScheduledTaskManager
-    private let completed: CompletedTaskManager
     private let skipped: SkippedTaskManager
     private let scheduler: SchedulingService
+    private let completionLoader: SchedulingCompletionLoader
     private let transaction: TaskPlanTransactionManager
     private let calendar: Calendar
 
@@ -17,9 +17,9 @@ final class TaskScheduleUpdateService {
          transaction: TaskPlanTransactionManager, calendar: Calendar = .current) {
         self.tasks = tasks
         self.scheduled = scheduled
-        self.completed = completed
         self.skipped = skipped
         self.scheduler = scheduler
+        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler)
         self.transaction = transaction
         self.calendar = calendar
     }
@@ -29,9 +29,13 @@ final class TaskScheduleUpdateService {
         guard let previous = existingTasks.first(where: { $0.id == task.id }) else {
             throw CleaningScheduleCoordinatorError.roomTaskNotFound
         }
+        let revisedTasks = existingTasks.map { $0.id == task.id ? task : $0 }
+        let occurrences = try scheduled.fetchAll()
         let input = SchedulingInput(
-            tasks: existingTasks.map { $0.id == task.id ? task : $0 },
-            scheduledTasks: try scheduled.fetchAll(), completedTasks: try completed.fetchAll(),
+            tasks: revisedTasks,
+            scheduledTasks: occurrences,
+            completedTasks: try completionLoader.load(tasks: revisedTasks, occurrences: occurrences,
+                                                       today: today, calendar: calendar),
             skippedTasks: try skipped.fetchAll(), today: today, dailyLimit: dailyLimit, calendar: calendar
         )
         let previousDuration = previous.learnedDuration ?? previous.estimatedDuration.rawValue

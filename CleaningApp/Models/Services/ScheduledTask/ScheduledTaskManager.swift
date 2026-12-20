@@ -39,6 +39,16 @@ final class ScheduledTaskManager {
         return entities.map(mapper.toDomain)
     }
 
+    func fetchAll(ids: [UUID], outsideStart startDate: Date, until endDate: Date) throws -> [ScheduledTask] {
+        let uniqueIDs = Array(Set(ids))
+        var result: [ScheduledTask] = []
+        for offset in stride(from: 0, to: uniqueIDs.count, by: 200) {
+            let batch = Array(uniqueIDs[offset ..< min(offset + 200, uniqueIDs.count)])
+            result += try repository.fetchAll(ids: batch, outsideStart: startDate, until: endDate).map(mapper.toDomain)
+        }
+        return result.sorted { $0.scheduledDate < $1.scheduledDate }
+    }
+
     func fetchAll(for taskId: UUID) throws -> [ScheduledTask] {
         let entities = try repository.fetchAll(for: taskId)
         return entities.map(mapper.toDomain)

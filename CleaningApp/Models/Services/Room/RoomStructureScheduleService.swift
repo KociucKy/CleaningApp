@@ -7,9 +7,9 @@ final class RoomStructureScheduleService {
     private let rooms: RoomManager
     private let tasks: RoomTaskManager
     private let scheduled: ScheduledTaskManager
-    private let completed: CompletedTaskManager
     private let skipped: SkippedTaskManager
     private let scheduler: SchedulingService
+    private let completionLoader: SchedulingCompletionLoader
     private let transaction: RoomPlanTransactionManager
     private let calendar: Calendar
 
@@ -19,9 +19,9 @@ final class RoomStructureScheduleService {
         self.rooms = rooms
         self.tasks = tasks
         self.scheduled = scheduled
-        self.completed = completed
         self.skipped = skipped
         self.scheduler = scheduler
+        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler)
         self.transaction = transaction
         self.calendar = calendar
     }
@@ -54,10 +54,13 @@ final class RoomStructureScheduleService {
             deletedTaskIDs.insert(taskID)
             currentTasks.removeAll { $0.id == taskID }
         }
+        let occurrences = try scheduled.fetchAll().filter { !deletedTaskIDs.contains($0.taskId) }
         let input = SchedulingInput(
             tasks: currentTasks,
-            scheduledTasks: try scheduled.fetchAll().filter { !deletedTaskIDs.contains($0.taskId) },
-            completedTasks: try completed.fetchAll(), skippedTasks: try skipped.fetchAll(),
+            scheduledTasks: occurrences,
+            completedTasks: try completionLoader.load(tasks: currentTasks, occurrences: occurrences,
+                                                       today: today, calendar: calendar),
+            skippedTasks: try skipped.fetchAll(),
             today: today, dailyLimit: dailyLimit, calendar: calendar
         )
         let mutation = scheduler.makeMutation(input: input)

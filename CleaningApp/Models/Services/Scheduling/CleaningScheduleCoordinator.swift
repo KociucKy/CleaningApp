@@ -13,6 +13,7 @@ final class CleaningScheduleCoordinator {
     private let completionService: CompletionReconciliationService
     private let skipTransaction: SkipTransactionManager
     private let schedulingService: SchedulingService
+    private let completionLoader: SchedulingCompletionLoader
     private let calendar: Calendar
 
     // MARK: - Init
@@ -34,6 +35,7 @@ final class CleaningScheduleCoordinator {
         self.completionService = completionService
         self.skipTransaction = skipTransaction
         self.schedulingService = schedulingService
+        completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService)
         self.calendar = calendar
     }
 
@@ -71,11 +73,14 @@ final class CleaningScheduleCoordinator {
 
     @discardableResult
     func refresh(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let tasks = try roomTaskManager.fetchAll()
+        let occurrences = try scheduledTaskManager.fetchAll()
         let mutation = schedulingService.makeMutation(
             input: SchedulingInput(
-                tasks: try roomTaskManager.fetchAll(),
-                scheduledTasks: try scheduledTaskManager.fetchAll(),
-                completedTasks: try completedTaskManager.fetchAll(),
+                tasks: tasks,
+                scheduledTasks: occurrences,
+                completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
+                                                           today: today, calendar: calendar),
                 skippedTasks: try skippedTaskManager.fetchAll(),
                 today: today,
                 dailyLimit: dailyLimit,
@@ -89,9 +94,13 @@ final class CleaningScheduleCoordinator {
     }
 
     func makeReplanMutation(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let tasks = try roomTaskManager.fetchAll()
+        let occurrences = try scheduledTaskManager.fetchAll()
         let input = SchedulingInput(
-            tasks: try roomTaskManager.fetchAll(), scheduledTasks: try scheduledTaskManager.fetchAll(),
-            completedTasks: try completedTaskManager.fetchAll(), skippedTasks: try skippedTaskManager.fetchAll(),
+            tasks: tasks, scheduledTasks: occurrences,
+            completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
+                                                       today: today, calendar: calendar),
+            skippedTasks: try skippedTaskManager.fetchAll(),
             today: today, dailyLimit: dailyLimit, calendar: calendar
         )
         return schedulingService.makeReplanMutation(input: input)
@@ -164,6 +173,13 @@ final class CleaningScheduleCoordinator {
         let occurrences = originalOccurrences.map {
             $0.id == scheduledTaskId ? scheduledTask : $0
         }
+        let successorHorizon = schedulingService.makeHorizon(today: successorStart, calendar: calendar)
+        let successorCompletions: [CompletedTask]
+        if let end = calendar.date(byAdding: .day, value: 1, to: successorHorizon.endDate) {
+            successorCompletions = try completedTaskManager.fetchAll(from: successorHorizon.startDate, until: end)
+        } else {
+            successorCompletions = try completedTaskManager.fetchAll()
+        }
         let mutation = schedulingService.makeSkipSuccessorMutation(
             task: task,
             skippedOccurrence: scheduledTask,
@@ -171,7 +187,7 @@ final class CleaningScheduleCoordinator {
             input: SchedulingInput(
                 tasks: try roomTaskManager.fetchAll(),
                 scheduledTasks: occurrences,
-                completedTasks: try completedTaskManager.fetchAll(),
+                completedTasks: successorCompletions,
                 skippedTasks: skipHistory,
                 today: successorStart,
                 dailyLimit: dailyLimit,
@@ -256,10 +272,13 @@ final class CleaningScheduleCoordinator {
             return updated
         }
         let updatesByID = Dictionary(incompleteOccurrences.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let tasks = try roomTaskManager.fetchAll()
+        let revisedOccurrences = allOccurrences.map { updatesByID[$0.id] ?? $0 }
         let mutation = schedulingService.makeMutation(input: SchedulingInput(
-            tasks: try roomTaskManager.fetchAll(),
-            scheduledTasks: allOccurrences.map { updatesByID[$0.id] ?? $0 },
-            completedTasks: try completedTaskManager.fetchAll(),
+            tasks: tasks,
+            scheduledTasks: revisedOccurrences,
+            completedTasks: try completionLoader.load(tasks: tasks, occurrences: revisedOccurrences,
+                                                       today: tomorrow, calendar: calendar),
             skippedTasks: try skippedTaskManager.fetchAll(),
             today: tomorrow,
             dailyLimit: dailyLimit,
@@ -302,10 +321,21 @@ extension CleaningScheduleCoordinator {
         guard schedulingService.hasValidChain(for: task.id, in: occurrences) else {
             throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
         }
+        let completions: [CompletedTask]
+        if let targetEnd = calendar.date(byAdding: .day, value: 1, to: targetDate) {
+            let completedIDs = occurrences.filter {
+                $0.status == .completed && $0.scheduledDate >= targetDate && $0.scheduledDate < targetEnd
+            }.map(\.id)
+            completions = try completedTaskManager.fetchForSchedule(
+                from: targetDate, until: targetEnd, occurrenceIDs: completedIDs
+            )
+        } else {
+            completions = try completedTaskManager.fetchAll()
+        }
         try schedulingService.validateReschedule(
             task: task, targetDate: targetDate,
             input: SchedulingInput(
-                tasks: tasks, scheduledTasks: occurrences, completedTasks: try completedTaskManager.fetchAll(),
+                tasks: tasks, scheduledTasks: occurrences, completedTasks: completions,
                 skippedTasks: [], today: rescheduledAt, dailyLimit: dailyLimit, calendar: calendar
             )
         )
