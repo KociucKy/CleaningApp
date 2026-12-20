@@ -8,25 +8,30 @@ final class DailyScheduleLimitService {
     // MARK: - Properties
 
     private let coordinator: CleaningScheduleCoordinator
+    private let transaction: LimitPlanTransactionManager
     private let store: any UserDefaultsStorable
 
     // MARK: - Init
 
-    init(coordinator: CleaningScheduleCoordinator, store: any UserDefaultsStorable = UserDefaultsStore.standard) {
+    init(coordinator: CleaningScheduleCoordinator, transaction: LimitPlanTransactionManager,
+         store: any UserDefaultsStorable = UserDefaultsStore.standard) {
         self.coordinator = coordinator
+        self.transaction = transaction
         self.store = store
     }
 
     // MARK: - Methods
 
-    func currentLimit() -> Int {
-        store.get(.dailyScheduleLimit)
+    func currentLimit() throws -> Int {
+        try transaction.fetchLimit() ?? store.get(.dailyScheduleLimit)
     }
 
-    func update(_ limit: Int, today: Date) throws {
+    @discardableResult
+    func update(_ limit: Int, today: Date) throws -> Int {
         let updatedLimit = min(max(limit, 5), 120)
-        guard updatedLimit != currentLimit() else { return }
-        try coordinator.replan(today: today, dailyLimit: updatedLimit)
-        store.set(updatedLimit, for: .dailyScheduleLimit)
+        guard updatedLimit != (try currentLimit()) else { return updatedLimit }
+        let mutation = try coordinator.makeReplanMutation(today: today, dailyLimit: updatedLimit)
+        try transaction.apply(limit: updatedLimit, schedule: mutation)
+        return updatedLimit
     }
 }

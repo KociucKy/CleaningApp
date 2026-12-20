@@ -16,7 +16,7 @@ protocol ScheduleInteractor {
 	func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws
 	func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func refreshSchedule(today: Date, dailyLimit: Int) throws -> ScheduleMutation
-	func dailyScheduleLimit() -> Int
+	func dailyScheduleLimit() throws -> Int
 }
 
 extension CoreInteractor: ScheduleInteractor {}

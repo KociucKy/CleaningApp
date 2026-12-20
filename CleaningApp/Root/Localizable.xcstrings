@@ -3293,6 +3293,18 @@
         "pl" : { "stringUnit" : { "state" : "translated", "value" : "Tego zadania nie można już przełożyć." } }
       }
     },
+    "settings.schedule.load_failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not load the daily limit. Please try again." } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Nie udało się wczytać dziennego limitu. Spróbuj ponownie." } }
+      }
+    },
+    "settings.schedule.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } },
+        "pl" : { "stringUnit" : { "state" : "translated", "value" : "Spróbuj ponownie" } }
+      }
+    },
     "settings.schedule.preserved_tasks" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Moved and carried-over tasks stay in place and may exceed the new limit. Other tasks may move or wait until a later week." } },

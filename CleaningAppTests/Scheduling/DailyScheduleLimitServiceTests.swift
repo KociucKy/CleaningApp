@@ -9,14 +9,46 @@ import UserDefaultsKit
 @MainActor
 struct DailyScheduleLimitServiceTests {
     @Test(arguments: [(-20, 5), (500, 120)])
-    func updateClampsAndReplansBeforeSaving(requested: Int, expected: Int) throws {
+    func updateClampsAndCommitsThePlanAndLimit(requested: Int, expected: Int) throws {
         let fixture = Fixture()
 
         try fixture.service.update(requested, today: fixture.today)
 
         #expect(fixture.scheduled.applyCount == 1)
         #expect(fixture.scheduled.limitDuringApply == 30)
-        #expect(fixture.service.currentLimit() == expected)
+        #expect(try fixture.service.currentLimit() == expected)
+    }
+
+    @Test func legacyValueIsUsedUntilTheFirstAtomicUpdate() throws {
+        let fixture = Fixture()
+        fixture.store.set(45, for: .dailyScheduleLimit)
+        #expect(try fixture.service.currentLimit() == 45)
+
+        try fixture.service.update(20, today: fixture.today)
+        fixture.store.set(60, for: .dailyScheduleLimit)
+        let reopened = DailyScheduleLimitService(
+            coordinator: fixture.coordinator,
+            transaction: LimitPlanTransactionManager(repository: fixture.transactionRepository),
+            store: fixture.store
+        )
+        #expect(try reopened.currentLimit() == 20)
+        try reopened.update(20, today: fixture.today)
+        #expect(fixture.scheduled.applyCount == 1)
+    }
+
+    @Test func failedLimitReadDoesNotFallBackOrModifyThePlan() throws {
+        let fixture = Fixture()
+        fixture.store.set(45, for: .dailyScheduleLimit)
+        let service = DailyScheduleLimitService(
+            coordinator: fixture.coordinator,
+            transaction: LimitPlanTransactionManager(repository: FailingLimitRepository()),
+            store: fixture.store
+        )
+
+        #expect(throws: TestError.failed) { try service.currentLimit() }
+        #expect(throws: TestError.failed) { try service.update(20, today: fixture.today) }
+        #expect(fixture.scheduled.applyCount == 0)
+        #expect(fixture.store.get(.dailyScheduleLimit) == 45)
     }
 
     @Test func unchangedLimitDoesNotReplanIncludingAfterClamping() throws {
@@ -26,7 +58,7 @@ struct DailyScheduleLimitServiceTests {
         try fixture.service.update(-1, today: fixture.today)
 
         #expect(fixture.scheduled.applyCount == 0)
-        #expect(fixture.service.currentLimit() == 5)
+        #expect(try fixture.service.currentLimit() == 5)
     }
 
     @Test func failedReplanPreservesTheSettingAndExistingSchedule() throws {
@@ -40,7 +72,7 @@ struct DailyScheduleLimitServiceTests {
         }
 
         #expect(fixture.scheduled.applyCount == 1)
-        #expect(fixture.service.currentLimit() == 30)
+        #expect(try fixture.service.currentLimit() == 30)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.statusEncoded
             == ScheduledTaskStatus.planned.rawValue)
     }
@@ -62,7 +94,7 @@ struct DailyScheduleLimitServiceTests {
 
         try fixture.service.update(10, today: fixture.today)
 
-        #expect(fixture.service.currentLimit() == 10)
+        #expect(try fixture.service.currentLimit() == 10)
         #expect(try fixture.occurrences.fetchSingle(for: original.id)?.status == .cancelled)
         #expect(try fixture.occurrences.fetchSingle(for: moved.id) == moved)
         let replacement = try #require(fixture.occurrences.fetchAll().first {
@@ -74,6 +106,12 @@ struct DailyScheduleLimitServiceTests {
     private enum TestError: Error { case failed }
 
     @MainActor
+    private struct FailingLimitRepository: LimitPlanTransactionRepository {
+        func fetchLimit() throws -> Int? { throw TestError.failed }
+        func apply(limit: Int, schedule: ScheduleMutation) throws { throw TestError.failed }
+    }
+
+    @MainActor
     private final class Fixture {
         let today = Date(timeIntervalSince1970: 1_792_411_200)
         let store: MockUserDefaultsStore
@@ -81,6 +119,8 @@ struct DailyScheduleLimitServiceTests {
         let tasks: RoomTaskManager
         let scheduled: TrackingScheduledRepository
         let occurrences: ScheduledTaskManager
+        let coordinator: CleaningScheduleCoordinator
+        let transactionRepository: MockLimitPlanTransactionRepository
         let service: DailyScheduleLimitService
 
         init() {
@@ -111,7 +151,14 @@ struct DailyScheduleLimitServiceTests {
             self.tasks = tasks
             self.scheduled = scheduled
             self.occurrences = occurrences
-            service = DailyScheduleLimitService(coordinator: coordinator, store: store)
+            self.coordinator = coordinator
+            let transactionRepository = MockLimitPlanTransactionRepository(scheduled: scheduled)
+            self.transactionRepository = transactionRepository
+            service = DailyScheduleLimitService(
+                coordinator: coordinator,
+                transaction: LimitPlanTransactionManager(repository: transactionRepository),
+                store: store
+            )
         }
     }
 

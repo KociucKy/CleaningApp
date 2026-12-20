@@ -148,17 +148,21 @@ struct CoreInteractorScheduleTests {
         )
         container.register(CleaningScheduleCoordinator.self, service: coordinator)
         container.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
-            coordinator: coordinator, store: MockUserDefaultsStore()
+            coordinator: coordinator,
+            transaction: LimitPlanTransactionManager(
+                repository: MockLimitPlanTransactionRepository(scheduled: FailingScheduledRepository())
+            ),
+            store: MockUserDefaultsStore()
         ))
         let interactor = CoreInteractor(container: container)
-        let before = interactor.dailyScheduleLimit()
+        let before = try interactor.dailyScheduleLimit()
         let proposed = before == 30 ? 35 : 30
 
         #expect(throws: TestError.failed) {
             try interactor.updateDailyScheduleLimit(proposed)
         }
 
-        #expect(interactor.dailyScheduleLimit() == before)
+        #expect(try interactor.dailyScheduleLimit() == before)
     }
 
     private enum TestError: Error { case failed }

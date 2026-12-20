@@ -26,6 +26,7 @@ struct Dependencies {
 			for: RoomEntity.self,
 			RoomTaskEntity.self,
 			ScheduledTaskEntity.self,
+			ScheduleSettingsEntity.self,
 			SkippedTaskEntity.self,
 			CompletedTaskEntity.self
 		)
@@ -57,7 +58,7 @@ struct Dependencies {
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
 		dependencyContainer.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
-			coordinator: cleaningScheduleCoordinator
+			coordinator: cleaningScheduleCoordinator, transaction: services.dailyLimitTransaction
 		))
 		dependencyContainer.register(ScheduleReadService.self, service: ScheduleReadService(
 			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
@@ -131,6 +132,9 @@ struct Dependencies {
 						rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
 					)
 				),
+				dailyLimitTransaction: LimitPlanTransactionManager(
+					repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository)
+				),
 				notificationScheduler: mockNotificationScheduler,
 				onboardingState: OnboardingState()
 			)
@@ -163,6 +167,9 @@ struct Dependencies {
 				roomStructureTransaction: RoomPlanTransactionManager(
 					repository: SwiftDataRoomPlanTransactionRepository(container: modelContainer)
 				),
+				dailyLimitTransaction: LimitPlanTransactionManager(
+					repository: SwiftDataLimitPlanTransactionRepository(container: modelContainer)
+				),
 				notificationScheduler: NotificationScheduler(),
 				onboardingState: OnboardingState()
 			)
@@ -188,6 +195,7 @@ struct Dependencies {
 		let skipTransaction: SkipTransactionManager
 		let taskScheduleTransaction: TaskPlanTransactionManager
 		let roomStructureTransaction: RoomPlanTransactionManager
+		let dailyLimitTransaction: LimitPlanTransactionManager
 		let notificationScheduler: any NotificationScheduling
 		let onboardingState: OnboardingState
 
@@ -226,6 +234,7 @@ final class DevPreview {
 	let completionTransaction: CompletionTransactionManager
 	let taskScheduleTransaction: TaskPlanTransactionManager
 	let roomStructureTransaction: RoomPlanTransactionManager
+	let dailyLimitTransaction: LimitPlanTransactionManager
 	let onboardingState: OnboardingState
 	let onboardingFlowState: OnboardingFlowState
 
@@ -239,7 +248,7 @@ final class DevPreview {
 		container.register(SchedulingService.self, service: schedulingService)
 		container.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
 		container.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
-			coordinator: cleaningScheduleCoordinator
+			coordinator: cleaningScheduleCoordinator, transaction: dailyLimitTransaction
 		))
 		container.register(ScheduleReadService.self, service: ScheduleReadService(
 			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
@@ -280,6 +289,9 @@ final class DevPreview {
 			roomRepository: roomRepository
 		)
 		let scheduledRepository = MockScheduledTaskRepository()
+		dailyLimitTransaction = LimitPlanTransactionManager(
+			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository)
+		)
 		let completedRepository = MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = TaskPlanTransactionManager(repository: MockTaskPlanTransactionRepository(

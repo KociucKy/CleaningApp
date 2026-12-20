@@ -5,8 +5,8 @@ import NavigationKit
 
 @MainActor
 protocol SettingsInteractor {
-	func dailyScheduleLimit() -> Int
-	func updateDailyScheduleLimit(_ dailyLimit: Int) throws
+	func dailyScheduleLimit() throws -> Int
+	func updateDailyScheduleLimit(_ dailyLimit: Int) throws -> Int
 }
 
 extension CoreInteractor: SettingsInteractor {}

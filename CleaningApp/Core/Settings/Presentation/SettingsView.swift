@@ -1,6 +1,7 @@
 import NavigationKit
 import SwiftUI
 
+@MainActor
 struct SettingsView: View {
 	// MARK: - Properties
 
@@ -11,15 +12,20 @@ struct SettingsView: View {
 	var body: some View {
 		Form {
 			Section {
-				Stepper(
-					"Daily limit: \(presenter.dailyScheduleLimit) min",
-					value: Binding(
-						get: { presenter.dailyScheduleLimit },
-						set: presenter.updateDailyScheduleLimit
-					),
-					in: 5 ... 120,
-					step: 5
-				)
+				if presenter.scheduleLimitLoadFailed {
+					Text("settings.schedule.load_failed")
+					Button("settings.schedule.retry", action: presenter.fetchSettings)
+				} else if presenter.hasLoadedScheduleLimit {
+					Stepper(
+						"Daily limit: \(presenter.dailyScheduleLimit) min",
+						value: Binding(
+							get: { presenter.dailyScheduleLimit },
+							set: presenter.updateDailyScheduleLimit
+						),
+						in: 5 ... 120,
+						step: 5
+					)
+				}
 			} header: {
 				Text("Schedule")
 			} footer: {

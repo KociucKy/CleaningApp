@@ -1,0 +1,205 @@
+import Foundation
+import SwiftData
+import Testing
+import UserDefaultsKit
+@testable import CleaningApp
+
+// MARK: - DailyScheduleLimitTransactionTests
+
+@Suite(.tags(.home, .critical))
+@MainActor
+struct DailyScheduleLimitTransactionTests {
+    @Test func serviceUpdatesTheSwiftDataLimitAndPlanInOneTransaction() throws {
+        let container = try ModelContainer(
+            for: RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self, SkippedTaskEntity.self,
+            CompletedTaskEntity.self, ScheduleSettingsEntity.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let roomRepository = SwiftDataRoomRepository(container: container)
+        let rooms = RoomManager(repository: roomRepository)
+        let tasks = RoomTaskManager(taskRepository: SwiftDataRoomTaskRepository(container: container),
+                                    roomRepository: roomRepository)
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let completed = CompletedTaskManager(repository: SwiftDataCompletedTaskRepository(container: container))
+        let skipped = SkippedTaskManager(repository: SwiftDataSkippedTaskRepository(container: container))
+        let completionTransaction = CompletionTransactionManager(
+            repository: SwiftDataCompletionTransactionRepository(container: container)
+        )
+        let completionService = CompletionReconciliationService(
+            roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
+            skippedTaskManager: skipped, completionTransaction: completionTransaction
+        )
+        let coordinator = CleaningScheduleCoordinator(
+            roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
+            skippedTaskManager: skipped, completionService: completionService,
+            skipTransaction: SkipTransactionManager(
+                repository: SwiftDataSkipTransactionRepository(container: container)
+            )
+        )
+        let transaction = LimitPlanTransactionManager(
+            repository: SwiftDataLimitPlanTransactionRepository(container: container)
+        )
+        let legacyStore = MockUserDefaultsStore()
+        legacyStore.set(45, for: .dailyScheduleLimit)
+        let service = DailyScheduleLimitService(coordinator: coordinator, transaction: transaction, store: legacyStore)
+        let today = Date(timeIntervalSince1970: 1_792_411_200)
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .timesPerWeek(1),
+                            estimatedDuration: .fifteenMinutes, createdAt: today)
+        try rooms.save(room)
+        try tasks.save(task)
+        let original = ScheduledTask(taskId: task.id, scheduledDate: today)
+        try scheduled.save(original)
+
+        #expect(try service.currentLimit() == 45)
+        try service.update(20, today: today)
+
+        #expect(try service.currentLimit() == 20)
+        #expect(legacyStore.get(.dailyScheduleLimit) == 45)
+        #expect(try scheduled.fetchSingle(for: original.id)?.status == .cancelled)
+        #expect(try scheduled.fetchAll().contains { $0.taskId == task.id && $0.status == .planned })
+    }
+
+    @Test func swiftDataCommitsLimitAndScheduleTogether() throws {
+        let container = try makeContainer()
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+        var occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        try scheduled.save(occurrence)
+        occurrence.status = .cancelled
+        let replacement = ScheduledTask(taskId: occurrence.taskId, scheduledDate: Date())
+
+        try transaction.apply(limit: 20, schedule: ScheduleMutation(
+            occurrencesToCreate: [replacement], occurrencesToUpdate: [occurrence]
+        ))
+
+        #expect(try transaction.fetchLimit() == 20)
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .cancelled)
+        #expect(try scheduled.fetchSingle(for: replacement.id)?.status == .planned)
+    }
+
+    @Test(arguments: [false, true])
+    func failedScheduleWriteLeavesThePreviousLimitAndPlan(hasStoredLimit: Bool) throws {
+        let container = try makeContainer()
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+        var occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        try scheduled.save(occurrence)
+        if hasStoredLimit { try transaction.apply(limit: 30, schedule: ScheduleMutation()) }
+        occurrence.status = .cancelled
+
+        #expect(throws: CleaningScheduleCoordinatorError.duplicateScheduledTask) {
+            try transaction.apply(limit: 20, schedule: ScheduleMutation(
+                occurrencesToCreate: [occurrence], occurrencesToUpdate: [occurrence]
+            ))
+        }
+
+        #expect(try transaction.fetchLimit() == (hasStoredLimit ? 30 : nil))
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+    }
+
+    @Test func settingsFailureRollsBackScheduleUpdates() throws {
+        let container = try makeContainer()
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+        var occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        try scheduled.save(occurrence)
+        container.mainContext.insert(ScheduleSettingsEntity(dailyLimit: 30))
+        container.mainContext.insert(ScheduleSettingsEntity(dailyLimit: 40))
+        try container.mainContext.save()
+        occurrence.status = .cancelled
+
+        #expect(throws: CleaningScheduleCoordinatorError.inconsistentScheduleSettings) {
+            try transaction.apply(limit: 20, schedule: ScheduleMutation(occurrencesToUpdate: [occurrence]))
+        }
+
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(try container.mainContext.fetch(FetchDescriptor<ScheduleSettingsEntity>()).count == 2)
+    }
+
+    @Test func pendingContextChangesAreNotCommittedOrRolledBack() throws {
+        let container = try makeContainer()
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        let occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        try scheduled.save(occurrence)
+        let id = occurrence.id
+        let descriptor = FetchDescriptor<ScheduledTaskEntity>(predicate: #Predicate { $0.id == id })
+        let entity = try #require(container.mainContext.fetch(descriptor).first)
+        entity.statusEncoded = ScheduledTaskStatus.skipped.rawValue
+        let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+
+        #expect(throws: CleaningScheduleCoordinatorError.pendingPersistenceChanges) {
+            try transaction.apply(limit: 20, schedule: ScheduleMutation())
+        }
+        #expect(container.mainContext.hasChanges)
+        #expect(entity.statusEncoded == ScheduledTaskStatus.skipped.rawValue)
+        #expect(try transaction.fetchLimit() == nil)
+        container.mainContext.rollback()
+    }
+
+    @Test func existingStoreMigratesAndAtomicChangesSurviveReopening() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("schedule.store")
+        let occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
+        try writeLegacyStore(at: url, occurrence: occurrence)
+        try updateMigratedStore(at: url, occurrence: occurrence)
+
+        let container = try persistentContainer(at: url, includeSettings: true)
+        let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+        let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+        #expect(try transaction.fetchLimit() == 20)
+        #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .cancelled)
+        let rooms = try container.mainContext.fetch(FetchDescriptor<RoomEntity>())
+        let tasks = try container.mainContext.fetch(FetchDescriptor<RoomTaskEntity>())
+        #expect(rooms.count == 1)
+        #expect(tasks.first?.id == occurrence.taskId)
+        #expect(tasks.first?.room?.id == rooms.first?.id)
+        #expect(try container.mainContext.fetch(FetchDescriptor<CompletedTaskEntity>()).count == 1)
+        #expect(try container.mainContext.fetch(FetchDescriptor<SkippedTaskEntity>()).count == 1)
+    }
+
+    private func writeLegacyStore(at url: URL, occurrence: ScheduledTask) throws {
+        try autoreleasepool {
+            let container = try persistentContainer(at: url, includeSettings: false)
+            let room = RoomEntity(name: "Kitchen", icon: "fork.knife")
+            let task = RoomTaskEntity(id: occurrence.taskId, name: "Counters", room: room,
+                                      frequencyEncoded: FrequencyEncoder().encode(.daily), estimatedDuration: 15)
+            container.mainContext.insert(room)
+            container.mainContext.insert(task)
+            container.mainContext.insert(ScheduledTaskMapper().toEntity(occurrence))
+            container.mainContext.insert(CompletedTaskEntity(taskId: task.id, roomId: room.id))
+            container.mainContext.insert(SkippedTaskEntity(taskId: task.id, originalDate: occurrence.scheduledDate))
+            try container.mainContext.save()
+        }
+    }
+
+    private func updateMigratedStore(at url: URL, occurrence: ScheduledTask) throws {
+        try autoreleasepool {
+            let container = try persistentContainer(at: url, includeSettings: true)
+            let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
+            let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
+            #expect(try transaction.fetchLimit() == nil)
+            var stored = try #require(try scheduled.fetchSingle(for: occurrence.id))
+            stored.status = .cancelled
+            try transaction.apply(limit: 20, schedule: ScheduleMutation(occurrencesToUpdate: [stored]))
+        }
+    }
+
+    private func makeContainer() throws -> ModelContainer {
+        try ModelContainer(for: ScheduledTaskEntity.self, ScheduleSettingsEntity.self,
+                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    private func persistentContainer(at url: URL, includeSettings: Bool) throws -> ModelContainer {
+        var types: [any PersistentModel.Type] = [
+            RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self, SkippedTaskEntity.self,
+            CompletedTaskEntity.self
+        ]
+        if includeSettings { types.insert(ScheduleSettingsEntity.self, at: 3) }
+        let schema = Schema(types)
+        let configuration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        return try ModelContainer(for: schema, configurations: configuration)
+    }
+}

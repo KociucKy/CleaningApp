@@ -118,11 +118,12 @@ struct CoreInteractor {
 		try cleaningScheduleCoordinator.ensureCurrent(today: today, dailyLimit: dailyScheduleLimit())
 	}
 
-	func dailyScheduleLimit() -> Int {
-		dailyScheduleLimitService.currentLimit()
+	func dailyScheduleLimit() throws -> Int {
+		try dailyScheduleLimitService.currentLimit()
 	}
 
-	func updateDailyScheduleLimit(_ dailyLimit: Int) throws {
+	@discardableResult
+	func updateDailyScheduleLimit(_ dailyLimit: Int) throws -> Int {
 		try dailyScheduleLimitService.update(dailyLimit, today: Date())
 	}
 
