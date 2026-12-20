@@ -17,6 +17,29 @@ struct SchedulePresenterTests {
 
     // MARK: - Tests
 
+    @Test func refreshIfChangedReloadsOnceAndRetriesFailedReads() throws {
+        let today = try makeDate(day: 25)
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: today)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        presenter.ensureSchedule(today: today, calendar: calendar)
+        #expect(interactor.fetchCount == 1)
+
+        presenter.refreshIfChanged(today: today, calendar: calendar)
+        #expect(interactor.fetchCount == 1)
+        interactor.scheduleRevision += 1
+        interactor.fetchError = "failed"
+        presenter.refreshIfChanged(today: today, calendar: calendar)
+        #expect(interactor.fetchCount == 2)
+        #expect(presenter.scheduleLoadError != nil)
+
+        interactor.fetchError = nil
+        presenter.refreshIfChanged(today: today, calendar: calendar)
+        #expect(interactor.fetchCount == 3)
+        #expect(presenter.scheduleLoadError == nil)
+        presenter.refreshIfChanged(today: today, calendar: calendar)
+        #expect(interactor.fetchCount == 3)
+    }
+
     @Test func ensureSchedule_preservesAnActivePlan() throws {
         let today = try makeDate(day: 25)
         let interactor = TestInteractor(
@@ -328,6 +351,7 @@ private extension SchedulePresenterTests {
     // MARK: - Test Doubles
 
     private final class TestInteractor: ScheduleInteractor {
+        var scheduleRevision = 0
         private(set) var scheduledTasks: [ScheduledTask]
         var rooms: [Room] = []
         var roomTasks: [RoomTask] = []

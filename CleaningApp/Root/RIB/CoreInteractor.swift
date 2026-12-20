@@ -14,6 +14,7 @@ struct CoreInteractor {
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	private let dailyScheduleLimitService: DailyScheduleLimitService
 	private let scheduleReadService: ScheduleReadService
+	private let scheduleChanges: ScheduleChangeTracker
 	private let taskScheduleUpdateService: TaskScheduleUpdateService
 	private let roomStructureScheduleService: RoomStructureScheduleService
 	private let completionHistoryService: CompletionHistoryService
@@ -24,6 +25,10 @@ struct CoreInteractor {
 
 	var onboardingCompletionToken: Int {
 		onboardingState.completionToken
+	}
+
+	var scheduleRevision: Int {
+		scheduleChanges.revision
 	}
 
 	// MARK: - Init
@@ -37,6 +42,7 @@ struct CoreInteractor {
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
 		dailyScheduleLimitService = container.resolve(DailyScheduleLimitService.self)!
 		scheduleReadService = container.resolve(ScheduleReadService.self)!
+		scheduleChanges = container.resolve(ScheduleChangeTracker.self)!
 		taskScheduleUpdateService = container.resolve(TaskScheduleUpdateService.self)!
 		roomStructureScheduleService = container.resolve(RoomStructureScheduleService.self)!
 		completionHistoryService = container.resolve(CompletionHistoryService.self)!

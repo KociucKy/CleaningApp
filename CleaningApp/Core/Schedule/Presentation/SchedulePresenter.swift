@@ -7,9 +7,12 @@ final class SchedulePresenter {
 
 	private let interactor: any ScheduleInteractor
 	private let router: any ScheduleRouter
+	private var lastReadRevision: Int?
 	private(set) var tasksByWeekday: [ScheduleWeekday: [ScheduleTaskRow]] = [:]
 	private(set) var currentWeekday: ScheduleWeekday = .monday
 	private(set) var scheduleLoadError: String?
+
+	var scheduleRevision: Int { interactor.scheduleRevision }
 
 	// MARK: - Init
 
@@ -39,6 +42,7 @@ final class SchedulePresenter {
 				))
 			}
 			scheduleLoadError = nil
+			lastReadRevision = interactor.scheduleRevision
 			return snapshot.hasUpcomingPlannedTasks
 		} catch {
 			scheduleLoadError = loadErrorMessage
@@ -54,6 +58,11 @@ final class SchedulePresenter {
 			return
 		}
 		fetchSchedule(today: today, calendar: calendar)
+	}
+
+	func refreshIfChanged(today: Date, calendar: Calendar = .current) {
+		guard lastReadRevision != scheduleRevision else { return }
+		ensureSchedule(today: today, calendar: calendar)
 	}
 
 	private var loadErrorMessage: String {

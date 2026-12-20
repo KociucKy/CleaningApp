@@ -2,6 +2,7 @@ import Foundation
 
 @MainActor
 protocol ScheduleInteractor {
+	var scheduleRevision: Int { get }
 	func ensureScheduleCurrent(today: Date) throws
 	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws

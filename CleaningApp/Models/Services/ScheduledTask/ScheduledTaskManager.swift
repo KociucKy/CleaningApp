@@ -8,6 +8,7 @@ final class ScheduledTaskManager {
 
     private let repository: any ScheduledTaskRepository
     private let mapper: ScheduledTaskMapper
+    private let changes: ScheduleChangeTracker?
 
     #if MOCK
     var mockRepository: MockScheduledTaskRepository? { repository as? MockScheduledTaskRepository }
@@ -17,10 +18,12 @@ final class ScheduledTaskManager {
 
     init(
         repository: any ScheduledTaskRepository,
-        mapper: ScheduledTaskMapper = ScheduledTaskMapper()
+        mapper: ScheduledTaskMapper = ScheduledTaskMapper(),
+        changes: ScheduleChangeTracker? = nil
     ) {
         self.repository = repository
         self.mapper = mapper
+        self.changes = changes
     }
 
     // MARK: - Methods
@@ -73,14 +76,17 @@ final class ScheduledTaskManager {
 
     func save(_ item: ScheduledTask) throws {
         try repository.save(mapper.toEntity(item))
+        changes?.didChange()
     }
 
     func update(_ item: ScheduledTask) throws {
         try repository.update(mapper.toEntity(item))
+        changes?.didChange()
     }
 
     func delete(_ item: ScheduledTask) throws {
         try repository.delete(mapper.toEntity(item))
+        changes?.didChange()
     }
 
     func apply(_ mutation: ScheduleMutation) throws {
@@ -88,5 +94,8 @@ final class ScheduledTaskManager {
             updates: mutation.occurrencesToUpdate.map(mapper.toEntity),
             insertions: mutation.occurrencesToCreate.map(mapper.toEntity)
         )
+        if !mutation.occurrencesToUpdate.isEmpty || !mutation.occurrencesToCreate.isEmpty {
+            changes?.didChange()
+        }
     }
 }

@@ -357,6 +357,7 @@ struct CompletionReconciliationTests {
     }
 
     private struct ScheduleTestInteractor: ScheduleInteractor {
+        var scheduleRevision: Int { 0 }
         let fixture: Fixture
         func ensureScheduleCurrent(today: Date) throws {}
         func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {

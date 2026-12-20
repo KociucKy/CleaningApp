@@ -79,6 +79,12 @@ struct ScheduleView: View {
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab { refreshSchedule() }
 		}
+		.onChange(of: presenter.scheduleRevision) { _, _ in
+			if scenePhase == .active, isSelectedTab { presenter.refreshIfChanged(today: Date()) }
+		}
+		.onChange(of: selectedTab) { _, _ in
+			if scenePhase == .active, isSelectedTab { presenter.refreshIfChanged(today: Date()) }
+		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
 			if scenePhase == .active, isSelectedTab { refreshSchedule() }
 		}

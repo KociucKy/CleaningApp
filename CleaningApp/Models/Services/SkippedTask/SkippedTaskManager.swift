@@ -6,6 +6,7 @@ final class SkippedTaskManager {
 
 	private let repository: any SkippedTaskRepository
 	private let mapper: SkippedTaskMapper
+	private let changes: ScheduleChangeTracker?
 
 	#if MOCK
 	var mockRepository: MockSkippedTaskRepository? { repository as? MockSkippedTaskRepository }
@@ -15,10 +16,12 @@ final class SkippedTaskManager {
 
 	init(
 		repository: any SkippedTaskRepository,
-		mapper: SkippedTaskMapper = SkippedTaskMapper()
+		mapper: SkippedTaskMapper = SkippedTaskMapper(),
+		changes: ScheduleChangeTracker? = nil
 	) {
 		self.repository = repository
 		self.mapper = mapper
+		self.changes = changes
 	}
 
 	// MARK: - Methods
@@ -36,10 +39,12 @@ final class SkippedTaskManager {
 	func save(_ item: SkippedTask) throws {
 		let entity = mapper.toEntity(item)
 		try repository.save(entity)
+		changes?.didChange()
 	}
 
 	func delete(_ item: SkippedTask) throws {
 		let entity = mapper.toEntity(item)
 		try repository.delete(entity)
+		changes?.didChange()
 	}
 }

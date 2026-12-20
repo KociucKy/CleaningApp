@@ -21,6 +21,7 @@ struct Dependencies {
 		let onboardingFlowState = OnboardingFlowState()
 		let completionTrendService = CompletionTrendService()
 		let schedulingService = SchedulingService()
+		let scheduleChanges = ScheduleChangeTracker()
 		// swiftlint:disable:next force_try
 		let modelContainer = try! ModelContainer(
 			for: RoomEntity.self,
@@ -32,7 +33,8 @@ struct Dependencies {
 		)
 		let services = Self.makePersistenceServices(
 			config: config,
-			modelContainer: modelContainer
+			modelContainer: modelContainer,
+			scheduleChanges: scheduleChanges
 		)
 
 		let completionReconciliationService = CompletionReconciliationService(
@@ -55,6 +57,7 @@ struct Dependencies {
 
 		let dependencyContainer = DependencyContainer()
 		services.register(in: dependencyContainer)
+		dependencyContainer.register(ScheduleChangeTracker.self, service: scheduleChanges)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
 		dependencyContainer.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
@@ -88,7 +91,8 @@ struct Dependencies {
 
 	private static func makePersistenceServices(
 		config: BuildConfiguration,
-		modelContainer: ModelContainer
+		modelContainer: ModelContainer,
+		scheduleChanges: ScheduleChangeTracker
 	) -> PersistenceServices {
 		switch config {
 		case .mock:
@@ -104,36 +108,36 @@ struct Dependencies {
 					roomRepository: roomRepository
 				),
 				scheduledTaskManager: ScheduledTaskManager(
-					repository: scheduledRepository
+					repository: scheduledRepository, changes: scheduleChanges
 				),
 				completedTaskManager: CompletedTaskManager(
 					repository: completedRepository
 				),
 				skippedTaskManager: SkippedTaskManager(
-					repository: skippedRepository
+					repository: skippedRepository, changes: scheduleChanges
 				),
 				completionTransaction: CompletionTransactionManager(
 					repository: MockCompletionTransactionRepository(
 						scheduledRepository: scheduledRepository, completedRepository: completedRepository
-					)
+					), changes: scheduleChanges
 				),
 				skipTransaction: SkipTransactionManager(
 					repository: MockSkipTransactionRepository(
 						scheduledRepository: scheduledRepository, skippedRepository: skippedRepository
-					)
+					), changes: scheduleChanges
 				),
 				taskScheduleTransaction: TaskPlanTransactionManager(
 					repository: MockTaskPlanTransactionRepository(
 						tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
-					)
+					), changes: scheduleChanges
 				),
 				roomStructureTransaction: RoomPlanTransactionManager(
 					repository: MockRoomPlanTransactionRepository(
 						rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
-					)
+					), changes: scheduleChanges
 				),
 				dailyLimitTransaction: LimitPlanTransactionManager(
-					repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository)
+					repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository), changes: scheduleChanges
 				),
 				notificationScheduler: mockNotificationScheduler,
 				onboardingState: OnboardingState()
@@ -147,28 +151,28 @@ struct Dependencies {
 					roomRepository: roomRepository
 				),
 				scheduledTaskManager: ScheduledTaskManager(
-					repository: SwiftDataScheduledTaskRepository(container: modelContainer)
+					repository: SwiftDataScheduledTaskRepository(container: modelContainer), changes: scheduleChanges
 				),
 				completedTaskManager: CompletedTaskManager(
 					repository: SwiftDataCompletedTaskRepository(container: modelContainer)
 				),
 				skippedTaskManager: SkippedTaskManager(
-					repository: SwiftDataSkippedTaskRepository(container: modelContainer)
+					repository: SwiftDataSkippedTaskRepository(container: modelContainer), changes: scheduleChanges
 				),
 				completionTransaction: CompletionTransactionManager(
-					repository: SwiftDataCompletionTransactionRepository(container: modelContainer)
+					repository: SwiftDataCompletionTransactionRepository(container: modelContainer), changes: scheduleChanges
 				),
 				skipTransaction: SkipTransactionManager(
-					repository: SwiftDataSkipTransactionRepository(container: modelContainer)
+					repository: SwiftDataSkipTransactionRepository(container: modelContainer), changes: scheduleChanges
 				),
 				taskScheduleTransaction: TaskPlanTransactionManager(
-					repository: SwiftDataTaskPlanTransactionRepository(container: modelContainer)
+					repository: SwiftDataTaskPlanTransactionRepository(container: modelContainer), changes: scheduleChanges
 				),
 				roomStructureTransaction: RoomPlanTransactionManager(
-					repository: SwiftDataRoomPlanTransactionRepository(container: modelContainer)
+					repository: SwiftDataRoomPlanTransactionRepository(container: modelContainer), changes: scheduleChanges
 				),
 				dailyLimitTransaction: LimitPlanTransactionManager(
-					repository: SwiftDataLimitPlanTransactionRepository(container: modelContainer)
+					repository: SwiftDataLimitPlanTransactionRepository(container: modelContainer), changes: scheduleChanges
 				),
 				notificationScheduler: NotificationScheduler(),
 				onboardingState: OnboardingState()
@@ -237,10 +241,12 @@ final class DevPreview {
 	let dailyLimitTransaction: LimitPlanTransactionManager
 	let onboardingState: OnboardingState
 	let onboardingFlowState: OnboardingFlowState
+	let scheduleChanges: ScheduleChangeTracker
 
 	var container: DependencyContainer {
 		let container = DependencyContainer()
 		container.register(RoomManager.self, service: roomManager)
+		container.register(ScheduleChangeTracker.self, service: scheduleChanges)
 		container.register(RoomTaskManager.self, service: roomTaskManager)
 		container.register(ScheduledTaskManager.self, service: scheduledTaskManager)
 		container.register(CompletedTaskManager.self, service: completedTaskManager)
@@ -279,6 +285,8 @@ final class DevPreview {
 	// MARK: - Init
 
 	init() {
+		let scheduleChanges = ScheduleChangeTracker()
+		self.scheduleChanges = scheduleChanges
 		let roomRepository = MockRoomRepository()
 		let taskRepository = MockRoomTaskRepository()
 		roomManager = RoomManager(
@@ -290,24 +298,24 @@ final class DevPreview {
 		)
 		let scheduledRepository = MockScheduledTaskRepository()
 		dailyLimitTransaction = LimitPlanTransactionManager(
-			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository)
+			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository), changes: scheduleChanges
 		)
 		let completedRepository = MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = TaskPlanTransactionManager(repository: MockTaskPlanTransactionRepository(
 			tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
-		))
+		), changes: scheduleChanges)
 		roomStructureTransaction = RoomPlanTransactionManager(repository: MockRoomPlanTransactionRepository(
 			rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
-		))
-		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository)
+		), changes: scheduleChanges)
+		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository, changes: scheduleChanges)
 		completedTaskManager = CompletedTaskManager(repository: completedRepository)
 		completionTransaction = CompletionTransactionManager(repository: MockCompletionTransactionRepository(
 			scheduledRepository: scheduledRepository,
 			completedRepository: completedRepository
-		))
+		), changes: scheduleChanges)
 		skippedTaskManager = SkippedTaskManager(
-			repository: skippedRepository
+			repository: skippedRepository, changes: scheduleChanges
 		)
 		#if MOCK
 			notificationScheduler = MockNotificationScheduler()
@@ -330,7 +338,7 @@ final class DevPreview {
 			skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
 				scheduledRepository: scheduledRepository,
 				skippedRepository: skippedRepository
-			)),
+			), changes: scheduleChanges),
 			schedulingService: schedulingService
 		)
 		onboardingState = OnboardingState(showOnboarding: true)

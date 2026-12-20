@@ -7,11 +7,13 @@ final class LimitPlanTransactionManager {
     // MARK: - Properties
 
     private let repository: any LimitPlanTransactionRepository
+    private let changes: ScheduleChangeTracker?
 
     // MARK: - Init
 
-    init(repository: any LimitPlanTransactionRepository) {
+    init(repository: any LimitPlanTransactionRepository, changes: ScheduleChangeTracker? = nil) {
         self.repository = repository
+        self.changes = changes
     }
 
     // MARK: - Methods
@@ -22,5 +24,6 @@ final class LimitPlanTransactionManager {
 
     func apply(limit: Int, schedule: ScheduleMutation) throws {
         try repository.apply(limit: limit, schedule: schedule)
+        changes?.didChange()
     }
 }
