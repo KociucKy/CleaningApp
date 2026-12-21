@@ -1,5 +1,5 @@
 import Foundation
-import OSLog
+import LogKit
 
 // MARK: - SchedulingService
 
@@ -13,7 +13,7 @@ final class SchedulingService {
     private let recurrenceCalculator: SchedulingRecurrenceCalculator
     private let skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer
     private let monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner
-    private let logger = Logger(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
+    private let logManager: LogManager
 
     // MARK: - Init
 
@@ -25,7 +25,8 @@ final class SchedulingService {
         monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner = SchedulingMonthlyRecoveryPlanner(
             monthlyPlanner: SchedulingMonthlyQuotaPlanner()
         ),
-        skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer = SkipHistoryIntegrityAnalyzer()
+        skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer = SkipHistoryIntegrityAnalyzer(),
+        logManager: LogManager = LogManager(services: [ConsoleService()])
     ) {
         self.occurrenceAnalyzer = occurrenceAnalyzer
         self.candidateGenerator = candidateGenerator
@@ -33,6 +34,7 @@ final class SchedulingService {
         self.recurrenceCalculator = recurrenceCalculator
         self.monthlyRecoveryPlanner = monthlyRecoveryPlanner
         self.skipHistoryIntegrityAnalyzer = skipHistoryIntegrityAnalyzer
+        self.logManager = logManager
     }
 
     // MARK: - Methods
@@ -138,14 +140,16 @@ final class SchedulingService {
             history: input.skippedTasks
         )
         if !inconsistentSkips.isEmpty {
-            logger.error("Found inconsistent skip history for \(inconsistentSkips.count) scheduled occurrence(s)")
+            logManager.trackEvent(eventName: "Scheduling_InconsistentSkipHistory", type: .warning,
+                                  parameters: ["count": inconsistentSkips.count])
         }
         let missingSkipOccurrences = skipHistoryIntegrityAnalyzer.historyIDsWithMissingOccurrences(
             occurrences: input.scheduledTasks,
             history: input.skippedTasks
         )
         if !missingSkipOccurrences.isEmpty {
-            logger.debug("Found \(missingSkipOccurrences.count) skip history record(s) without an occurrence")
+            logManager.trackEvent(eventName: "Scheduling_MissingSkipOccurrences", type: .info,
+                                  parameters: ["count": missingSkipOccurrences.count])
         }
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
@@ -154,7 +158,8 @@ final class SchedulingService {
             calendar: input.calendar
         )
         if !analysis.invalidTaskIDs.isEmpty {
-            logger.error("Skipped scheduling for \(analysis.invalidTaskIDs.count) task(s) with invalid occurrence chains")
+            logManager.trackEvent(eventName: "Scheduling_InvalidOccurrenceChains", type: .severe,
+                                  parameters: ["count": analysis.invalidTaskIDs.count])
         }
         let recovered = monthlyRecoveryPlanner.makeBacklogs(
             input: input, analysis: analysis, recurrenceCalculator: recurrenceCalculator

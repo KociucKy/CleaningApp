@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import LogKit
 
 // MARK: - BuildConfiguration
 
@@ -20,11 +21,15 @@ struct Dependencies {
 	init(config: BuildConfiguration) {
 		let onboardingFlowState = OnboardingFlowState()
 		let completionTrendService = CompletionTrendService()
+		let logManager = LogManager(services: [
+			ConsoleService(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
+		])
 		let recurrenceCalculator = SchedulingRecurrenceCalculator()
 		let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
 		let schedulingService = SchedulingService(
 			recurrenceCalculator: recurrenceCalculator,
-			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: monthlyPlanner)
+			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: monthlyPlanner),
+			logManager: logManager
 		)
 		let scheduleChanges = ScheduleChangeTracker()
 		// swiftlint:disable:next force_try
@@ -62,6 +67,7 @@ struct Dependencies {
 
 		let dependencyContainer = DependencyContainer()
 		services.register(in: dependencyContainer)
+		dependencyContainer.register(LogManager.self, service: logManager)
 		dependencyContainer.register(ScheduleChangeTracker.self, service: scheduleChanges)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
@@ -239,6 +245,7 @@ final class DevPreview {
 	let skippedTaskManager: SkippedTaskManager
 	let notificationScheduler: any NotificationScheduling
 	let completionTrendService: CompletionTrendService
+	let logManager: LogManager
 	let recurrenceCalculator: SchedulingRecurrenceCalculator
 	let schedulingService: SchedulingService
 	let cleaningScheduleCoordinator: CleaningScheduleCoordinator
@@ -255,6 +262,7 @@ final class DevPreview {
 		let container = DependencyContainer()
 		container.register(RoomManager.self, service: roomManager)
 		container.register(ScheduleChangeTracker.self, service: scheduleChanges)
+		container.register(LogManager.self, service: logManager)
 		container.register(RoomTaskManager.self, service: roomTaskManager)
 		container.register(ScheduledTaskManager.self, service: scheduledTaskManager)
 		container.register(CompletedTaskManager.self, service: completedTaskManager)
@@ -333,10 +341,14 @@ final class DevPreview {
 			notificationScheduler = NotificationScheduler()
 		#endif
 		completionTrendService = CompletionTrendService()
+		logManager = LogManager(services: [
+			ConsoleService(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
+		])
 		recurrenceCalculator = SchedulingRecurrenceCalculator()
 		schedulingService = SchedulingService(
 			recurrenceCalculator: recurrenceCalculator,
-			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: SchedulingMonthlyQuotaPlanner())
+			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: SchedulingMonthlyQuotaPlanner()),
+			logManager: logManager
 		)
 		completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
