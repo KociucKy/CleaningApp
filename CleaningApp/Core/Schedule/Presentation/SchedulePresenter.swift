@@ -8,6 +8,8 @@ final class SchedulePresenter {
 	private let interactor: any ScheduleInteractor
 	private let router: any ScheduleRouter
 	private var lastReadRevision: Int?
+	private var displayedDate: Date?
+	var selectedDay: ScheduleWeekday? = .monday
 	private(set) var tasksByWeekday: [ScheduleWeekday: [ScheduleTaskRow]] = [:]
 	private(set) var currentWeekday: ScheduleWeekday = .monday
 	private(set) var scheduleLoadError: String?
@@ -58,6 +60,14 @@ final class SchedulePresenter {
 			return
 		}
 		fetchSchedule(today: today, calendar: calendar)
+	}
+
+	func refreshSchedule(today: Date = Date(), resetSelection: Bool = false, calendar: Calendar = .current) {
+		let dayChanged = displayedDate.map { !calendar.isDate($0, inSameDayAs: today) } ?? true
+		ensureSchedule(today: today, calendar: calendar)
+		guard scheduleLoadError == nil else { return }
+		if resetSelection || dayChanged { selectedDay = currentWeekday }
+		displayedDate = today
 	}
 
 	func refreshIfChanged(today: Date, calendar: Calendar = .current) {

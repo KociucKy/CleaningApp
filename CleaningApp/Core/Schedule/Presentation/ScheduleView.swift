@@ -10,14 +10,11 @@ struct ScheduleView: View {
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.tabBarSelection) private var selectedTab
 	@State private var presenter: SchedulePresenter
-	@State private var selectedDay: ScheduleWeekday?
-	@State private var displayedDate: Date?
 	
 	// MARK: - Init
 	
 	init(presenter: SchedulePresenter) {
 		_presenter = State(initialValue: presenter)
-		_selectedDay = State(initialValue: .monday)
 	}
 	
 	// MARK: - Body
@@ -54,7 +51,7 @@ struct ScheduleView: View {
 			.scrollTargetLayout()
 		}
 		.scrollTargetBehavior(.paging)
-		.scrollPosition(id: $selectedDay, anchor: .center)
+		.scrollPosition(id: $presenter.selectedDay, anchor: .center)
 		.scrollEdgeEffectStyle(.soft, for: .top)
 		.background(FKColor.Background.primary)
 		.allowsHitTesting(presenter.scheduleLoadError == nil)
@@ -66,7 +63,7 @@ struct ScheduleView: View {
 				} description: {
 					Text(message)
 				} actions: {
-					Button("schedule.action.try_again", systemImage: "arrow.clockwise") { refreshSchedule() }
+					Button("schedule.action.try_again", systemImage: "arrow.clockwise") { presenter.refreshSchedule() }
 						.buttonStyle(.borderedProminent)
 				}
 				.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -74,10 +71,10 @@ struct ScheduleView: View {
 			}
 		}
 		.onAppear {
-			refreshSchedule(resetSelection: true)
+			presenter.refreshSchedule(resetSelection: true)
 		}
 		.onChange(of: scenePhase) { _, phase in
-			if phase == .active, isSelectedTab { refreshSchedule() }
+			if phase == .active, isSelectedTab { presenter.refreshSchedule() }
 		}
 		.onChange(of: presenter.scheduleRevision) { _, _ in
 			if scenePhase == .active, isSelectedTab { presenter.refreshIfChanged(today: Date()) }
@@ -86,7 +83,7 @@ struct ScheduleView: View {
 			if scenePhase == .active, isSelectedTab { presenter.refreshIfChanged(today: Date()) }
 		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-			if scenePhase == .active, isSelectedTab { refreshSchedule() }
+			if scenePhase == .active, isSelectedTab { presenter.refreshSchedule() }
 		}
 		.navigationTitle("schedule.nav_title")
 		.navigationSubtitle("schedule.nav_subtitle")
@@ -97,10 +94,10 @@ struct ScheduleView: View {
 					ForEach(ScheduleWeekday.allCases) { weekday in
 						Button {
 							withAnimation(.smooth) {
-								selectedDay = weekday
+								presenter.selectedDay = weekday
 							}
 						} label: {
-							let isSelected = selectedDay == weekday
+							let isSelected = presenter.selectedDay == weekday
 							
 							HStack {
 								Image(systemName: isSelected ? "checkmark" : "")
@@ -109,20 +106,10 @@ struct ScheduleView: View {
 						}
 					}
 				} label: {
-					Text(selectedDay?.name ?? "")
+					Text(presenter.selectedDay?.name ?? "")
 				}
 				.disabled(presenter.scheduleLoadError != nil)
 			}
-		}
-	}
-
-	private func refreshSchedule(resetSelection: Bool = false) {
-		let today = Date()
-		let dayChanged = displayedDate.map { !Calendar.current.isDate($0, inSameDayAs: today) } ?? true
-		presenter.ensureSchedule(today: today)
-		if presenter.scheduleLoadError == nil {
-			if resetSelection || dayChanged { selectedDay = presenter.currentWeekday }
-			displayedDate = today
 		}
 	}
 

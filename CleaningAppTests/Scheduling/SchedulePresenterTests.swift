@@ -17,6 +17,52 @@ struct SchedulePresenterTests {
 
     // MARK: - Tests
 
+    @Test func refreshSelectsTodayAndPreservesManualSelectionOnTheSameDay() throws {
+        let tuesday = try makeDate(day: 20)
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: tuesday)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+
+        presenter.refreshSchedule(today: tuesday, calendar: calendar)
+        #expect(presenter.selectedDay == .tuesday)
+        presenter.selectedDay = .friday
+        presenter.refreshSchedule(today: tuesday, calendar: calendar)
+        #expect(presenter.selectedDay == .friday)
+        presenter.refreshSchedule(today: tuesday, resetSelection: true, calendar: calendar)
+        #expect(presenter.selectedDay == .tuesday)
+    }
+
+    @Test func refreshSelectsTheNewDayAfterAChangeOfDate() throws {
+        let tuesday = try makeDate(day: 20)
+        let wednesday = try makeDate(day: 21)
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: wednesday)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        presenter.refreshSchedule(today: tuesday, calendar: calendar)
+        presenter.selectedDay = .friday
+
+        presenter.refreshSchedule(today: wednesday, calendar: calendar)
+
+        #expect(presenter.selectedDay == .wednesday)
+    }
+
+    @Test func failedRefreshKeepsSelectionUntilARetrySucceeds() throws {
+        let tuesday = try makeDate(day: 20)
+        let wednesday = try makeDate(day: 21)
+        let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: wednesday)])
+        let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        presenter.refreshSchedule(today: tuesday, calendar: calendar)
+        presenter.selectedDay = .friday
+        interactor.fetchError = "failed"
+
+        presenter.refreshSchedule(today: wednesday, calendar: calendar)
+        #expect(presenter.selectedDay == .friday)
+        #expect(presenter.scheduleLoadError != nil)
+
+        interactor.fetchError = nil
+        presenter.refreshSchedule(today: wednesday, calendar: calendar)
+        #expect(presenter.selectedDay == .wednesday)
+        #expect(presenter.scheduleLoadError == nil)
+    }
+
     @Test func refreshIfChangedReloadsOnceAndRetriesFailedReads() throws {
         let today = try makeDate(day: 25)
         let interactor = TestInteractor(scheduledTasks: [ScheduledTask(taskId: UUID(), scheduledDate: today)])
