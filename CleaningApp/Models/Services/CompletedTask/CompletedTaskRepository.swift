@@ -21,24 +21,6 @@ protocol CompletedTaskRepository {
 	func delete(_ item: CompletedTaskEntity) throws
 }
 
-extension CompletedTaskRepository {
-	func fetchAll(linkedTo occurrenceID: UUID) throws -> [CompletedTaskEntity] {
-		try fetchAll().filter { $0.scheduledTaskId == occurrenceID }
-	}
-
-	func fetchLatest(forTaskId id: UUID, before date: Date) throws -> CompletedTaskEntity? {
-		try fetchAllForTaskId(id).filter { $0.completedAt < date }.max { $0.completedAt < $1.completedAt }
-	}
-
-	func countForTaskIDs(_ ids: [UUID], before date: Date) throws -> Int {
-		try fetchAllForTaskIDs(ids).filter { $0.completedAt < date }.count
-	}
-
-	func fetchAllForTaskIDs(_ ids: [UUID], before date: Date) throws -> [CompletedTaskEntity] {
-		try fetchAllForTaskIDs(ids).filter { $0.completedAt < date }
-	}
-}
-
 @MainActor
 final class SwiftDataCompletedTaskRepository: CompletedTaskRepository {
 	// MARK: - Properties
