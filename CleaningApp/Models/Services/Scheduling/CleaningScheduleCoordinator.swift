@@ -10,7 +10,10 @@ final class CleaningScheduleCoordinator {
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
     private let skippedTaskManager: SkippedTaskManager
+    private let completionCoordinator: CompletionReconciliationCoordinator
+    private let skipTransaction: SkipTransactionManager
     private let schedulingService: SchedulingService
+    private let completionLoader: SchedulingCompletionLoader
     private let calendar: Calendar
 
     // MARK: - Init
@@ -20,26 +23,66 @@ final class CleaningScheduleCoordinator {
         scheduledTaskManager: ScheduledTaskManager,
         completedTaskManager: CompletedTaskManager,
         skippedTaskManager: SkippedTaskManager,
+        completionCoordinator: CompletionReconciliationCoordinator,
+        skipTransaction: SkipTransactionManager,
         schedulingService: SchedulingService = SchedulingService(),
+        recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator(),
         calendar: Calendar = .current
     ) {
         self.roomTaskManager = roomTaskManager
         self.scheduledTaskManager = scheduledTaskManager
         self.completedTaskManager = completedTaskManager
         self.skippedTaskManager = skippedTaskManager
+        self.completionCoordinator = completionCoordinator
+        self.skipTransaction = skipTransaction
         self.schedulingService = schedulingService
+        completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService,
+                                                      recurrenceCalculator: recurrenceCalculator)
         self.calendar = calendar
     }
 
     // MARK: - Methods
 
+    func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
+        schedulingService.backlogOccurrences(in: scheduledTasks)
+    }
+
+    func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
+        schedulingService.activeBacklogOccurrences(in: scheduledTasks, asOf: date, calendar: calendar)
+    }
+
+    func ensureCurrent(today: Date, dailyLimit: Int) throws {
+        let planner = SchedulingFreshnessPlanner(scheduler: schedulingService)
+        let horizon = schedulingService.makeHorizon(today: today, calendar: calendar)
+        guard let endExclusive = calendar.date(byAdding: .day, value: 1, to: horizon.endDate) else {
+            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+        }
+        let planned = try scheduledTaskManager.fetchPlanned(before: endExclusive)
+        switch try planner.action(today: today, occurrences: planned, calendar: calendar) {
+        case .none:
+            if try roomTaskManager.fetchAll().contains(where: {
+                if case .timesPerMonth = $0.frequency.canonicalized { return true }
+                return false
+            }) {
+                try refresh(today: today, dailyLimit: dailyLimit)
+            }
+        case .refresh:
+            try refresh(today: today, dailyLimit: dailyLimit)
+        case let .endDay(yesterday):
+            try endDay(endedAt: yesterday, dailyLimit: dailyLimit)
+        }
+    }
+
     @discardableResult
     func refresh(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let tasks = try roomTaskManager.fetchAll()
+        let occurrences = try scheduledTaskManager.fetchAll()
         let mutation = schedulingService.makeMutation(
             input: SchedulingInput(
-                tasks: try roomTaskManager.fetchAll(),
-                scheduledTasks: try scheduledTaskManager.fetchAll(),
-                completedTasks: try completedTaskManager.fetchAll(),
+                tasks: tasks,
+                scheduledTasks: occurrences,
+                completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
+                                                           today: today, calendar: calendar),
                 skippedTasks: try skippedTaskManager.fetchAll(),
                 today: today,
                 dailyLimit: dailyLimit,
@@ -47,69 +90,43 @@ final class CleaningScheduleCoordinator {
             )
         )
 
-        for occurrence in mutation.occurrencesToUpdate {
-            try scheduledTaskManager.update(occurrence)
-        }
-        for occurrence in mutation.occurrencesToCreate {
-            try scheduledTaskManager.save(occurrence)
-        }
+        try scheduledTaskManager.apply(mutation)
 
         return mutation
     }
 
-    func complete(
-        scheduledTaskId: UUID,
-        completedAt: Date,
-        measuredDuration: Int? = nil
-    ) throws {
-        guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
-            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
-        }
-        guard scheduledTask.status == .planned else {
-            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
-        }
-
-        scheduledTask.status = .completed
-        scheduledTask.updatedAt = completedAt
-        try scheduledTaskManager.update(scheduledTask)
-        try completedTaskManager.save(
-            CompletedTask(
-                taskId: scheduledTask.taskId,
-                scheduledTaskId: scheduledTask.id,
-                completedAt: completedAt,
-                measuredDuration: measuredDuration
-            )
+    func makeReplanMutation(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let tasks = try roomTaskManager.fetchAll()
+        let occurrences = try scheduledTaskManager.fetchAll()
+        let input = SchedulingInput(
+            tasks: tasks, scheduledTasks: occurrences,
+            completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
+                                                       today: today, calendar: calendar),
+            skippedTasks: try skippedTaskManager.fetchAll(),
+            today: today, dailyLimit: dailyLimit, calendar: calendar
         )
+        return schedulingService.makeReplanMutation(input: input)
+    }
+
+    func complete(scheduledTaskId: UUID, completedAt: Date, recordedAt: Date,
+                  measuredDuration: Int? = nil) throws {
+        try completionCoordinator.complete(scheduledTaskId: scheduledTaskId, completedAt: completedAt,
+                                           recordedAt: recordedAt, measuredDuration: measuredDuration)
     }
 
     @discardableResult
-    func uncomplete(
-        scheduledTaskId: UUID,
-        uncompletedAt: Date,
-        dailyLimit: Int
-    ) throws -> ScheduleMutation {
-        guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
-            throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
-        }
-        guard scheduledTask.status == .completed else {
-            throw CleaningScheduleCoordinatorError.scheduledTaskIsNotCompleted
-        }
-        guard let completedTask = try completedTaskManager.fetchAll().first(where: {
-            $0.scheduledTaskId == scheduledTaskId
-        }) else {
-            throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
-        }
+    func uncomplete(scheduledTaskId: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        try completionCoordinator.uncomplete(scheduledTaskId: scheduledTaskId, uncompletedAt: uncompletedAt,
+                                             dailyLimit: dailyLimit)
+    }
 
-        scheduledTask.status = .planned
-        scheduledTask.updatedAt = uncompletedAt
-        try scheduledTaskManager.update(scheduledTask)
-        try completedTaskManager.delete(completedTask)
+    func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
+        try completionCoordinator.undo(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
+                                       undoneAt: undoneAt, dailyLimit: dailyLimit)
+    }
 
-        guard scheduledTask.scheduledDate < calendar.startOfDay(for: uncompletedAt) else {
-            return ScheduleMutation()
-        }
-
-        return try refresh(today: uncompletedAt, dailyLimit: dailyLimit)
+    func deleteCompletion(_ item: CompletedTask, deletedAt: Date, dailyLimit: Int) throws {
+        try completionCoordinator.deleteCompletion(item, deletedAt: deletedAt, dailyLimit: dailyLimit)
     }
 
     @discardableResult
@@ -124,45 +141,68 @@ final class CleaningScheduleCoordinator {
         guard scheduledTask.status == .planned else {
             throw CleaningScheduleCoordinatorError.scheduledTaskIsNotPlanned
         }
+        let skipHistory = try skippedTaskManager.fetchAll()
+        guard !skipHistory.contains(where: { $0.scheduledTaskId == scheduledTaskId }) else {
+            throw CleaningScheduleCoordinatorError.inconsistentSkipHistory
+        }
         guard let task = try roomTaskManager.fetchAll().first(where: { $0.id == scheduledTask.taskId }) else {
             throw CleaningScheduleCoordinatorError.roomTaskNotFound
         }
-        guard let tomorrow = calendar.date(
+        let lastExcludedDay = max(
+            calendar.startOfDay(for: skippedAt),
+            calendar.startOfDay(for: scheduledTask.scheduledDate)
+        )
+        guard let successorStart = calendar.date(
             byAdding: .day,
             value: 1,
-            to: calendar.startOfDay(for: skippedAt)
+            to: lastExcludedDay
         ) else {
             throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
         }
 
         scheduledTask.status = .skipped
         scheduledTask.updatedAt = skippedAt
-        try scheduledTaskManager.update(scheduledTask)
-        try skippedTaskManager.save(
-            SkippedTask(
-                taskId: scheduledTask.taskId,
-                scheduledTaskId: scheduledTask.id,
-                originalDate: scheduledTask.originalScheduledDate,
-                skippedAt: skippedAt
-            )
+        let skippedTask = SkippedTask(
+            taskId: scheduledTask.taskId,
+            scheduledTaskId: scheduledTask.id,
+            originalDate: scheduledTask.originalScheduledDate,
+            skippedAt: skippedAt
         )
-
+        let originalOccurrences = try scheduledTaskManager.fetchAll()
+        guard schedulingService.hasValidChain(for: scheduledTask.taskId, in: originalOccurrences) else {
+            throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+        }
+        let occurrences = originalOccurrences.map {
+            $0.id == scheduledTaskId ? scheduledTask : $0
+        }
+        let successorHorizon = schedulingService.makeHorizon(today: successorStart, calendar: calendar)
+        let successorCompletions: [CompletedTask]
+        if let end = calendar.date(byAdding: .day, value: 1, to: successorHorizon.endDate) {
+            successorCompletions = try completedTaskManager.fetchAll(from: successorHorizon.startDate, until: end)
+        } else {
+            successorCompletions = try completedTaskManager.fetchAll()
+        }
         let mutation = schedulingService.makeSkipSuccessorMutation(
             task: task,
             skippedOccurrence: scheduledTask,
+            createdAt: skippedAt,
             input: SchedulingInput(
                 tasks: try roomTaskManager.fetchAll(),
-                scheduledTasks: try scheduledTaskManager.fetchAll(),
-                completedTasks: try completedTaskManager.fetchAll(),
-                skippedTasks: try skippedTaskManager.fetchAll(),
-                today: tomorrow,
+                scheduledTasks: occurrences,
+                completedTasks: successorCompletions,
+                skippedTasks: skipHistory,
+                today: successorStart,
                 dailyLimit: dailyLimit,
                 calendar: calendar
             )
         )
-        for occurrence in mutation.occurrencesToCreate {
-            try scheduledTaskManager.save(occurrence)
-        }
+        try skipTransaction.apply(
+            schedule: ScheduleMutation(
+                occurrencesToCreate: mutation.occurrencesToCreate,
+                occurrencesToUpdate: [scheduledTask] + mutation.occurrencesToUpdate
+            ),
+            history: .insert(skippedTask)
+        )
 
         return mutation
     }
@@ -174,32 +214,94 @@ final class CleaningScheduleCoordinator {
         guard scheduledTask.status == .skipped else {
             throw CleaningScheduleCoordinatorError.scheduledTaskIsNotSkipped
         }
-        guard let skippedTask = try skippedTaskManager.fetchAll().first(where: {
-            $0.scheduledTaskId == scheduledTaskId
-        }) else {
+        let matchingHistory = try skippedTaskManager.fetchAll().filter { $0.scheduledTaskId == scheduledTaskId }
+        guard let skippedTask = matchingHistory.first else {
             throw CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound
         }
-
-        scheduledTask.status = .planned
-        scheduledTask.updatedAt = restoredAt
-        try scheduledTaskManager.update(scheduledTask)
-
-        let successors = try scheduledTaskManager.fetchAll().filter {
-            $0.sourceOccurrenceId == scheduledTaskId
-                && ($0.status == .planned || $0.status == .postponed)
+        guard matchingHistory.count == 1,
+              skippedTask.taskId == scheduledTask.taskId,
+              skippedTask.originalDate == scheduledTask.originalScheduledDate else {
+            throw CleaningScheduleCoordinatorError.inconsistentSkipHistory
         }
-        for var successor in successors {
+
+        let allOccurrences = try scheduledTaskManager.fetchAll()
+        guard schedulingService.hasValidChain(for: scheduledTask.taskId, in: allOccurrences) else {
+            throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+        }
+        let successorsBySource = Dictionary(grouping: allOccurrences.filter {
+            $0.status != .cancelled && $0.sourceOccurrenceId != nil
+        }, by: \.sourceOccurrenceId)
+        var sourceID = scheduledTaskId
+        var visited = Set<UUID>()
+        var successors: [ScheduledTask] = []
+        while let children = successorsBySource[sourceID], !children.isEmpty {
+            guard visited.insert(sourceID).inserted, children.count == 1,
+                  var successor = children.first, successor.taskId == scheduledTask.taskId else {
+                throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+            }
+            guard successor.status == .planned || successor.status == .postponed else {
+                throw CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled
+            }
+            sourceID = successor.id
             successor.status = .cancelled
             successor.updatedAt = restoredAt
-            try scheduledTaskManager.update(successor)
+            successors.append(successor)
         }
-        try skippedTaskManager.delete(skippedTask)
+        guard !visited.contains(sourceID) else {
+            throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+        }
+        scheduledTask.status = .planned
+        scheduledTask.updatedAt = restoredAt
+        try skipTransaction.apply(
+            schedule: ScheduleMutation(occurrencesToUpdate: [scheduledTask] + successors),
+            history: .delete(skippedTask)
+        )
     }
 
+    @discardableResult
+    func endDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        let endDate = calendar.startOfDay(for: endedAt)
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: endDate) else {
+            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+        }
+        let allOccurrences = try scheduledTaskManager.fetchAll()
+        let incompleteOccurrences = allOccurrences.filter {
+            $0.status == .planned && calendar.startOfDay(for: $0.scheduledDate) <= endDate
+        }.map { occurrence in
+            var updated = occurrence
+            updated.status = .postponed
+            updated.updatedAt = endedAt
+            return updated
+        }
+        let updatesByID = Dictionary(incompleteOccurrences.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let tasks = try roomTaskManager.fetchAll()
+        let revisedOccurrences = allOccurrences.map { updatesByID[$0.id] ?? $0 }
+        let mutation = schedulingService.makeMutation(input: SchedulingInput(
+            tasks: tasks,
+            scheduledTasks: revisedOccurrences,
+            completedTasks: try completionLoader.load(tasks: tasks, occurrences: revisedOccurrences,
+                                                       today: tomorrow, calendar: calendar),
+            skippedTasks: try skippedTaskManager.fetchAll(),
+            today: tomorrow,
+            dailyLimit: dailyLimit,
+            calendar: calendar
+        ))
+        try scheduledTaskManager.apply(ScheduleMutation(
+            occurrencesToCreate: mutation.occurrencesToCreate,
+            occurrencesToUpdate: incompleteOccurrences + mutation.occurrencesToUpdate
+        ))
+        return mutation
+    }
+}
+
+// MARK: - Rescheduling
+
+extension CleaningScheduleCoordinator {
     func reschedule(
         scheduledTaskId: UUID,
         for scheduledDate: Date,
-        rescheduledAt: Date
+        rescheduledAt: Date,
+        dailyLimit: Int
     ) throws {
         guard var scheduledTask = try scheduledTaskManager.fetchSingle(for: scheduledTaskId) else {
             throw CleaningScheduleCoordinatorError.scheduledTaskNotFound
@@ -213,19 +315,46 @@ final class CleaningScheduleCoordinator {
             throw CleaningScheduleCoordinatorError.rescheduleDateMatchesOriginalDate
         }
 
+        let tasks = try roomTaskManager.fetchAll()
+        guard let task = tasks.first(where: { $0.id == scheduledTask.taskId }) else {
+            throw CleaningScheduleCoordinatorError.roomTaskNotFound
+        }
+        let occurrences = try scheduledTaskManager.fetchAll()
+        guard schedulingService.hasValidChain(for: task.id, in: occurrences) else {
+            throw CleaningScheduleCoordinatorError.invalidOccurrenceChain
+        }
+        let completions: [CompletedTask]
+        if let targetEnd = calendar.date(byAdding: .day, value: 1, to: targetDate) {
+            let completedIDs = occurrences.filter {
+                $0.status == .completed && $0.scheduledDate >= targetDate && $0.scheduledDate < targetEnd
+            }.map(\.id)
+            completions = try completedTaskManager.fetchForSchedule(
+                from: targetDate, until: targetEnd, occurrenceIDs: completedIDs
+            )
+        } else {
+            completions = try completedTaskManager.fetchAll()
+        }
+        try schedulingService.validateReschedule(
+            task: task, targetDate: targetDate,
+            input: SchedulingInput(
+                tasks: tasks, scheduledTasks: occurrences, completedTasks: completions,
+                skippedTasks: [], today: rescheduledAt, dailyLimit: dailyLimit, calendar: calendar
+            )
+        )
+
         scheduledTask.status = .postponed
         scheduledTask.updatedAt = rescheduledAt
-        try scheduledTaskManager.update(scheduledTask)
-        try scheduledTaskManager.save(
-            ScheduledTask(
+        try scheduledTaskManager.apply(ScheduleMutation(
+            occurrencesToCreate: [ScheduledTask(
                 taskId: scheduledTask.taskId,
                 scheduledDate: targetDate,
                 originalScheduledDate: scheduledTask.originalScheduledDate,
                 sourceOccurrenceId: scheduledTask.id,
                 createdAt: rescheduledAt,
                 updatedAt: rescheduledAt
-            )
-        )
+            )],
+            occurrencesToUpdate: [scheduledTask]
+        ))
     }
 
     func undoReschedule(scheduledTaskId: UUID, restoredAt: Date) throws {
@@ -243,28 +372,9 @@ final class CleaningScheduleCoordinator {
 
         scheduledTask.status = .planned
         scheduledTask.updatedAt = restoredAt
-        try scheduledTaskManager.update(scheduledTask)
-
         successor.status = .cancelled
         successor.updatedAt = restoredAt
-        try scheduledTaskManager.update(successor)
+        try scheduledTaskManager.apply(ScheduleMutation(occurrencesToUpdate: [scheduledTask, successor]))
     }
 
-    @discardableResult
-    func endDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
-        let endDate = calendar.startOfDay(for: endedAt)
-        let incompleteOccurrences = try scheduledTaskManager.fetchAll().filter {
-            $0.status == .planned && $0.scheduledDate <= endDate
-        }
-        for var occurrence in incompleteOccurrences {
-            occurrence.status = .postponed
-            occurrence.updatedAt = endedAt
-            try scheduledTaskManager.update(occurrence)
-        }
-        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: endDate) else {
-            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
-        }
-
-        return try refresh(today: tomorrow, dailyLimit: dailyLimit)
-    }
 }

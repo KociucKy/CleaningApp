@@ -199,6 +199,17 @@
         }
       }
     },
+    "activity_log.current_task_name" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Current task: %@"
+          }
+        }
+      }
+    },
     "activity_log.delete.confirmation" : {
       "localizations" : {
         "en" : {
@@ -211,6 +222,17 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Czy na pewno chcesz usunąć ten wpis?"
+          }
+        }
+      }
+    },
+    "activity_log.delete.restores_schedule" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Deleting this completion may put the task back on your schedule."
           }
         }
       }
@@ -263,6 +285,17 @@
         }
       }
     },
+    "activity_log.error.edit" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The completion could not be updated. Please try again."
+          }
+        }
+      }
+    },
     "activity_log.error.load" : {
       "localizations" : {
         "en" : {
@@ -275,6 +308,17 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Nie można wczytać aktywności tego pokoju."
+          }
+        }
+      }
+    },
+    "activity_log.inferred_room" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Room based on the task’s current room"
           }
         }
       }
@@ -2859,6 +2903,38 @@
         }
       }
     },
+    "room.error.delete_room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The room could not be deleted. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć pomieszczenia. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "room.error.delete_task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task could not be deleted. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się usunąć zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
     "rooms_details_task_completion.cancel" : {
       "localizations" : {
         "pl" : {
@@ -2880,11 +2956,23 @@
       }
     },
     "rooms_details_task_completion.completion_not_wired" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Funkcja oznaczania zadania jako wykonanego nie jest jeszcze dostępna"
+          }
+        }
+      }
+    },
+    "rooms_details_task_completion.error.save" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The task could not be completed. Please try again."
           }
         }
       }
@@ -3040,6 +3128,22 @@
         }
       }
     },
+    "schedule.accessibility.complete_label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld minutes, mark complete"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld min, oznacz jako wykonane"
+          }
+        }
+      }
+    },
     "schedule.accessibility.refresh" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3053,6 +3157,54 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Odśwież harmonogram"
+          }
+        }
+      }
+    },
+    "schedule.accessibility.retry_task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponów zadanie: %@"
+          }
+        }
+      }
+    },
+    "schedule.accessibility.uncomplete_label" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld minutes, undo completion"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld min, cofnij wykonanie"
+          }
+        }
+      }
+    },
+    "schedule.accessibility.undo_reschedule_task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undo reschedule for %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij zmianę terminu zadania: %@"
           }
         }
       }
@@ -3104,6 +3256,22 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pomiń zadanie"
+          }
+        }
+      }
+    },
+    "schedule.action.try_again" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try Again"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
           }
         }
       }
@@ -3183,6 +3351,262 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Brak zaplanowanych zadań"
+          }
+        }
+      }
+    },
+    "schedule.error.complete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task could not be completed. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się oznaczyć zadania jako wykonanego. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.inconsistent_skip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task has inconsistent skip history. Your schedule was not changed."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Historia pominięć tego zadania jest niespójna. Harmonogram nie został zmieniony."
+          }
+        }
+      }
+    },
+    "schedule.error.load_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schedule Unavailable"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harmonogram niedostępny"
+          }
+        }
+      }
+    },
+    "schedule.error.refresh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load or update your schedule. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać lub zaktualizować harmonogramu. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_capacity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task does not fit within that day’s time limit. Choose another date."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To zadanie nie mieści się w limicie czasu na ten dzień. Wybierz inną datę."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task is already planned or completed on that day. Choose another date."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To zadanie jest już zaplanowane lub wykonane w tym dniu. Wybierz inną datę."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task could not be rescheduled. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przełożyć zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_past" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose today or a future date."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz dzisiejszą lub późniejszą datę."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_same_day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a different date."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz inną datę."
+          }
+        }
+      }
+    },
+    "schedule.error.reschedule_unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task is no longer available to reschedule."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego zadania nie można już przełożyć."
+          }
+        }
+      }
+    },
+    "schedule.error.saved_refresh_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your change was saved, but the schedule could not be refreshed. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmiana została zapisana, ale nie udało się odświeżyć harmonogramu. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.skip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task could not be skipped. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się pominąć zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.uncomplete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The completion could not be undone. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się cofnąć wykonania zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.undo_reschedule" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The reschedule could not be undone. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się cofnąć przełożenia zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.undo_skip" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The skipped task could not be restored. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się przywrócić pominiętego zadania. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.error.undo_skip_handled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This task cannot be restored because its replacement was already completed or skipped."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można przywrócić tego zadania, ponieważ zadanie zastępcze zostało już wykonane lub pominięte."
           }
         }
       }
@@ -3289,6 +3713,22 @@
         }
       }
     },
+    "schedule.status.moved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postponed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełożone"
+          }
+        }
+      }
+    },
     "schedule.status.planned" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
@@ -3318,7 +3758,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Odroczone"
+            "value" : "Zaległe"
           }
         }
       }
@@ -3448,6 +3888,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ustawienia"
+          }
+        }
+      }
+    },
+    "settings.schedule.load_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the daily limit. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać dziennego limitu. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "settings.schedule.preserved_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved and carried-over tasks stay in place and may exceed the new limit. Other tasks may move or wait until a later week."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeniesione i zaległe zadania pozostają na swoich miejscach i mogą przekraczać nowy limit. Pozostałe zadania mogą zostać przesunięte na inny dzień lub późniejszy tydzień."
+          }
+        }
+      }
+    },
+    "settings.schedule.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try again"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spróbuj ponownie"
+          }
+        }
+      }
+    },
+    "settings.schedule.update_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The daily limit could not be updated. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zmienić dziennego limitu. Spróbuj ponownie."
           }
         }
       }
@@ -3962,6 +4466,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Uzupełnij materiały"
+          }
+        }
+      }
+    },
+    "task.schedule.preserved_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moved and carried-over tasks remain scheduled when you change the frequency or duration."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeniesione i zaległe zadania pozostają zaplanowane po zmianie częstotliwości lub czasu."
+          }
+        }
+      }
+    },
+    "task.schedule.update_failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task could not be saved. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zapisać zadania. Spróbuj ponownie."
           }
         }
       }

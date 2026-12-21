@@ -87,7 +87,11 @@ struct ScheduleMutation {
 
 The coordinator obtains `today` and a calendar with Monday as the first weekday. `SchedulingService` normalizes every relevant timestamp with `calendar.startOfDay(for:)`. A regular plan horizon begins on `today` and ends on that calendar week’s Sunday; re-planning never revisits prior calendar days.
 
-Future `.planned` occurrences in that horizon are immutable reservations. Completed, skipped, cancelled, and postponed records remain history, while their active successors determine remaining work. An early completion changes the occurrence to `.completed` but does not trigger replacement allocation that day.
+Home and Schedule share a coordinator-owned freshness check. Opening either screen, returning to the foreground, or crossing a calendar day while active closes elapsed days and generates the current horizon when needed. A failed refresh leaves the existing plan intact and reports an error.
+
+During ordinary refresh, future `.planned` occurrences in that horizon are immutable reservations. A change to a task's frequency or effective duration re-plans its automatically generated occurrences in the current horizon; a daily-limit change re-plans automatically generated work for all tasks in that horizon. Linked occurrences, including manually moved and carried-over work, are preserved and may exceed the new limit. Completed, skipped, cancelled, and postponed records remain history, while their active successors determine remaining work. An early completion changes the occurrence to `.completed` but does not trigger replacement allocation that day.
+
+Task edits and their resulting schedule changes are committed together. A daily-limit change is saved only after its schedule update succeeds. If preserved linked work exceeds the new limit, the app explains that those occurrences stay in place.
 
 **Rationale:** Date normalization prevents time-of-day and time-zone changes from producing duplicate same-day work. Preserving reservations makes plans predictable.
 
@@ -98,6 +102,7 @@ Canonicalize frequency aliases first. Candidate generation follows these rules:
 - `daily` and `everyXDays` use a rolling cadence. The latest completion and active planned reservation establish context; `RoomTask.createdAt` is the initial anchor. The interval is a placement preference, not a persisted next-due date.
 - `everyXWeeks` and `everyXMonths` use the same rolling-activity principle at week or month scale.
 - `timesPerWeek` and `timesPerMonth` use cumulative quota accounting. The first active calendar period is pro-rated from the task creation date. For each later window, calculate the target count due through that window’s end, then subtract completed and preserved active occurrences already counted in the period.
+- When a planning week spans two months, calculate and allocate each monthly quota within its own month. Work that cannot fit before month-end becomes backlog eligible from the following month; when completed there, it also counts toward the new month’s quota. Existing suitable reservations are retained and may fulfill carried work. If the app missed one or more month ends, reconstruct each unmet quota using the task’s current frequency as an estimate for older periods.
 - Candidate generation produces no more than one active occurrence for a task on a calendar day and coalesces a carried occurrence with an otherwise duplicate regular occurrence.
 - Past incomplete planned work produces one overdue candidate per task. When capacity cannot accommodate an active candidate, persist it as postponed/backlog rather than dropping it.
 
@@ -111,9 +116,11 @@ Candidates are processed in order: persisted backlog, overdue work, then regular
 
 An ordinary candidate may use only an eligible day that does not already contain the same task and would remain at or below `dailyLimit + 2` minutes. A candidate longer than the normal limit may use only an empty day and then exclusively owns it.
 
+Manual rescheduling applies the same capacity and duration rules to the chosen day. It also rejects past days and days on which the task is already planned or completed. A rejected move leaves the occurrence chain unchanged and keeps the date picker open with an explanation.
+
 For backlog and overdue candidates, the earliest eligible day wins and projected load imbalance breaks ties. For regular candidates, select the day with greatest separation from the task’s nearby occurrences, then lowest projected standard deviation of daily load, lowest resulting day load, and earliest date.
 
-Skipped work becomes inactive immediately, remains visible for Undo, and can be reallocated only from tomorrow onward. Undo cancels the linked successor and returns the original occurrence to `.planned` today, even if this exceeds the normal limit.
+Skipped work becomes inactive immediately and remains visible for Undo. Its successor can be allocated no earlier than the day after both the skip action and the skipped occurrence's scheduled day. If capacity is unavailable, the successor retains that earliest eligible day while it is postponed. Undo cancels the linked successor and returns the original occurrence to `.planned` on its original scheduled day, even if this exceeds the normal limit.
 
 **Rationale:** The order recovers late work promptly while best-fit ordering prevents large tasks from being starved by smaller tasks. The regular-task score keeps the weekly plan even without sacrificing recurrence spacing.
 

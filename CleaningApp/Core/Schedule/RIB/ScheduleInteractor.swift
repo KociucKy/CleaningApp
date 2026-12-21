@@ -2,11 +2,11 @@ import Foundation
 
 @MainActor
 protocol ScheduleInteractor {
-	func fetchAllRooms() throws -> [Room]
-	func fetchAllRoomTasks() throws -> [RoomTask]
-	func fetchAllScheduledTasks() throws -> [ScheduledTask]
+	var scheduleRevision: Int { get }
+	func ensureScheduleCurrent(today: Date) throws
+	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
-	func uncompleteScheduledTask(id: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
+	func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws
 	func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func rescheduleScheduledTask(
 		id: UUID,
@@ -17,7 +17,7 @@ protocol ScheduleInteractor {
 	func undoSkipScheduledTask(id: UUID, restoredAt: Date) throws
 	func endScheduleDay(endedAt: Date, dailyLimit: Int) throws -> ScheduleMutation
 	func refreshSchedule(today: Date, dailyLimit: Int) throws -> ScheduleMutation
-	func dailyScheduleLimit() -> Int
+	func dailyScheduleLimit() throws -> Int
 }
 
 extension CoreInteractor: ScheduleInteractor {}

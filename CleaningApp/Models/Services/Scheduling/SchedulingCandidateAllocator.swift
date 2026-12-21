@@ -11,36 +11,46 @@ final class SchedulingCandidateAllocator {
         tasks: [RoomTask],
         horizon: SchedulingHorizon,
         preservedOccurrences: [ScheduledTask],
+        completedTasks: [CompletedTask] = [],
+        deferredOccurrences: [ScheduledTask] = [],
         dailyLimit: Int,
         calendar: Calendar
     ) -> SchedulingAllocationResult {
         var dayStates = makeDayStates(
             days: horizon.days,
             preservedOccurrences: preservedOccurrences,
+            completedTasks: completedTasks,
+            deferredOccurrences: deferredOccurrences,
             tasks: tasks,
             dailyLimit: dailyLimit,
             calendar: calendar
         )
-        let sortedCandidates = candidates.sorted {
+        let sortedCandidates = candidates.map { candidate in
+            (candidate: candidate, eligibleDays: horizon.days.filter {
+                isEligible(candidate, for: $0, dailyLimit: dailyLimit, dayStates: dayStates, calendar: calendar)
+            }.count)
+        }.sorted {
             isOrderedBefore(
-                $0,
-                than: $1,
-                horizon: horizon,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
+                $0.candidate,
+                than: $1.candidate,
+                firstEligibleDayCount: $0.eligibleDays,
+                secondEligibleDayCount: $1.eligibleDays
             )
-        }
+        }.map(\.candidate)
         var allocations: [ScheduledCandidateAllocation] = []
         var unplacedCandidates: [SchedulingCandidate] = []
+        var lastIntervalAssignment: [UUID: Date] = [:]
 
         for candidate in sortedCandidates {
+            let lastAssignment = lastIntervalAssignment[candidate.task.id]
+            let intervalAnchor = [lastAssignment, candidate.intervalAnchorDate].compactMap { $0 }.max()
             guard let date = preferredDate(
                 for: candidate,
                 horizon: horizon,
                 dailyLimit: dailyLimit,
                 dayStates: dayStates,
-                calendar: calendar
+                calendar: calendar,
+                after: candidate.preferredIntervalDays == nil ? nil : intervalAnchor
             ), let index = dayStates.firstIndex(where: { $0.date == date })
             else {
                 unplacedCandidates.append(candidate)
@@ -52,6 +62,9 @@ final class SchedulingCandidateAllocator {
                 duration: candidate.effectiveDuration,
                 dailyLimit: dailyLimit
             )
+            if candidate.preferredIntervalDays != nil {
+                lastIntervalAssignment[candidate.task.id] = date
+            }
             allocations.append(
                 ScheduledCandidateAllocation(
                     candidate: candidate,
@@ -71,6 +84,8 @@ final class SchedulingCandidateAllocator {
     private func makeDayStates(
         days: [Date],
         preservedOccurrences: [ScheduledTask],
+        completedTasks: [CompletedTask],
+        deferredOccurrences: [ScheduledTask],
         tasks: [RoomTask],
         dailyLimit: Int,
         calendar: Calendar
@@ -80,63 +95,39 @@ final class SchedulingCandidateAllocator {
                 ($0.id, $0.learnedDuration ?? $0.estimatedDuration.rawValue)
             }
         )
+        let dayKeys = Set(days.map { calendar.startOfDay(for: $0) })
+        var occurrencesByDay: [Date: [ScheduledTask]] = [:]
+        var completedByDay: [Date: Set<UUID>] = [:]
+        var deferredByDay: [Date: Set<UUID>] = [:]
+        for occurrence in preservedOccurrences where occurrence.status == .planned {
+            let day = calendar.startOfDay(for: occurrence.scheduledDate)
+            if dayKeys.contains(day) { occurrencesByDay[day, default: []].append(occurrence) }
+        }
+        for completion in completedTasks {
+            let day = calendar.startOfDay(for: completion.completedAt)
+            if dayKeys.contains(day) { completedByDay[day, default: []].insert(completion.taskId) }
+        }
+        for occurrence in deferredOccurrences {
+            let day = calendar.startOfDay(for: occurrence.scheduledDate)
+            if dayKeys.contains(day) { deferredByDay[day, default: []].insert(occurrence.taskId) }
+        }
 
         return days.map { day in
-            let occurrences = preservedOccurrences.filter {
-                calendar.isDate($0.scheduledDate, inSameDayAs: day) && $0.status == .planned
-            }
+            let key = calendar.startOfDay(for: day)
+            let occurrences = occurrencesByDay[key] ?? []
             let load = occurrences.reduce(into: 0) { result, occurrence in
                 result += durationsByTaskID[occurrence.taskId] ?? 0
             }
-
             return DayState(
                 date: day,
                 load: load,
-                taskIDs: Set(occurrences.map(\.taskId)),
+                taskIDs: Set(occurrences.map(\.taskId)).union(completedByDay[key] ?? [])
+                    .union(deferredByDay[key] ?? []),
                 isExclusive: occurrences.contains {
                     (durationsByTaskID[$0.taskId] ?? 0) > dailyLimit
                 }
             )
         }
-    }
-
-    private func isOrderedBefore(
-        _ first: SchedulingCandidate,
-        than second: SchedulingCandidate,
-        horizon: SchedulingHorizon,
-        dailyLimit: Int,
-        dayStates: [DayState],
-        calendar: Calendar
-    ) -> Bool {
-        let firstEligibleDayCount = horizon.days.filter {
-            isEligible(
-                first,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-        let secondEligibleDayCount = horizon.days.filter {
-            isEligible(
-                second,
-                for: $0,
-                dailyLimit: dailyLimit,
-                dayStates: dayStates,
-                calendar: calendar
-            )
-        }.count
-
-        if priority(for: first.kind) != priority(for: second.kind) {
-            return priority(for: first.kind) < priority(for: second.kind)
-        }
-        if first.effectiveDuration != second.effectiveDuration {
-            return first.effectiveDuration > second.effectiveDuration
-        }
-        if firstEligibleDayCount != secondEligibleDayCount {
-            return firstEligibleDayCount < secondEligibleDayCount
-        }
-        return first.id.uuidString < second.id.uuidString
     }
 
     private func priority(for kind: SchedulingCandidateKind) -> Int {
@@ -155,10 +146,11 @@ final class SchedulingCandidateAllocator {
         horizon: SchedulingHorizon,
         dailyLimit: Int,
         dayStates: [DayState],
-        calendar: Calendar
+        calendar: Calendar,
+        after previousAssignment: Date?
     ) -> Date? {
         let eligibleDays = horizon.days.filter { day in
-            isEligible(
+            (previousAssignment.map { day > $0 } ?? true) && isEligible(
                 candidate,
                 for: day,
                 dailyLimit: dailyLimit,
@@ -175,6 +167,19 @@ final class SchedulingCandidateAllocator {
             return nil
         }
 
+        if candidate.preferredDate != nil, candidate.preferredIntervalDays != nil {
+            return eligibleDays.dropFirst().reduce(firstEligibleDay) { preferredDay, day in
+                isPreferredIntervalDay(
+                    day, over: preferredDay, for: candidate, dayStates: dayStates, calendar: calendar
+                )
+                    ? day : preferredDay
+            }
+        }
+
+        if let preferredDate = candidate.preferredDate {
+            return eligibleDays.first(where: { $0 >= preferredDate }) ?? eligibleDays.last
+        }
+
         return eligibleDays.dropFirst().reduce(firstEligibleDay) { preferredDay, day in
             isPreferredRegularDay(
                 day,
@@ -184,6 +189,46 @@ final class SchedulingCandidateAllocator {
                 calendar: calendar
             ) ? day : preferredDay
         }
+    }
+
+    private func isPreferredIntervalDay(
+        _ first: Date,
+        over second: Date,
+        for candidate: SchedulingCandidate,
+        dayStates: [DayState],
+        calendar: Calendar
+    ) -> Bool {
+        guard let preferredDate = candidate.preferredDate, let interval = candidate.preferredIntervalDays else {
+            return first < second
+        }
+        let firstGap = intervalShortfall(for: candidate, on: first, interval: interval,
+                                         dayStates: dayStates, calendar: calendar)
+        let secondGap = intervalShortfall(for: candidate, on: second, interval: interval,
+                                          dayStates: dayStates, calendar: calendar)
+        if firstGap != secondGap { return firstGap < secondGap }
+
+        let firstDistance = abs(calendar.dateComponents([.day], from: preferredDate, to: first).day ?? 0)
+        let secondDistance = abs(calendar.dateComponents([.day], from: preferredDate, to: second).day ?? 0)
+        if firstDistance != secondDistance { return firstDistance < secondDistance }
+        if (first >= preferredDate) != (second >= preferredDate) { return first >= preferredDate }
+        return isPreferredRegularDay(first, over: second, for: candidate, dayStates: dayStates, calendar: calendar)
+    }
+
+    private func intervalShortfall(
+        for candidate: SchedulingCandidate,
+        on date: Date,
+        interval: Int,
+        dayStates: [DayState],
+        calendar: Calendar
+    ) -> Int {
+        let referenceDistance = candidate.spacingReferenceDates.compactMap {
+            calendar.dateComponents([.day], from: $0, to: date).day.map(abs)
+        }.min() ?? .max
+        let plannedDistance = nearestOccurrenceDistance(
+            for: candidate.task.id, from: date, dayStates: dayStates, calendar: calendar
+        )
+        let nearest = min(referenceDistance, plannedDistance)
+        return nearest >= interval ? 0 : interval - nearest
     }
 
     private func isPreferredRegularDay(
@@ -296,6 +341,7 @@ final class SchedulingCandidateAllocator {
         calendar: Calendar
     ) -> Bool {
         guard day >= calendar.startOfDay(for: candidate.earliestDate),
+              candidate.latestDate.map({ day <= calendar.startOfDay(for: $0) }) ?? true,
               let dayState = dayStates.first(where: { $0.date == day }),
               !dayState.taskIDs.contains(candidate.task.id),
               !dayState.isExclusive
@@ -327,5 +373,36 @@ private struct DayState {
         load += duration
         taskIDs.insert(taskID)
         isExclusive = duration > dailyLimit
+    }
+}
+
+private extension SchedulingCandidateAllocator {
+    private func isOrderedBefore(
+        _ first: SchedulingCandidate,
+        than second: SchedulingCandidate,
+        firstEligibleDayCount: Int,
+        secondEligibleDayCount: Int
+    ) -> Bool {
+        if priority(for: first.kind) != priority(for: second.kind) {
+            return priority(for: first.kind) < priority(for: second.kind)
+        }
+        if first.effectiveDuration != second.effectiveDuration {
+            return first.effectiveDuration > second.effectiveDuration
+        }
+        if firstEligibleDayCount != secondEligibleDayCount {
+            return firstEligibleDayCount < secondEligibleDayCount
+        }
+        if first.task.id != second.task.id {
+            return first.task.id.uuidString < second.task.id.uuidString
+        }
+        if first.kind == .backlog, second.kind == .backlog,
+           let firstDate = first.originalScheduledDate, let secondDate = second.originalScheduledDate,
+           firstDate != secondDate {
+            return firstDate < secondDate
+        }
+        if let firstDate = first.preferredDate, let secondDate = second.preferredDate, firstDate != secondDate {
+            return firstDate < secondDate
+        }
+        return first.id.uuidString < second.id.uuidString
     }
 }

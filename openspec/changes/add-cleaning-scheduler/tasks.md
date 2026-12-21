@@ -25,7 +25,7 @@
 - [x] 3.2 Implement schedule refresh operations for first launch, new day, manual refresh, and structural task changes.
 - [x] 3.3 Implement completion flow that updates the occurrence and creates a linked `CompletedTask` record.
 - [x] 3.4 Implement skip flow that updates the occurrence, creates a linked `SkippedTask` record, and allocates a successor no earlier than tomorrow.
-- [x] 3.5 Implement undo-skip flow that cancels the successor, removes or reverses the linked skip record, and restores the original occurrence to today.
+- [x] 3.5 Implement undo-skip flow that cancels the successor, removes or reverses the linked skip record, and restores the original occurrence to its scheduled day.
 - [x] 3.6 Implement day-end carry-forward flow that marks incomplete occurrences postponed and preserves one active overdue representation per task.
 - [x] 3.7 Register repositories, managers, scheduling service, and coordinator in `DependencyContainer` for production and MOCK builds.
 

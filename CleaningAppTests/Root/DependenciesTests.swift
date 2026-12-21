@@ -13,5 +13,10 @@ struct DependenciesTests {
 
         #expect(dependencies.dependencyContainer.resolve(SchedulingService.self) != nil)
         #expect(dependencies.dependencyContainer.resolve(CleaningScheduleCoordinator.self) != nil)
+        #expect(dependencies.dependencyContainer.resolve(DailyScheduleLimitService.self) != nil)
+    }
+
+    @Test func preview_registersDailyScheduleLimitService() {
+        #expect(DevPreview.shared.container.resolve(DailyScheduleLimitService.self) != nil)
     }
 }

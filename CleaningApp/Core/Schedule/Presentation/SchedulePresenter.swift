@@ -7,9 +7,14 @@ final class SchedulePresenter {
 
 	private let interactor: any ScheduleInteractor
 	private let router: any ScheduleRouter
+	private var lastReadRevision: Int?
+	private var displayedDate: Date?
+	var selectedDay: ScheduleWeekday? = .monday
 	private(set) var tasksByWeekday: [ScheduleWeekday: [ScheduleTaskRow]] = [:]
 	private(set) var currentWeekday: ScheduleWeekday = .monday
-	private var hasPastPlannedOccurrences = false
+	private(set) var scheduleLoadError: String?
+
+	var scheduleRevision: Int { interactor.scheduleRevision }
 
 	// MARK: - Init
 
@@ -26,50 +31,68 @@ final class SchedulePresenter {
 	@discardableResult
 	func fetchSchedule(today: Date, calendar: Calendar = .current) -> Bool? {
 		do {
-			let rooms = try interactor.fetchAllRooms()
-			let tasks = try interactor.fetchAllRoomTasks()
-				let scheduledTasks = try interactor.fetchAllScheduledTasks()
-				let startDate = calendar.startOfDay(for: today)
-				guard let currentWeek = currentWeek(containing: startDate, calendar: calendar) else {
-					return nil
-				}
-				currentWeekday = ScheduleWeekday(date: startDate, calendar: calendar)
-			hasPastPlannedOccurrences = scheduledTasks.contains { scheduledTask in
-				scheduledTask.status == .planned && scheduledTask.scheduledDate < startDate
+			let snapshot = try interactor.fetchScheduleSnapshot(today: today, calendar: calendar)
+			currentWeekday = ScheduleWeekday(date: calendar.startOfDay(for: today), calendar: calendar)
+			tasksByWeekday = snapshot.entries.reduce(into: [:]) { result, entry in
+				let day = ScheduleWeekday(date: entry.date, calendar: calendar)
+				result[day, default: []].append(ScheduleTaskRow(
+					id: entry.id, name: entry.task.name, roomName: entry.room.name, scheduledDate: entry.date,
+					duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
+					symbolName: entry.room.customIcon ?? entry.room.kind.symbolName, status: entry.status,
+					canUndoReschedule: entry.canUndoReschedule, isBacklog: entry.isBacklog,
+					historyOnlyCompletionID: entry.historyOnlyCompletionID
+				))
 			}
-			tasksByWeekday = makeTasksByWeekday(
-				rooms: rooms,
-				tasks: tasks,
-				scheduledTasks: scheduledTasks,
-					week: currentWeek,
-				calendar: calendar
-			)
-
-			return scheduledTasks.contains { scheduledTask in
-				scheduledTask.status == .planned && scheduledTask.scheduledDate >= startDate
-			}
+			scheduleLoadError = nil
+			lastReadRevision = interactor.scheduleRevision
+			return snapshot.hasUpcomingPlannedTasks
 		} catch {
+			scheduleLoadError = loadErrorMessage
 			return nil
 		}
 	}
 
 	func ensureSchedule(today: Date, calendar: Calendar = .current) {
-		guard let hasActivePlan = fetchSchedule(today: today, calendar: calendar) else {
+		do {
+			try interactor.ensureScheduleCurrent(today: today)
+		} catch {
+			if fetchSchedule(today: today, calendar: calendar) != nil { showRefreshError() }
 			return
 		}
-		if hasPastPlannedOccurrences {
-			endElapsedScheduleDay(before: today, calendar: calendar)
-			guard let hasActivePlan = fetchSchedule(today: today, calendar: calendar), !hasActivePlan else {
-				return
-			}
-				generateSchedule(today: today)
-			return
-		}
-		guard !hasActivePlan else {
-			return
-		}
+		fetchSchedule(today: today, calendar: calendar)
+	}
 
-		generateSchedule(today: today)
+	func refreshSchedule(today: Date = Date(), resetSelection: Bool = false, calendar: Calendar = .current) {
+		let dayChanged = displayedDate.map { !calendar.isDate($0, inSameDayAs: today) } ?? true
+		ensureSchedule(today: today, calendar: calendar)
+		guard scheduleLoadError == nil else { return }
+		if resetSelection || dayChanged { selectedDay = currentWeekday }
+		displayedDate = today
+	}
+
+	func refreshIfChanged(today: Date, calendar: Calendar = .current) {
+		guard lastReadRevision != scheduleRevision else { return }
+		ensureSchedule(today: today, calendar: calendar)
+	}
+
+	private var loadErrorMessage: String {
+		String(localized: .init(
+			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+		))
+	}
+
+	private func refreshAfterSavedChange(today: Date) {
+		guard fetchSchedule(today: today) == nil else { return }
+		scheduleLoadError = String(localized: .init(
+			"schedule.error.saved_refresh_failed",
+			defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
+		))
+	}
+
+	private func showRefreshError() {
+		router.showError(message: String(localized: .init(
+			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+		)))
 	}
 
 	func tasks(for day: ScheduleWeekday) -> [ScheduleTaskRow] {
@@ -116,8 +139,13 @@ final class SchedulePresenter {
 				completedAt: completedAt,
 				measuredDuration: nil
 			)
-			fetchSchedule(today: completedAt)
-		} catch {}
+			refreshAfterSavedChange(today: completedAt)
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.complete",
+					defaultValue: "The task could not be completed. Please try again."
+				)))
+			}
 	}
 
 	func uncomplete(_ task: ScheduleTaskRow, uncompletedAt: Date = Date()) {
@@ -126,13 +154,19 @@ final class SchedulePresenter {
 		}
 
 		do {
-			_ = try interactor.uncompleteScheduledTask(
+			try interactor.undoCompletion(
 				id: task.id,
-				uncompletedAt: uncompletedAt,
+				historyOnlyCompletionID: task.historyOnlyCompletionID,
+				undoneAt: uncompletedAt,
 				dailyLimit: interactor.dailyScheduleLimit()
 			)
-			fetchSchedule(today: uncompletedAt)
-		} catch {}
+			refreshAfterSavedChange(today: uncompletedAt)
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.uncomplete",
+					defaultValue: "The completion could not be undone. Please try again."
+				)))
+			}
 	}
 
 	func skip(_ task: ScheduleTaskRow, skippedAt: Date = Date()) {
@@ -146,17 +180,30 @@ final class SchedulePresenter {
 				skippedAt: skippedAt,
 				dailyLimit: interactor.dailyScheduleLimit()
 			)
-			fetchSchedule(today: skippedAt)
-		} catch {}
+			refreshAfterSavedChange(today: skippedAt)
+		} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory {
+			router.showError(message: String(localized: .init(
+				"schedule.error.inconsistent_skip",
+				defaultValue: "This task has inconsistent skip history. Your schedule was not changed."
+			)))
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.skip",
+				defaultValue: "The task could not be skipped. Please try again."
+			)))
+		}
 	}
 
 	func reschedule(
 		_ task: ScheduleTaskRow,
 		for scheduledDate: Date,
 		rescheduledAt: Date = Date()
-	) {
+	) -> String? {
 		guard task.status == .planned else {
-			return
+			return String(localized: .init(
+				"schedule.error.reschedule_unavailable",
+				defaultValue: "This task is no longer available to reschedule."
+			))
 		}
 
 		do {
@@ -165,8 +212,35 @@ final class SchedulePresenter {
 				for: scheduledDate,
 				rescheduledAt: rescheduledAt
 			)
-			fetchSchedule(today: rescheduledAt)
-		} catch {}
+			refreshAfterSavedChange(today: rescheduledAt)
+			return nil
+		} catch {
+			return rescheduleErrorMessage(error)
+		}
+	}
+
+	private func rescheduleErrorMessage(_ error: Error) -> String {
+		switch error as? CleaningScheduleCoordinatorError {
+		case .rescheduleDateInPast:
+			String(localized: .init("schedule.error.reschedule_past", defaultValue: "Choose today or a future date."))
+		case .rescheduleDateMatchesOriginalDate:
+			String(localized: .init("schedule.error.reschedule_same_day", defaultValue: "Choose a different date."))
+		case .rescheduleDuplicateTask:
+			String(localized: .init(
+				"schedule.error.reschedule_duplicate",
+				defaultValue: "This task is already planned or completed on that day. Choose another date."
+			))
+		case .rescheduleDailyLimitExceeded:
+			String(localized: .init(
+				"schedule.error.reschedule_capacity",
+				defaultValue: "This task does not fit within that day’s time limit. Choose another date."
+			))
+		default:
+			String(localized: .init(
+				"schedule.error.reschedule_failed",
+				defaultValue: "The task could not be rescheduled. Please try again."
+			))
+		}
 	}
 
 	func undoReschedule(_ task: ScheduleTaskRow, restoredAt: Date = Date()) {
@@ -176,8 +250,13 @@ final class SchedulePresenter {
 
 		do {
 			try interactor.undoRescheduleScheduledTask(id: task.id, restoredAt: restoredAt)
-			fetchSchedule(today: restoredAt)
-		} catch {}
+			refreshAfterSavedChange(today: restoredAt)
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.undo_reschedule",
+				defaultValue: "The reschedule could not be undone. Please try again."
+			)))
+		}
 	}
 
 	func undoSkip(_ task: ScheduleTaskRow, restoredAt: Date = Date()) {
@@ -187,83 +266,24 @@ final class SchedulePresenter {
 
 		do {
 			try interactor.undoSkipScheduledTask(id: task.id, restoredAt: restoredAt)
-			fetchSchedule(today: restoredAt)
-		} catch {}
-	}
-
-	private func generateSchedule(today: Date) {
-		do {
-			_ = try interactor.refreshSchedule(
-				today: today,
-				dailyLimit: interactor.dailyScheduleLimit()
-			)
-			fetchSchedule(today: today)
-		} catch {}
-	}
-
-	// MARK: - Private
-
-	private func endElapsedScheduleDay(before today: Date, calendar: Calendar) {
-		guard let yesterday = calendar.date(
-			byAdding: .day,
-			value: -1,
-			to: calendar.startOfDay(for: today)
-		) else {
-			return
-		}
-
-		do {
-			_ = try interactor.endScheduleDay(
-				endedAt: yesterday,
-				dailyLimit: interactor.dailyScheduleLimit()
-			)
-		} catch {}
-	}
-
-	private func currentWeek(containing date: Date, calendar: Calendar) -> DateInterval? {
-		var mondayFirstCalendar = calendar
-		mondayFirstCalendar.firstWeekday = 2
-
-		return mondayFirstCalendar.dateInterval(of: .weekOfYear, for: date)
-	}
-
-	private func makeTasksByWeekday(
-		rooms: [Room],
-		tasks: [RoomTask],
-		scheduledTasks: [ScheduledTask],
-		week: DateInterval,
-		calendar: Calendar
-	) -> [ScheduleWeekday: [ScheduleTaskRow]] {
-		let roomsByID = Dictionary(uniqueKeysWithValues: rooms.map { ($0.id, $0) })
-		let tasksByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
-		let sourceOccurrenceIDsWithPlannedSuccessors = Set(
-			scheduledTasks
-				.filter { $0.status == .planned }
-				.compactMap(\.sourceOccurrenceId)
-		)
-
-		return scheduledTasks.reduce(into: [ScheduleWeekday: [ScheduleTaskRow]]()) { result, occurrence in
-				guard week.contains(occurrence.scheduledDate),
-				let task = tasksByID[occurrence.taskId],
-				let room = roomsByID[task.roomId]
-			else {
-				return
+			refreshAfterSavedChange(today: restoredAt)
+			} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory,
+			        CleaningScheduleCoordinatorError.skippedTaskHistoryNotFound {
+				router.showError(message: String(localized: .init(
+					"schedule.error.inconsistent_skip",
+					defaultValue: "This task has inconsistent skip history. Your schedule was not changed."
+				)))
+			} catch CleaningScheduleCoordinatorError.skipSuccessorAlreadyHandled {
+				router.showError(message: String(localized: .init(
+					"schedule.error.undo_skip_handled",
+					defaultValue: "This task cannot be restored because its replacement was already completed or skipped."
+				)))
+			} catch {
+				router.showError(message: String(localized: .init(
+					"schedule.error.undo_skip",
+					defaultValue: "The skipped task could not be restored. Please try again."
+				)))
 			}
-
-			let weekday = ScheduleWeekday(date: occurrence.scheduledDate, calendar: calendar)
-			result[weekday, default: []].append(
-				ScheduleTaskRow(
-					id: occurrence.id,
-					name: task.name,
-					roomName: room.name,
-					scheduledDate: occurrence.scheduledDate,
-					duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-					symbolName: room.kind.symbolName,
-					status: occurrence.status,
-					canUndoReschedule: occurrence.status == .postponed
-						&& sourceOccurrenceIDsWithPlannedSuccessors.contains(occurrence.id)
-				)
-			)
-		}
 	}
+
 }

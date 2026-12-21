@@ -19,11 +19,6 @@ struct ScheduleTaskCardView: View {
 		let isSkipped = task.status == .skipped
 		let isMuted = isSkipped || task.status == .postponed
 		let isInactive = isCompleted || isMuted
-		let accessibilityLabel = String(localized: .init(
-			"schedule.task.accessibility_label",
-			defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes"
-		))
-		
 		HStack(spacing: FKSpacing.large) {
 			Image(systemName: task.symbolName)
 				.font(FKTypography.sectionHeader)
@@ -33,6 +28,7 @@ struct ScheduleTaskCardView: View {
 				.frame(width: 28)
 				.scaleEffect(isInactive ? 0.9 : 1)
 				.symbolEffect(.bounce, value: task.status)
+				.accessibilityHidden(true)
 			
 			VStack(alignment: .leading, spacing: FKSpacing.extraSmall) {
 				Text(task.name)
@@ -47,6 +43,9 @@ struct ScheduleTaskCardView: View {
 				.font(FKTypography.secondaryLabel)
 				.foregroundStyle(.secondary)
 			}
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel(task.accessibilityLabel)
+			.accessibilityValue(task.statusDescription)
 			
 			Spacer()
 			if task.status != .planned {
@@ -54,6 +53,7 @@ struct ScheduleTaskCardView: View {
 					.font(FKTypography.secondaryLabel)
 					.foregroundStyle(.secondary)
 					.transition(.opacity)
+					.accessibilityHidden(true)
 			}
 			trailingAction
 		}
@@ -65,8 +65,6 @@ struct ScheduleTaskCardView: View {
 			CubicKeyframe(0.96, duration: 0.08)
 			SpringKeyframe(1.0, duration: 0.32, spring: .bouncy)
 		}
-		.accessibilityLabel(accessibilityLabel)
-		.accessibilityValue(task.statusDescription)
 	}
 	
 	// MARK: - Views
@@ -83,8 +81,8 @@ struct ScheduleTaskCardView: View {
 						}
 						.buttonStyle(.borderless)
 						.accessibilityLabel(String(localized: .init(
-							"schedule.action.retry",
-							defaultValue: "Retry"
+							"schedule.accessibility.retry_task",
+							defaultValue: "Retry \(task.name)"
 						)))
 						.transition(.scale.combined(with: .opacity))
 					}
@@ -96,8 +94,8 @@ struct ScheduleTaskCardView: View {
 				}
 				.buttonStyle(.borderless)
 				.accessibilityLabel(String(localized: .init(
-					"schedule.action.undo_reschedule",
-					defaultValue: "Undo reschedule"
+					"schedule.accessibility.undo_reschedule_task",
+					defaultValue: "Undo reschedule for \(task.name)"
 				)))
 				.transition(.scale.combined(with: .opacity))
 			} else {
@@ -107,6 +105,7 @@ struct ScheduleTaskCardView: View {
 					.contentTransition(.symbolEffect(.replace, options: .speed(2)))
 					.symbolEffect(.bounce, options: .speed(2), value: task.status)
 					.transition(.scale.combined(with: .opacity))
+					.accessibilityHidden(true)
 			}
 		}
 	}

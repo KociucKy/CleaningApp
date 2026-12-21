@@ -153,6 +153,7 @@ struct RoomsDetailsTaskCompletionView: View {
 		DatePicker(
 			"rooms_details_task_completion.completed_at",
 			selection: $presenter.completedAt,
+			in: ...Date.now,
 			displayedComponents: [.date, .hourAndMinute]
 		)
 		.datePickerStyle(.compact)
@@ -170,7 +171,6 @@ struct RoomsDetailsTaskCompletionView: View {
 		.buttonStyle(.glassProminent)
 		.controlSize(.large)
 		.frame(maxWidth: .infinity)
-		.accessibilityHint(String(localized: "rooms_details_task_completion.completion_not_wired"))
 	}
 }
 

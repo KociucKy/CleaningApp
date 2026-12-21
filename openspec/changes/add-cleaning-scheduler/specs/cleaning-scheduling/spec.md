@@ -11,6 +11,17 @@ The system SHALL generate schedule occurrences only for the local calendar days 
 - **WHEN** the system creates a plan on Wednesday
 - **THEN** it considers only Wednesday through Sunday as new regular scheduling days
 
+### Requirement: Keep the visible schedule current
+The system SHALL use one scheduling freshness check when Home or Schedule appears, when either screen returns to the foreground, and when the calendar day changes while active. It SHALL close elapsed days before presenting the refreshed plan and preserve existing assignments in the current horizon.
+
+#### Scenario: Opening Home after a day has elapsed
+- **WHEN** the user opens Home with unfinished occurrences from an earlier day
+- **THEN** the system carries those occurrences forward and updates the plan without requiring a visit to Schedule
+
+#### Scenario: Schedule remains open across midnight
+- **WHEN** the calendar day changes while Schedule is visible and the app is active
+- **THEN** the system refreshes the schedule and selects the current weekday
+
 ### Requirement: Generate recurrence candidates from frequency and activity
 The system SHALL canonicalize frequency aliases and generate candidates using rolling activity intervals for interval frequencies and cumulative calendar-period quotas for count frequencies. It SHALL use the task creation date as the initial activity anchor when the task has no completion or active scheduled occurrence.
 
@@ -21,6 +32,14 @@ The system SHALL canonicalize frequency aliases and generate candidates using ro
 #### Scenario: Monthly quota is not lost through weekly rounding
 - **WHEN** a task requires one occurrence per month and the system re-plans in each week of that month
 - **THEN** cumulative quota accounting schedules the required monthly occurrence by the appropriate point in the active month rather than rounding every weekly share to zero
+
+#### Scenario: A week spans two months
+- **WHEN** the current planning week contains days in two months
+- **THEN** the system calculates each month's quota independently and allocates its regular work only within that month
+
+#### Scenario: Month-end work cannot fit
+- **WHEN** a monthly occurrence is due but cannot fit on any remaining day in its month
+- **THEN** it is carried forward as backlog, and its completion in the new month also counts toward that month's quota
 
 #### Scenario: Rolling interval uses recent activity as context
 - **WHEN** an every-three-days task has a recent completion or future active reservation
@@ -61,6 +80,12 @@ The system SHALL persist a candidate that cannot be assigned within the planning
 #### Scenario: Full week creates visible backlog
 - **WHEN** no eligible day has capacity for a candidate
 - **THEN** the system persists the candidate as postponed backlog instead of discarding it
+
+#### Scenario: The app misses several month ends
+- **WHEN** the app next plans a monthly task after one or more months passed without a final planning run
+- **THEN** the system reconstructs the unmet quota for each missed month as backlog
+- **AND** it uses the task's current frequency as an estimate for older months because past frequency changes are not stored
+- **AND** completed work and existing occurrence chains prevent the same work from being recovered twice
 
 ### Requirement: Present the operational plan in ScheduleView
 The system SHALL present planned, postponed/backlog, and skipped schedule occurrences in the separate `ScheduleView` feature. `ScheduleView` SHALL retain its Monday–Sunday pager, render occurrences only from the current planning date through Sunday, and leave earlier weekday pages intentionally empty. `ScheduleView` SHALL obtain display data and lifecycle actions through its interactor and presenter, and SHALL NOT own mock schedule data or local completion state. `HomeView` SHALL remain outside the operational schedule UI scope.

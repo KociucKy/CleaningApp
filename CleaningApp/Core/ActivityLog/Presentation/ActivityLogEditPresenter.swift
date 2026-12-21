@@ -39,6 +39,7 @@ final class ActivityLogEditPresenter {
             roomId: completedTask.roomId,
             roomName: completedTask.roomName,
             taskName: completedTask.taskName,
+            scheduledTaskId: completedTask.scheduledTaskId,
             completedAt: completedAt,
             measuredDuration: completedTask.measuredDuration
         )
@@ -47,7 +48,10 @@ final class ActivityLogEditPresenter {
             try interactor.updateCompletedTask(updatedTask)
             router.dismissScreen()
         } catch {
-            return
+            router.showError(message: String(localized: .init(
+                "activity_log.error.edit",
+                defaultValue: "The completion could not be updated. Please try again."
+            )))
         }
     }
 }

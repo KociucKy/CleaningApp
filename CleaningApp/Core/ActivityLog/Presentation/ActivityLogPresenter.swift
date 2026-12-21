@@ -88,7 +88,7 @@ final class ActivityLogPresenter {
 	}
 	
 	func onDeleteButtonTapped(item: CompletedTask) {
-		router.showDeleteConfirmation { @MainActor [weak self] in
+		router.showDeleteConfirmation(restoresSchedule: item.scheduledTaskId != nil) { @MainActor [weak self] in
 			self?.deleteCompletedTask(item)
 		}
 	}

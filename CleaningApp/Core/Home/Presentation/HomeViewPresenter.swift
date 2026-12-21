@@ -11,6 +11,7 @@ final class HomeViewPresenter {
 	private(set) var tasks: [RoomTask] = []
 	private(set) var scheduledTasks: [ScheduledTask] = []
 	private(set) var scheduledTaskRows: [HomeScheduledTaskRow] = []
+	private(set) var backlogOccurrenceIDs: Set<UUID> = []
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 
@@ -23,7 +24,7 @@ final class HomeViewPresenter {
 	}
 
 	var backlogScheduledTaskCount: Int {
-		scheduledTasks.filter { $0.status == .postponed }.count
+		backlogScheduledTaskRows.count
 	}
 
 	var plannedScheduledTaskRows: [HomeScheduledTaskRow] {
@@ -31,7 +32,7 @@ final class HomeViewPresenter {
 	}
 
 	var backlogScheduledTaskRows: [HomeScheduledTaskRow] {
-		scheduledTaskRows.filter { $0.status == .postponed }
+		scheduledTaskRows.filter { backlogOccurrenceIDs.contains($0.id) }
 	}
 
 	// MARK: - Init
@@ -49,13 +50,22 @@ final class HomeViewPresenter {
 
 	// MARK: - Rooms
 
-	func fetchAllRooms() {
+	func fetchAllRooms(today: Date = Date()) {
 		do {
-			rooms = try interactor.fetchAllRooms()
-			tasks = try interactor.fetchAllRoomTasks()
-			scheduledTasks = try interactor.fetchAllScheduledTasks()
+			try interactor.ensureScheduleCurrent(today: today)
+			let rooms = try interactor.fetchAllRooms()
+			let tasks = try interactor.fetchAllRoomTasks()
+			let scheduledTasks = try interactor.fetchAllScheduledTasks()
+			self.rooms = rooms
+			self.tasks = tasks
+			self.scheduledTasks = scheduledTasks
+			backlogOccurrenceIDs = Set(interactor.activeBacklogOccurrences(in: scheduledTasks, asOf: today).map(\.id))
 			scheduledTaskRows = makeScheduledTaskRows(tasks: tasks, scheduledTasks: scheduledTasks)
-		} catch {}
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+			)))
+		}
 	}
 
 	// MARK: - Private

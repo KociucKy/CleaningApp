@@ -7,6 +7,7 @@ import NavigationKit
 protocol HomeRouter {
 	func dismissScreen()
 	func presentDevSettings()
+	func showError(message: String)
 }
 
 extension CoreRouter: HomeRouter {}
