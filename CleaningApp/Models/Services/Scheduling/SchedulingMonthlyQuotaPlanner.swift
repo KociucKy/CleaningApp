@@ -72,25 +72,9 @@ final class SchedulingMonthlyQuotaPlanner {
             $0.taskId == taskID && isInPeriod($0.scheduledDate)
                 && (!includeHistoricalChains || calendar.startOfDay(for: $0.originalScheduledDate) >= start)
         }
-        let byID = Dictionary(context.input.scheduledTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let deferredIDs = Set(context.deferredSources.map(\.id))
-        let movedSources = context.input.scheduledTasks.compactMap { occurrence -> ScheduledTask? in
-            guard occurrence.taskId == taskID, occurrence.status == .planned,
-                  !isInPeriod(occurrence.scheduledDate), let sourceID = occurrence.sourceOccurrenceId,
-                  !deferredIDs.contains(sourceID), let source = byID[sourceID],
-                  isInPeriod(source.scheduledDate),
-                  !includeHistoricalChains || calendar.startOfDay(for: source.originalScheduledDate) >= start
-            else { return nil }
-            return source
-        }
-        let periodUrgent = context.urgentCandidates.filter { candidate in
-            guard candidate.task.id == taskID else { return false }
-            let originMatches = candidate.originalScheduledDate.map(isInPeriod) ?? false
-            let allocationMatches = context.urgentAllocations.contains {
-                $0.candidate.id == candidate.id && isInPeriod($0.scheduledDate)
-            }
-            return originMatches || allocationMatches
-        }
+        let movedSources = movedSources(for: taskID, from: start, context: context,
+                                        includeHistoricalChains: includeHistoricalChains, isInPeriod: isInPeriod)
+        let periodUrgent = urgentCandidates(for: taskID, context: context, isInPeriod: isInPeriod)
         let representedIDs = Set(
             periodCompletions.compactMap(\.scheduledTaskId) + periodReservations.map(\.id)
                 + periodDeferred.map(\.id) + movedSources.map(\.id)
@@ -110,6 +94,37 @@ final class SchedulingMonthlyQuotaPlanner {
         ) : 0
         return periodCompletions.count + periodReservations.count + periodDeferred.count + movedSources.count
             + periodUrgent.count + pending.count + carried + historical
+    }
+
+    private func movedSources(
+        for taskID: UUID, from start: Date, context: Context,
+        includeHistoricalChains: Bool, isInPeriod: (Date) -> Bool
+    ) -> [ScheduledTask] {
+        let calendar = context.input.calendar
+        let byID = Dictionary(context.input.scheduledTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let deferredIDs = Set(context.deferredSources.map(\.id))
+        return context.input.scheduledTasks.compactMap { occurrence -> ScheduledTask? in
+            guard occurrence.taskId == taskID, occurrence.status == .planned,
+                  !isInPeriod(occurrence.scheduledDate), let sourceID = occurrence.sourceOccurrenceId,
+                  !deferredIDs.contains(sourceID), let source = byID[sourceID],
+                  isInPeriod(source.scheduledDate),
+                  !includeHistoricalChains || calendar.startOfDay(for: source.originalScheduledDate) >= start
+            else { return nil }
+            return source
+        }
+    }
+
+    private func urgentCandidates(
+        for taskID: UUID, context: Context, isInPeriod: (Date) -> Bool
+    ) -> [SchedulingCandidate] {
+        context.urgentCandidates.filter { candidate in
+            guard candidate.task.id == taskID else { return false }
+            let originMatches = candidate.originalScheduledDate.map(isInPeriod) ?? false
+            let allocationMatches = context.urgentAllocations.contains {
+                $0.candidate.id == candidate.id && isInPeriod($0.scheduledDate)
+            }
+            return originMatches || allocationMatches
+        }
     }
 
     private func historicalChainCount(
