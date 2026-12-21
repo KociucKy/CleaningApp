@@ -39,7 +39,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository()),
+            completedRepository: MockCompletedTaskRepository(),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -81,7 +81,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: completedTaskManager,
+            completedRepository: completedTaskRepository,
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -113,7 +113,8 @@ struct CleaningScheduleCoordinatorTests {
             roomRepository: MockRoomRepository(items: [room])
         )
         let scheduledTaskManager = ScheduledTaskManager(repository: MockScheduledTaskRepository())
-        let completedTaskManager = CompletedTaskManager(repository: MockCompletedTaskRepository(items: []))
+        let completedTaskRepository = MockCompletedTaskRepository(items: [])
+        let completedTaskManager = CompletedTaskManager(repository: completedTaskRepository)
         let occurrence = ScheduledTask(
             taskId: UUID(),
             scheduledDate: today,
@@ -131,7 +132,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: completedTaskManager,
+            completedRepository: completedTaskRepository,
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -168,7 +169,8 @@ struct CleaningScheduleCoordinatorTests {
             roomRepository: MockRoomRepository(items: [room])
         )
         let scheduledTaskManager = ScheduledTaskManager(repository: MockScheduledTaskRepository())
-        let completedTaskManager = CompletedTaskManager(repository: MockCompletedTaskRepository(items: []))
+        let completedTaskRepository = MockCompletedTaskRepository(items: [])
+        let completedTaskManager = CompletedTaskManager(repository: completedTaskRepository)
         let occurrence = ScheduledTask(
             taskId: restoredTask.id,
             scheduledDate: today,
@@ -189,7 +191,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: completedTaskManager,
+            completedRepository: completedTaskRepository,
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -220,7 +222,8 @@ struct CleaningScheduleCoordinatorTests {
             roomRepository: MockRoomRepository(items: [room])
         )
         let scheduledTaskManager = ScheduledTaskManager(repository: MockScheduledTaskRepository())
-        let completedTaskManager = CompletedTaskManager(repository: MockCompletedTaskRepository(items: []))
+        let completedTaskRepository = MockCompletedTaskRepository(items: [])
+        let completedTaskManager = CompletedTaskManager(repository: completedTaskRepository)
         let occurrence = ScheduledTask(
             taskId: task.id,
             scheduledDate: yesterday,
@@ -240,7 +243,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: completedTaskManager,
+            completedRepository: completedTaskRepository,
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -289,7 +292,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: skippedTaskManager,
             calendar: calendar
         )
@@ -345,7 +348,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: skippedTaskManager,
             calendar: calendar
         )
@@ -377,7 +380,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: taskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository()),
+            completedRepository: MockCompletedTaskRepository(),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -424,7 +427,7 @@ struct CleaningScheduleCoordinatorTests {
                 roomRepository: MockRoomRepository(items: [])
             ),
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository()),
+            completedRepository: MockCompletedTaskRepository(),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
@@ -464,7 +467,7 @@ struct CleaningScheduleCoordinatorTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: scheduledTaskManager,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: SkippedTaskManager(repository: skippedTaskRepository),
             calendar: calendar
         )

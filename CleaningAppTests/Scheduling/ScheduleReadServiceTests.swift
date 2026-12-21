@@ -52,7 +52,7 @@ struct ScheduleReadServiceTests {
 
     @Test func propagatesCompletionReadErrors() throws {
         let fixture = try Fixture(useSwiftData: false)
-        let repository = try #require(fixture.completions.mockRepository)
+        let repository = try #require(fixture.mockCompletionRepository)
         repository.error = CleaningScheduleCoordinatorError.pendingPersistenceChanges
 
         #expect(throws: CleaningScheduleCoordinatorError.pendingPersistenceChanges) {
@@ -163,6 +163,7 @@ struct ScheduleReadServiceTests {
         let tasks: RoomTaskManager
         let scheduled: ScheduledTaskManager
         let completions: CompletedTaskManager
+        let mockCompletionRepository: MockCompletedTaskRepository?
         let tracking: TrackingRepository
         let service: ScheduleReadService
 
@@ -180,11 +181,14 @@ struct ScheduleReadServiceTests {
                 taskRepository = SwiftDataRoomTaskRepository(container: container)
                 scheduledRepository = SwiftDataScheduledTaskRepository(container: container)
                 completionRepository = SwiftDataCompletedTaskRepository(container: container)
+                mockCompletionRepository = nil
             } else {
                 roomRepository = MockRoomRepository(items: [])
                 taskRepository = MockRoomTaskRepository(items: [])
                 scheduledRepository = MockScheduledTaskRepository()
-                completionRepository = MockCompletedTaskRepository(items: [])
+                let mock = MockCompletedTaskRepository(items: [])
+                completionRepository = mock
+                mockCompletionRepository = mock
             }
             rooms = RoomManager(repository: roomRepository)
             tasks = RoomTaskManager(taskRepository: taskRepository, roomRepository: roomRepository)

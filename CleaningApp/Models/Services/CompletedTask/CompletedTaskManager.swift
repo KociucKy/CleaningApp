@@ -7,10 +7,6 @@ final class CompletedTaskManager {
 	private let repository: any CompletedTaskRepository
 	private let mapper: CompletedTaskMapper
 
-	#if MOCK
-	var mockRepository: MockCompletedTaskRepository? { repository as? MockCompletedTaskRepository }
-	#endif
-
 	// MARK: - Init
 
 	init(

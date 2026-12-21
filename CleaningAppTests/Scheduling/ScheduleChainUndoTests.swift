@@ -144,7 +144,7 @@ struct ScheduleChainUndoTests {
                 roomTaskManager: RoomTaskManager(taskRepository: MockRoomTaskRepository(items: []),
                                                  roomRepository: MockRoomRepository(items: [])),
                 scheduledTaskManager: scheduled,
-                completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+                completedRepository: MockCompletedTaskRepository(items: []),
                 skippedTaskManager: skipped
             )
         }

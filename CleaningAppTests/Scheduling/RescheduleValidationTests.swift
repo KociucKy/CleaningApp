@@ -149,7 +149,7 @@ struct RescheduleValidationTests {
         try scheduled.save(target)
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: tasks, scheduledTaskManager: scheduled,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()), calendar: calendar
         )
 

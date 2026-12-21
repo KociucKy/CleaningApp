@@ -164,7 +164,7 @@ struct SchedulingOccurrenceChainTests {
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: taskManager,
             scheduledTaskManager: scheduled,
-            completedTaskManager: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
         )
