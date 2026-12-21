@@ -145,22 +145,7 @@ final class SchedulingService {
     }
 
     func makeMutation(input: SchedulingInput) -> ScheduleMutation {
-        let inconsistentSkips = skipHistoryIntegrityAnalyzer.inconsistentOccurrenceIDs(
-            occurrences: input.scheduledTasks,
-            history: input.skippedTasks
-        )
-        if !inconsistentSkips.isEmpty {
-            logManager.trackEvent(eventName: "Scheduling_InconsistentSkipHistory", type: .warning,
-                                  parameters: ["count": inconsistentSkips.count])
-        }
-        let missingSkipOccurrences = skipHistoryIntegrityAnalyzer.historyIDsWithMissingOccurrences(
-            occurrences: input.scheduledTasks,
-            history: input.skippedTasks
-        )
-        if !missingSkipOccurrences.isEmpty {
-            logManager.trackEvent(eventName: "Scheduling_MissingSkipOccurrences", type: .info,
-                                  parameters: ["count": missingSkipOccurrences.count])
-        }
+        logSkipHistoryIssues(input: input)
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
             scheduledTasks: input.scheduledTasks,
@@ -175,30 +160,14 @@ final class SchedulingService {
             input: input, analysis: analysis, recurrenceCalculator: recurrenceCalculator
         )
         let recoveryLinks = linkBacklogsToReservations(recovered, input: input)
-        let recoveryLinksByID = Dictionary(recoveryLinks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let planningInput = SchedulingInput(
-            tasks: input.tasks,
-            scheduledTasks: input.scheduledTasks.map { recoveryLinksByID[$0.id] ?? $0 } + recovered,
-            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
-            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
-        )
+        let planningInput = inputByAddingBacklogs(recovered, reservationLinks: recoveryLinks, to: input)
         let planningAnalysis = recovered.isEmpty ? analysis : occurrenceAnalyzer.analyze(
             scheduledTasks: planningInput.scheduledTasks, horizon: horizon, calendar: input.calendar
         )
         let initial = makeAllocation(input: planningInput, horizon: horizon, analysis: planningAnalysis)
-        let backlogs = initial.unplacedCandidates.compactMap { candidate -> ScheduledTask? in
-            guard let backlogDate = candidate.backlogDate, let originalDate = candidate.latestDate else { return nil }
-            return ScheduledTask(taskId: candidate.task.id, scheduledDate: backlogDate,
-                                 originalScheduledDate: originalDate, status: .postponed,
-                                 createdAt: input.today, updatedAt: input.today)
-        }
+        let backlogs = makeBacklogs(from: initial.unplacedCandidates, createdAt: input.today)
         let linkedReservations = linkBacklogsToReservations(backlogs, input: planningInput)
-        let linkedByID = Dictionary(linkedReservations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let finalInput = SchedulingInput(
-            tasks: input.tasks, scheduledTasks: planningInput.scheduledTasks.map { linkedByID[$0.id] ?? $0 } + backlogs,
-            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
-            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
-        )
+        let finalInput = inputByAddingBacklogs(backlogs, reservationLinks: linkedReservations, to: planningInput)
         let allocation: SchedulingAllocationResult
         if backlogs.isEmpty {
             allocation = initial
@@ -208,28 +177,9 @@ final class SchedulingService {
             )
             allocation = makeAllocation(input: finalInput, horizon: horizon, analysis: updatedAnalysis)
         }
-        let occurrencesByID = Dictionary(
-            finalInput.scheduledTasks.map { ($0.id, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-
-        let updates = recoveryLinks + linkedReservations + occurrenceUpdates(
-            for: allocation.allocations + allocation.unplacedCandidates.map {
-                ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
-            },
-            occurrencesByID: occurrencesByID,
-            now: input.today
-        )
-        let updatesByID = Dictionary(updates.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
-        return ScheduleMutation(
-            occurrencesToCreate: recovered + backlogs + allocation.allocations.map {
-                makePlannedOccurrence(
-                    from: $0.candidate,
-                    scheduledDate: $0.scheduledDate,
-                    now: input.today
-                )
-            },
-            occurrencesToUpdate: updatesByID.values.sorted { $0.id.uuidString < $1.id.uuidString }
+        return assembleMutation(
+            input: finalInput, horizon: horizon, allocation: allocation,
+            backlogs: recovered + backlogs, reservationUpdates: recoveryLinks + linkedReservations
         )
     }
 
@@ -392,6 +342,73 @@ final class SchedulingService {
 }
 
 private extension SchedulingService {
+    private func logSkipHistoryIssues(input: SchedulingInput) {
+        let inconsistentSkips = skipHistoryIntegrityAnalyzer.inconsistentOccurrenceIDs(
+            occurrences: input.scheduledTasks,
+            history: input.skippedTasks
+        )
+        if !inconsistentSkips.isEmpty {
+            logManager.trackEvent(eventName: "Scheduling_InconsistentSkipHistory", type: .warning,
+                                  parameters: ["count": inconsistentSkips.count])
+        }
+        let missingSkipOccurrences = skipHistoryIntegrityAnalyzer.historyIDsWithMissingOccurrences(
+            occurrences: input.scheduledTasks,
+            history: input.skippedTasks
+        )
+        if !missingSkipOccurrences.isEmpty {
+            logManager.trackEvent(eventName: "Scheduling_MissingSkipOccurrences", type: .info,
+                                  parameters: ["count": missingSkipOccurrences.count])
+        }
+    }
+
+    private func inputByAddingBacklogs(
+        _ backlogs: [ScheduledTask], reservationLinks: [ScheduledTask], to input: SchedulingInput
+    ) -> SchedulingInput {
+        let linksByID = Dictionary(reservationLinks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return SchedulingInput(
+            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { linksByID[$0.id] ?? $0 } + backlogs,
+            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
+            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+        )
+    }
+
+    private func makeBacklogs(from candidates: [SchedulingCandidate], createdAt: Date) -> [ScheduledTask] {
+        candidates.compactMap { candidate -> ScheduledTask? in
+            guard let backlogDate = candidate.backlogDate, let originalDate = candidate.latestDate else { return nil }
+            return ScheduledTask(taskId: candidate.task.id, scheduledDate: backlogDate,
+                                 originalScheduledDate: originalDate, status: .postponed,
+                                 createdAt: createdAt, updatedAt: createdAt)
+        }
+    }
+
+    private func assembleMutation(
+        input: SchedulingInput, horizon: SchedulingHorizon, allocation: SchedulingAllocationResult,
+        backlogs: [ScheduledTask], reservationUpdates: [ScheduledTask]
+    ) -> ScheduleMutation {
+        let occurrencesByID = Dictionary(
+            input.scheduledTasks.map { ($0.id, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let updates = reservationUpdates + occurrenceUpdates(
+            for: allocation.allocations + allocation.unplacedCandidates.map {
+                ScheduledCandidateAllocation(candidate: $0, scheduledDate: horizon.endDate)
+            },
+            occurrencesByID: occurrencesByID,
+            now: input.today
+        )
+        let updatesByID = Dictionary(updates.map { ($0.id, $0) }, uniquingKeysWith: { _, latest in latest })
+        return ScheduleMutation(
+            occurrencesToCreate: backlogs + allocation.allocations.map {
+                makePlannedOccurrence(
+                    from: $0.candidate,
+                    scheduledDate: $0.scheduledDate,
+                    now: input.today
+                )
+            },
+            occurrencesToUpdate: updatesByID.values.sorted { $0.id.uuidString < $1.id.uuidString }
+        )
+    }
+
     private struct ReservationKey: Hashable {
         let taskID: UUID
         let month: Date
