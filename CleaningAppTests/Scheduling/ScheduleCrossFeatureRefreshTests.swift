@@ -67,14 +67,14 @@ struct ScheduleCrossFeatureRefreshTests {
         #expect(observation.changed)
         let revision = presenter.scheduleRevision
         let limit = try interactor.dailyScheduleLimit()
-        try interactor.updateDailyScheduleLimit(limit)
+        _ = try interactor.updateDailyScheduleLimit(limit)
         #expect(presenter.scheduleRevision == revision)
         #expect(throws: CleaningScheduleCoordinatorError.completedTaskHistoryNotFound) {
             try interactor.updateCompletedTask(CompletedTask(taskId: UUID(), completedAt: Date()))
         }
         #expect(presenter.scheduleRevision == revision)
 
-        try interactor.updateDailyScheduleLimit(limit == 5 ? 10 : 5)
+        _ = try interactor.updateDailyScheduleLimit(limit == 5 ? 10 : 5)
         #expect(presenter.scheduleRevision != revision)
     }
 

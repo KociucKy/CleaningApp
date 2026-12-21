@@ -159,7 +159,7 @@ struct CoreInteractorScheduleTests {
         let proposed = before == 30 ? 35 : 30
 
         #expect(throws: TestError.failed) {
-            try interactor.updateDailyScheduleLimit(proposed)
+            _ = try interactor.updateDailyScheduleLimit(proposed)
         }
 
         #expect(try interactor.dailyScheduleLimit() == before)

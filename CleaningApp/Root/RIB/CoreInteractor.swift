@@ -128,7 +128,6 @@ struct CoreInteractor {
 		try dailyScheduleLimitService.currentLimit()
 	}
 
-	@discardableResult
 	func updateDailyScheduleLimit(_ dailyLimit: Int) throws -> Int {
 		try dailyScheduleLimitService.update(dailyLimit, today: Date())
 	}
