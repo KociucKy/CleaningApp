@@ -2,20 +2,13 @@ import FulhamKit
 import SwiftUI
 
 struct ActivityLogListRowView: View {
+	@Environment(\.locale) private var locale
 	let completedTask: CompletedTask
 
 	var body: some View {
 		VStack(alignment: .leading) {
-			if let taskName = completedTask.taskName {
-				Text(taskName)
-					.font(FKTypography.bodyBold)
-			} else if let currentTaskName = completedTask.currentTaskName {
-				Text(String(localized: .init("activity_log.current_task_name", defaultValue: "Current task: \(currentTaskName)")))
-					.font(FKTypography.bodyBold)
-			} else {
-				Text("activity_log.no_task_name")
-					.font(FKTypography.bodyBold)
-			}
+			Text(taskName)
+				.font(FKTypography.bodyBold)
 			if completedTask.roomId == nil, completedTask.scheduledTaskId != nil {
 				Text(String(localized: .init(
 					"activity_log.inferred_room",
@@ -28,6 +21,16 @@ struct ActivityLogListRowView: View {
 				.font(FKTypography.footnoteEmphasis)
 				.foregroundStyle(.secondary)
 		}
+	}
+
+	private var taskName: String {
+		if let taskName = completedTask.taskName {
+			return taskName
+		}
+		if let currentTaskName = completedTask.currentTaskName {
+			return String(localized: .init("activity_log.current_task_name", defaultValue: "Current task: \(currentTaskName)"))
+		}
+		return String(localized: "activity_log.no_task_name", locale: locale)
 	}
 }
 
