@@ -153,25 +153,22 @@ final class CompletionReconciliationCoordinator {
     /// Undoes a Schedule entry: deletes history-only entries or restores an occurrence and removes its history.
     /// When `historyOnlyCompletionID` is present it must equal `id` and have no existing linked occurrence;
     /// otherwise `id` identifies the completed scheduled occurrence.
-    /// Returns any additional planning mutation; history-only entries return an empty mutation.
     /// Throws for missing or inconsistent records, or if the transaction fails.
-    @discardableResult
-    func undo(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+    func undo(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
         if let historyOnlyCompletionID {
             guard id == historyOnlyCompletionID else {
                 throw CleaningScheduleCoordinatorError.completionDoesNotMatchScheduledTask
             }
             try deleteHistoryOnly(id: historyOnlyCompletionID)
-            return ScheduleMutation()
+            return
         }
-        return try uncomplete(scheduledTaskId: id, uncompletedAt: undoneAt, dailyLimit: dailyLimit)
+        _ = try uncomplete(scheduledTaskId: id, uncompletedAt: undoneAt, dailyLimit: dailyLimit)
     }
 
     /// Restores a completed occurrence to planned and removes its linked completion in one transaction.
     /// If the occurrence was scheduled before the day of `uncompletedAt`, the current plan is also recalculated
     /// using `dailyLimit`, which may postpone it. The returned mutation does not describe every persisted change.
     /// Throws if the occurrence or completion is missing or inconsistent, or if planning or persistence fails.
-    @discardableResult
     func uncomplete(
         scheduledTaskId: UUID,
         uncompletedAt: Date,
