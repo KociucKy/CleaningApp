@@ -29,41 +29,55 @@ final class RoomStructureScheduleCoordinator {
     func apply(_ change: RoomStructureChange, today: Date, dailyLimit: Int) throws {
         let currentRooms = try rooms.fetchAll()
         var currentTasks = try tasks.fetchAll()
+        let deletedTaskIDs = try prepareChange(change, rooms: currentRooms, tasks: &currentTasks)
+        let mutation = try makeScheduleMutation(tasks: currentTasks, deletingTaskIDs: deletedTaskIDs,
+                                                today: today, dailyLimit: dailyLimit)
+        try transaction.apply(change: change, deletingOccurrencesFor: deletedTaskIDs, schedule: mutation)
+    }
+
+    // MARK: - Private
+
+    private func prepareChange(_ change: RoomStructureChange, rooms: [Room], tasks: inout [RoomTask]) throws
+        -> Set<UUID> {
         var deletedTaskIDs = Set<UUID>()
         switch change {
         case let .saveRoom(room):
-            guard !currentRooms.contains(where: { $0.id == room.id }) else {
+            guard !rooms.contains(where: { $0.id == room.id }) else {
                 throw CleaningScheduleCoordinatorError.duplicateRoom
             }
         case let .updateRoom(room):
-            guard currentRooms.contains(where: { $0.id == room.id }) else {
+            guard rooms.contains(where: { $0.id == room.id }) else {
                 throw CleaningScheduleCoordinatorError.roomNotFound
             }
         case let .deleteRoom(roomID):
-            deletedTaskIDs = Set(currentTasks.filter { $0.roomId == roomID }.map(\.id))
-            currentTasks.removeAll { deletedTaskIDs.contains($0.id) }
+            deletedTaskIDs = Set(tasks.filter { $0.roomId == roomID }.map(\.id))
+            tasks.removeAll { deletedTaskIDs.contains($0.id) }
         case let .saveTask(task):
-            guard currentRooms.contains(where: { $0.id == task.roomId }) else {
+            guard rooms.contains(where: { $0.id == task.roomId }) else {
                 throw CleaningScheduleCoordinatorError.roomNotFound
             }
-            guard !currentTasks.contains(where: { $0.id == task.id }) else {
+            guard !tasks.contains(where: { $0.id == task.id }) else {
                 throw CleaningScheduleCoordinatorError.duplicateRoomTask
             }
-            currentTasks.append(task)
+            tasks.append(task)
         case let .deleteTask(taskID):
             deletedTaskIDs.insert(taskID)
-            currentTasks.removeAll { $0.id == taskID }
+            tasks.removeAll { $0.id == taskID }
         }
+        return deletedTaskIDs
+    }
+
+    private func makeScheduleMutation(tasks: [RoomTask], deletingTaskIDs deletedTaskIDs: Set<UUID>,
+                                      today: Date, dailyLimit: Int) throws -> ScheduleMutation {
         let occurrences = try scheduled.fetchAll().filter { !deletedTaskIDs.contains($0.taskId) }
         let input = SchedulingInput(
-            tasks: currentTasks,
+            tasks: tasks,
             scheduledTasks: occurrences,
-            completedTasks: try completionLoader.load(tasks: currentTasks, occurrences: occurrences,
+            completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
                                                        today: today, calendar: calendar),
             skippedTasks: try skipped.fetchAll(),
             today: today, dailyLimit: dailyLimit, calendar: calendar
         )
-        let mutation = scheduler.makeMutation(input: input)
-        try transaction.apply(change: change, deletingOccurrencesFor: deletedTaskIDs, schedule: mutation)
+        return scheduler.makeMutation(input: input)
     }
 }

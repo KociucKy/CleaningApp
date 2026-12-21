@@ -9,6 +9,40 @@ import Testing
 @MainActor
 struct RoomStructureTransactionTests {
     @Test(arguments: [false, true])
+    func coordinatorRejectsInvalidChangesWithoutAlteringStoredData(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let coordinator = RoomStructureScheduleCoordinator(
+            rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
+            completed: CompletedTaskManager(repository: MockCompletedTaskRepository(items: [])),
+            skipped: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            scheduler: SchedulingService(), transaction: fixture.transaction
+        )
+        let beforeRooms = try fixture.rooms.fetchAll()
+        let beforeTasks = try fixture.tasks.fetchAll()
+        let beforeOccurrences = try fixture.scheduled.fetchAll()
+        let missingRoom = Room(name: "Missing", kind: .bedroom)
+        var taskInMissingRoom = fixture.task
+        taskInMissingRoom.roomId = missingRoom.id
+
+        #expect(throws: CleaningScheduleCoordinatorError.duplicateRoom) {
+            try coordinator.apply(.saveRoom(fixture.room), today: Date(), dailyLimit: 30)
+        }
+        #expect(throws: CleaningScheduleCoordinatorError.roomNotFound) {
+            try coordinator.apply(.updateRoom(missingRoom), today: Date(), dailyLimit: 30)
+        }
+        #expect(throws: CleaningScheduleCoordinatorError.duplicateRoomTask) {
+            try coordinator.apply(.saveTask(fixture.task), today: Date(), dailyLimit: 30)
+        }
+        #expect(throws: CleaningScheduleCoordinatorError.roomNotFound) {
+            try coordinator.apply(.saveTask(taskInMissingRoom), today: Date(), dailyLimit: 30)
+        }
+
+        #expect(try fixture.rooms.fetchAll() == beforeRooms)
+        #expect(try fixture.tasks.fetchAll() == beforeTasks)
+        #expect(try fixture.scheduled.fetchAll() == beforeOccurrences)
+    }
+
+    @Test(arguments: [false, true])
     func failedTaskCreationDoesNotSaveTaskOrSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let task = RoomTask(name: "New", roomId: fixture.room.id, frequency: .daily,
