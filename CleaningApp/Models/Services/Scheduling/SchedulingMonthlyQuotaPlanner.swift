@@ -140,24 +140,39 @@ final class SchedulingMonthlyQuotaPlanner {
         }, by: { $0.0 })
         let calendar = context.input.calendar
         return occurrences.filter { root in
-            guard root.taskId == taskID, root.sourceOccurrenceId == nil,
-                  isInPeriod(root.originalScheduledDate), !representedAncestors.contains(root.id),
-                  calendar.startOfDay(for: root.scheduledDate) <= calendar.startOfDay(for: root.originalScheduledDate),
-                  activeChildren[root.id] != nil else { return false }
-            guard root.status == .postponed || root.status == .skipped else { return false }
-            var current = root
-            var visited = Set<UUID>()
-            while let children = activeChildren[current.id], children.count == 1, let child = children.first {
-                guard visited.insert(current.id).inserted else { return false }
-                current = child
-            }
-            guard activeChildren[current.id] == nil else { return false }
-            if current.status == .completed {
-                let completionDate = completions[current.id]?.map { $0.1.completedAt }.min() ?? current.scheduledDate
+            guard isEligibleHistoricalRoot(root, for: taskID, excluding: representedAncestors,
+                                           calendar: calendar, isInPeriod: isInPeriod),
+                  activeChildren[root.id] != nil,
+                  let terminal = terminalOccurrence(from: root, activeChildren: activeChildren) else { return false }
+            if terminal.status == .completed {
+                let completionDate = completions[terminal.id]?.map { $0.1.completedAt }.min() ?? terminal.scheduledDate
                 return calendar.startOfDay(for: completionDate) >= start
             }
-            return current.status == .planned || current.status == .postponed
+            return terminal.status == .planned || terminal.status == .postponed
         }.count
+    }
+
+    private func isEligibleHistoricalRoot(
+        _ root: ScheduledTask, for taskID: UUID, excluding representedAncestors: Set<UUID>,
+        calendar: Calendar, isInPeriod: (Date) -> Bool
+    ) -> Bool {
+        root.taskId == taskID && root.sourceOccurrenceId == nil
+            && isInPeriod(root.originalScheduledDate) && !representedAncestors.contains(root.id)
+            && calendar.startOfDay(for: root.scheduledDate) <= calendar.startOfDay(for: root.originalScheduledDate)
+            && (root.status == .postponed || root.status == .skipped)
+    }
+
+    private func terminalOccurrence(
+        from root: ScheduledTask, activeChildren: [UUID?: [ScheduledTask]]
+    ) -> ScheduledTask? {
+        var current = root
+        var visited = Set<UUID>()
+        while let children = activeChildren[current.id], children.count == 1, let child = children.first {
+            guard visited.insert(current.id).inserted else { return nil }
+            current = child
+        }
+        guard activeChildren[current.id] == nil else { return nil }
+        return current
     }
 
     private func carriedCount(
