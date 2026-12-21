@@ -143,16 +143,46 @@ struct RoomStructureTransactionTests {
     @Test(arguments: [false, true])
     func successfulRoomUpdateAndScheduleUpdateAreVisibleImmediately(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
-        var room = fixture.room
-        room.name = "Updated kitchen"
+        let room = Room(id: fixture.room.id, name: "Updated kitchen", kind: .customRoom, isCustom: true,
+                        customIcon: "sparkles", createdAt: Date(timeIntervalSince1970: 1_700_000_000))
         var occurrence = fixture.occurrence
         occurrence.status = .postponed
 
         try fixture.transaction.apply(change: .updateRoom(room), deletingOccurrencesFor: [],
                                       schedule: ScheduleMutation(occurrencesToUpdate: [occurrence]))
 
-        #expect(try fixture.rooms.fetchAll().first { $0.id == room.id }?.name == "Updated kitchen")
+        #expect(try fixture.rooms.fetchAll().first { $0.id == room.id } == room)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
+    }
+
+    @Test(arguments: [false, true])
+    func successfulTaskDeletionKeepsTheRoomAndUnrelatedOccurrences(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+
+        try fixture.transaction.apply(change: .deleteTask(fixture.task.id),
+                                      deletingOccurrencesFor: [fixture.task.id], schedule: ScheduleMutation())
+
+        #expect(try fixture.rooms.fetchAll().contains { $0.id == fixture.room.id })
+        #expect(try !fixture.tasks.fetchAll().contains { $0.id == fixture.task.id })
+        #expect(try fixture.scheduled.fetchSingle(for: fixture.occurrence.id) == nil)
+        #expect(try fixture.scheduled.fetchSingle(for: fixture.otherOccurrence.id) != nil)
+    }
+
+    @Test(arguments: [false, true])
+    func deletingMissingRoomOrTaskIsANoOp(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let roomsBefore = try fixture.rooms.fetchAll()
+        let tasksBefore = try fixture.tasks.fetchAll()
+        let occurrencesBefore = try fixture.scheduled.fetchAll()
+
+        try fixture.transaction.apply(change: .deleteRoom(UUID()), deletingOccurrencesFor: [],
+                                      schedule: ScheduleMutation())
+        try fixture.transaction.apply(change: .deleteTask(UUID()), deletingOccurrencesFor: [],
+                                      schedule: ScheduleMutation())
+
+        #expect(try fixture.rooms.fetchAll() == roomsBefore)
+        #expect(try fixture.tasks.fetchAll() == tasksBefore)
+        #expect(try fixture.scheduled.fetchAll() == occurrencesBefore)
     }
 
     @Test(arguments: [false, true])

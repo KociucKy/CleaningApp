@@ -39,20 +39,13 @@ final class SwiftDataRoomPlanTransactionRepository: RoomPlanTransactionRepositor
         case let .saveRoom(room):
             try insertRoom(room, in: context)
         case let .updateRoom(room):
-            guard let entity = try findRoom(room.id, in: context) else {
-                throw CleaningScheduleCoordinatorError.roomNotFound
-            }
-            entity.name = room.name
-            entity.icon = room.kind.rawValue
-            entity.isCustom = room.isCustom
-            entity.customIcon = room.customIcon
-            entity.createdAt = room.createdAt
+            try updateRoom(room, in: context)
         case let .deleteRoom(id):
-            if let room = try findRoom(id, in: context) { context.delete(room) }
+            try deleteRoom(id, in: context)
         case let .saveTask(task):
             try insertTask(task, in: context)
         case let .deleteTask(id):
-            if let task = try findTask(id, in: context) { context.delete(task) }
+            try deleteTask(id, in: context)
         }
     }
 
@@ -63,6 +56,21 @@ final class SwiftDataRoomPlanTransactionRepository: RoomPlanTransactionRepositor
         context.insert(RoomMapper().toEntity(room))
     }
 
+    private func updateRoom(_ room: Room, in context: ModelContext) throws {
+        guard let entity = try findRoom(room.id, in: context) else {
+            throw CleaningScheduleCoordinatorError.roomNotFound
+        }
+        entity.name = room.name
+        entity.icon = room.kind.rawValue
+        entity.isCustom = room.isCustom
+        entity.customIcon = room.customIcon
+        entity.createdAt = room.createdAt
+    }
+
+    private func deleteRoom(_ id: UUID, in context: ModelContext) throws {
+        if let room = try findRoom(id, in: context) { context.delete(room) }
+    }
+
     private func insertTask(_ task: RoomTask, in context: ModelContext) throws {
         guard try findTask(task.id, in: context) == nil else {
             throw CleaningScheduleCoordinatorError.duplicateRoomTask
@@ -71,6 +79,10 @@ final class SwiftDataRoomPlanTransactionRepository: RoomPlanTransactionRepositor
             throw CleaningScheduleCoordinatorError.roomNotFound
         }
         context.insert(RoomTaskMapper().toEntity(task, roomEntity: room))
+    }
+
+    private func deleteTask(_ id: UUID, in context: ModelContext) throws {
+        if let task = try findTask(id, in: context) { context.delete(task) }
     }
 
     private func apply(_ schedule: ScheduleMutation, in context: ModelContext) throws {
