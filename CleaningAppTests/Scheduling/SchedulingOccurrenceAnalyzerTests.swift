@@ -76,6 +76,44 @@ struct SchedulingOccurrenceAnalyzerTests {
         #expect(analysis.backlogOccurrences.isEmpty)
     }
 
+    @Test func duplicateOccurrenceIDsMarkEveryAffectedTaskIncludingCancelledRecords() throws {
+        let occurrenceID = UUID()
+        let firstTaskID = UUID()
+        let secondTaskID = UUID()
+        let date = try makeDate(day: 19)
+        let first = ScheduledTask(id: occurrenceID, taskId: firstTaskID, scheduledDate: date, status: .cancelled)
+        let second = ScheduledTask(id: occurrenceID, taskId: secondTaskID, scheduledDate: date)
+
+        let analysis = analyzer.analyze(scheduledTasks: [first, second], horizon: try makeHorizon(), calendar: calendar)
+
+        #expect(analysis.invalidTaskIDs == [firstTaskID, secondTaskID])
+    }
+
+    @Test func missingOrInvalidSourcesMarkTheirTasks() throws {
+        let taskID = UUID()
+        let date = try makeDate(day: 19)
+        let missing = ScheduledTask(taskId: taskID, scheduledDate: date, sourceOccurrenceId: UUID())
+        #expect(!analyzer.hasValidChain(for: taskID, in: [missing]))
+
+        for status in [ScheduledTaskStatus.planned, .completed, .cancelled] {
+            let source = ScheduledTask(taskId: taskID, scheduledDate: date, status: status)
+            let child = ScheduledTask(taskId: taskID, scheduledDate: date, sourceOccurrenceId: source.id)
+            #expect(!analyzer.hasValidChain(for: taskID, in: [source, child]))
+        }
+    }
+
+    @Test func sourceFromAnotherTaskMarksBothTasks() throws {
+        let sourceTaskID = UUID()
+        let childTaskID = UUID()
+        let date = try makeDate(day: 19)
+        let source = ScheduledTask(taskId: sourceTaskID, scheduledDate: date, status: .postponed)
+        let child = ScheduledTask(taskId: childTaskID, scheduledDate: date, sourceOccurrenceId: source.id)
+
+        let analysis = analyzer.analyze(scheduledTasks: [source, child], horizon: try makeHorizon(), calendar: calendar)
+
+        #expect(analysis.invalidTaskIDs == [sourceTaskID, childTaskID])
+    }
+
     // MARK: - Private
 
     private func makeHorizon() throws -> SchedulingHorizon {

@@ -59,16 +59,36 @@ final class SchedulingOccurrenceAnalyzer {
         }, by: { $0.0 })
         var invalidTaskIDs = Set<UUID>()
 
+        markDuplicateOccurrences(in: occurrencesByID, invalidTaskIDs: &invalidTaskIDs)
+        markBranchedChains(in: childrenBySource, occurrencesByID: occurrencesByID, invalidTaskIDs: &invalidTaskIDs)
+        markInvalidLinks(in: activeOccurrences, occurrencesByID: occurrencesByID, invalidTaskIDs: &invalidTaskIDs)
+        return invalidTaskIDs
+    }
+
+    private func markDuplicateOccurrences(
+        in occurrencesByID: [UUID: [ScheduledTask]], invalidTaskIDs: inout Set<UUID>
+    ) {
         for occurrences in occurrencesByID.values where occurrences.count > 1 {
             invalidTaskIDs.formUnion(occurrences.map(\.taskId))
         }
+    }
+
+    private func markBranchedChains(
+        in childrenBySource: [UUID: [(UUID, ScheduledTask)]], occurrencesByID: [UUID: [ScheduledTask]],
+        invalidTaskIDs: inout Set<UUID>
+    ) {
         for children in childrenBySource.values where children.count > 1 {
             invalidTaskIDs.formUnion(children.map { $0.1.taskId })
             if let sourceID = children.first?.0, let sources = occurrencesByID[sourceID] {
                 invalidTaskIDs.formUnion(sources.map(\.taskId))
             }
         }
+    }
 
+    private func markInvalidLinks(
+        in activeOccurrences: [ScheduledTask], occurrencesByID: [UUID: [ScheduledTask]],
+        invalidTaskIDs: inout Set<UUID>
+    ) {
         var inspectedIDs = Set<UUID>()
         for occurrence in activeOccurrences {
             var current = occurrence
@@ -92,7 +112,6 @@ final class SchedulingOccurrenceAnalyzer {
             }
             inspectedIDs.formUnion(visited)
         }
-        return invalidTaskIDs
     }
 
     private func sorted(_ occurrences: [ScheduledTask]) -> [ScheduledTask] {
