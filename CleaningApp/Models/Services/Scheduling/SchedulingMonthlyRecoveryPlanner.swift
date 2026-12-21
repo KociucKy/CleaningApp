@@ -19,7 +19,7 @@ final class SchedulingMonthlyRecoveryPlanner {
 	private struct RecoveryContext {
 		let currentMonth: Date
 		let input: SchedulingInput
-		let backlog: [ScheduledTask]
+		let history: HistoryIndex
 		let recurrenceCalculator: SchedulingRecurrenceCalculator
 	}
 	
@@ -115,12 +115,13 @@ final class SchedulingMonthlyRecoveryPlanner {
 				completedTasks: completedByTask[task.id] ?? [], skippedTasks: [],
 				today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
 			)
+			let history = HistoryIndex(input: taskInput, backlog: backlogByTask[task.id] ?? [])
 			return backlogs(
 				for: task,
 				quota: quota,
 				from: firstMonth,
 				context: RecoveryContext(
-					currentMonth: currentMonth, input: taskInput, backlog: backlogByTask[task.id] ?? [],
+					currentMonth: currentMonth, input: taskInput, history: history,
 					recurrenceCalculator: recurrenceCalculator
 				)
 			)
@@ -130,35 +131,46 @@ final class SchedulingMonthlyRecoveryPlanner {
 	private func backlogs(for task: RoomTask, quota: Int, from firstMonth: Date,
 						  context: RecoveryContext) -> [ScheduledTask] {
 		let calendar = context.input.calendar
-		let history = HistoryIndex(input: context.input, backlog: context.backlog)
 		var monthStart = firstMonth
 		var result: [ScheduledTask] = []
 		while monthStart < context.currentMonth,
 			  let interval = calendar.dateInterval(of: .month, for: monthStart), interval.end > monthStart,
 			  let lastDay = calendar.date(byAdding: .day, value: -1, to: interval.end) {
-			let periodStart = max(monthStart, calendar.startOfDay(for: task.createdAt))
-			let activeDays = (calendar.dateComponents([.day], from: periodStart, to: lastDay).day ?? -1) + 1
-			let monthDays = calendar.range(of: .day, in: .month, for: monthStart)?.count ?? 0
-			let target = context.recurrenceCalculator.proRatedQuota(
-				totalOccurrences: quota, activeDays: activeDays, periodDays: monthDays
-			)
-			let horizon = SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay])
-			let (monthInput, monthBacklog) = history.monthInput(monthStart)
-			let monthContext = SchedulingMonthlyQuotaContext(
-				input: monthInput, horizon: horizon,
-				preservedOccurrences: monthInput.scheduledTasks.filter { $0.status == .planned },
-				backlogOccurrences: monthBacklog, deferredSources: monthInput.deferredSources(after: lastDay),
-				urgentCandidates: [], urgentAllocations: [], recurrenceCalculator: context.recurrenceCalculator
-			)
-			let fulfilled = monthlyPlanner.fulfillmentCount(
-				for: task.id, from: periodStart, through: lastDay, context: monthContext, includeHistoricalChains: true
-			)
-			result += (0 ..< max(0, target - fulfilled)).map { _ in
-				ScheduledTask(taskId: task.id, scheduledDate: interval.end, originalScheduledDate: lastDay,
-							  status: .postponed, createdAt: context.input.today, updatedAt: context.input.today)
-			}
+			let month = DateInterval(start: monthStart, end: interval.end)
+			result += backlogsForMonth(for: task, quota: quota, month: month, lastDay: lastDay, context: context)
 			monthStart = interval.end
 		}
 		return result
+	}
+
+	private func backlogsForMonth(
+		for task: RoomTask,
+		quota: Int,
+		month: DateInterval,
+		lastDay: Date,
+		context: RecoveryContext
+	) -> [ScheduledTask] {
+		let calendar = context.input.calendar
+		let periodStart = max(month.start, calendar.startOfDay(for: task.createdAt))
+		let activeDays = (calendar.dateComponents([.day], from: periodStart, to: lastDay).day ?? -1) + 1
+		let monthDays = calendar.range(of: .day, in: .month, for: month.start)?.count ?? 0
+		let target = context.recurrenceCalculator.proRatedQuota(
+			totalOccurrences: quota, activeDays: activeDays, periodDays: monthDays
+		)
+		let horizon = SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay])
+		let (monthInput, monthBacklog) = context.history.monthInput(month.start)
+		let monthContext = SchedulingMonthlyQuotaContext(
+			input: monthInput, horizon: horizon,
+			preservedOccurrences: monthInput.scheduledTasks.filter { $0.status == .planned },
+			backlogOccurrences: monthBacklog, deferredSources: monthInput.deferredSources(after: lastDay),
+			urgentCandidates: [], urgentAllocations: [], recurrenceCalculator: context.recurrenceCalculator
+		)
+		let fulfilled = monthlyPlanner.fulfillmentCount(
+			for: task.id, from: periodStart, through: lastDay, context: monthContext, includeHistoricalChains: true
+		)
+		return (0 ..< max(0, target - fulfilled)).map { _ in
+			ScheduledTask(taskId: task.id, scheduledDate: month.end, originalScheduledDate: lastDay,
+						  status: .postponed, createdAt: context.input.today, updatedAt: context.input.today)
+		}
 	}
 }
