@@ -152,7 +152,7 @@ final class SchedulingMonthlyRecoveryPlanner {
 	) -> [ScheduledTask] {
 		let calendar = context.input.calendar
 		let periodStart = max(month.start, calendar.startOfDay(for: task.createdAt))
-		let activeDays = (calendar.dateComponents([.day], from: periodStart, to: lastDay).day ?? -1) + 1
+		let activeDays = inclusiveDayCount(from: periodStart, through: lastDay, calendar: calendar)
 		let monthDays = calendar.range(of: .day, in: .month, for: month.start)?.count ?? 0
 		let target = context.recurrenceCalculator.proRatedQuota(
 			totalOccurrences: quota, activeDays: activeDays, periodDays: monthDays
@@ -172,5 +172,9 @@ final class SchedulingMonthlyRecoveryPlanner {
 			ScheduledTask(taskId: task.id, scheduledDate: month.end, originalScheduledDate: lastDay,
 						  status: .postponed, createdAt: context.input.today, updatedAt: context.input.today)
 		}
+	}
+
+	private func inclusiveDayCount(from start: Date, through end: Date, calendar: Calendar) -> Int {
+		calendar.dateComponents([.day], from: start, to: end).day.map { $0 + 1 } ?? 0
 	}
 }
