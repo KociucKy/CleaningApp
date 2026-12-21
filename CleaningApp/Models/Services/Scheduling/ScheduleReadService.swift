@@ -40,6 +40,9 @@ final class ScheduleReadService {
 
     // MARK: - Methods
 
+    /// Reads a snapshot for the Monday-first week containing `today`; the next Monday is excluded.
+    /// Linked completions and occurrences outside that week are included when needed to place entries correctly.
+    /// Throws if the week cannot be calculated or a required data read fails.
     func fetch(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
         let allRooms = try rooms.fetchAll()
         let allTasks = try tasks.fetchAll()
@@ -52,6 +55,7 @@ final class ScheduleReadService {
         }.map(\.id)
         let history = try completions.fetchForSchedule(from: week.start, until: week.end, occurrenceIDs: completionIDs)
         let occurrences: [ScheduledTask]
+        // Postponed occurrences need complete chains to determine backlog and rescheduling state.
         if weekOccurrences.contains(where: { $0.status == .postponed }) {
             occurrences = try scheduled.fetchAll()
         } else {
@@ -64,6 +68,8 @@ final class ScheduleReadService {
         return Self.makeSnapshot(input: input, week: week)
     }
 
+    /// Projects already-loaded data into the Monday-first week containing `input.today`.
+    /// Callers must provide the occurrence and completion history needed to resolve links and chains.
     static func makeSnapshot(input: Input) throws -> ScheduleReadSnapshot {
         let week = try week(containing: input.today, calendar: input.calendar)
         return makeSnapshot(input: input, week: week)
@@ -80,6 +86,12 @@ final class ScheduleReadService {
         return week
     }
 
+    /// Builds a read-only projection for `[week.start, week.end)` from the supplied data.
+    /// Completed occurrences use their earliest linked completion's date when it belongs to the same task;
+    /// otherwise they use their scheduled date. Completions without a linked occurrence in the supplied data become
+    /// history-only rows.
+    /// Cancelled occurrences, carried markers with active successors, and entries without a task or room are omitted.
+    /// Backlog is determined by the occurrence analyzer; the upcoming flag checks planned work from today to week end.
     private static func makeSnapshot(input: Input, week: DateInterval) -> ScheduleReadSnapshot {
         let rooms = input.rooms
         let tasks = input.tasks
@@ -96,6 +108,7 @@ final class ScheduleReadService {
         }, uniquingKeysWith: { $0.completedAt <= $1.completedAt ? $0 : $1 })
 
         var entries = occurrences.compactMap { occurrence -> ScheduleReadEntry? in
+            // A carried root with an active successor represents the same work and should not produce a second row.
             let carriedMarker = occurrence.status == .postponed && occurrence.sourceOccurrenceId == nil
                 && calendar.startOfDay(for: occurrence.originalScheduledDate)
                     < calendar.startOfDay(for: occurrence.scheduledDate)
@@ -110,6 +123,7 @@ final class ScheduleReadService {
                                          && plannedSources.contains(occurrence.id),
                                      isBacklog: backlogIDs.contains(occurrence.id), historyOnlyCompletionID: nil)
         }
+        // Show a completion on its own only when no linked occurrence is present in the supplied data.
         let occurrenceIDs = Set(occurrences.map(\.id))
         for completion in completions {
             guard completion.scheduledTaskId.map({ !occurrenceIDs.contains($0) }) ?? true,
