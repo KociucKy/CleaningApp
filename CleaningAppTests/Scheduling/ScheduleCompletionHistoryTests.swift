@@ -282,13 +282,14 @@ struct ScheduleCompletionHistoryTests {
             let task = RoomTask(name: "Counters", roomId: room.id, frequency: .daily,
                                 estimatedDuration: .fifteenMinutes, createdAt: today)
             let occurrence = ScheduledTask(taskId: task.id, scheduledDate: today)
-            let scheduled = ScheduledTaskManager(repository: MockScheduledTaskRepository())
+            let scheduledRepository = MockScheduledTaskRepository()
+            let scheduled = ScheduledTaskManager(repository: scheduledRepository)
             let completedRepository = MockCompletedTaskRepository(items: [])
             let completions = CompletedTaskManager(repository: completedRepository)
             try tasks.save(task)
             try scheduled.save(occurrence)
             let coordinator = CleaningScheduleCoordinator(
-                roomTaskManager: tasks, scheduledTaskManager: scheduled, completedRepository: completedRepository,
+                roomTaskManager: tasks, scheduledRepository: scheduledRepository, completedRepository: completedRepository,
                 skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()), calendar: calendar
             )
             self.calendar = calendar

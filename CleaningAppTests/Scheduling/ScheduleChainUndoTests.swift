@@ -130,7 +130,8 @@ struct ScheduleChainUndoTests {
             let date = Date()
             self.date = date
             let original = ScheduledTask(taskId: UUID(), scheduledDate: date, status: .skipped)
-            let scheduled = ScheduledTaskManager(repository: MockScheduledTaskRepository())
+            let scheduledRepository = MockScheduledTaskRepository()
+            let scheduled = ScheduledTaskManager(repository: scheduledRepository)
             let skippedRepository = MockSkippedTaskRepository()
             skippedRepository.items = []
             let skipped = SkippedTaskManager(repository: skippedRepository)
@@ -143,7 +144,7 @@ struct ScheduleChainUndoTests {
             coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: RoomTaskManager(taskRepository: MockRoomTaskRepository(items: []),
                                                  roomRepository: MockRoomRepository(items: [])),
-                scheduledTaskManager: scheduled,
+                scheduledRepository: scheduledRepository,
                 completedRepository: MockCompletedTaskRepository(items: []),
                 skippedTaskManager: skipped
             )

@@ -142,13 +142,14 @@ struct RescheduleValidationTests {
                                estimatedDuration: .thirtyMinutes, createdAt: try date(1))
         try tasks.save(task)
         try tasks.save(blocker)
-        let scheduled = ScheduledTaskManager(repository: MockScheduledTaskRepository())
+        let scheduledRepository = MockScheduledTaskRepository()
+        let scheduled = ScheduledTaskManager(repository: scheduledRepository)
         let original = ScheduledTask(taskId: task.id, scheduledDate: try date(20))
         let target = ScheduledTask(taskId: blocker.id, scheduledDate: try date(21))
         try scheduled.save(original)
         try scheduled.save(target)
         let coordinator = CleaningScheduleCoordinator(
-            roomTaskManager: tasks, scheduledTaskManager: scheduled,
+            roomTaskManager: tasks, scheduledRepository: scheduledRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()), calendar: calendar
         )

@@ -155,7 +155,8 @@ struct SchedulingOccurrenceChainTests {
         let room = RoomEntity(name: "Kitchen", icon: "fork.knife")
         let taskManager = RoomTaskManager(taskRepository: MockRoomTaskRepository(items: []),
                                           roomRepository: MockRoomRepository(items: [room]))
-        let scheduled = ScheduledTaskManager(repository: MockScheduledTaskRepository())
+        let scheduledRepository = MockScheduledTaskRepository()
+        let scheduled = ScheduledTaskManager(repository: scheduledRepository)
         let task = RoomTask(name: "Windows", roomId: room.id, frequency: .everyXMonths(3),
                             estimatedDuration: .fifteenMinutes, createdAt: try date(day: 1))
         try taskManager.save(task)
@@ -163,7 +164,7 @@ struct SchedulingOccurrenceChainTests {
         try scheduled.save(original)
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: taskManager,
-            scheduledTaskManager: scheduled,
+            scheduledRepository: scheduledRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
             skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
             calendar: calendar
