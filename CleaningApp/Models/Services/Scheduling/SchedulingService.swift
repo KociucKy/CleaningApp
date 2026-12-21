@@ -55,6 +55,16 @@ final class SchedulingService {
         occurrenceAnalyzer.hasValidChain(for: taskID, in: scheduledTasks)
     }
 
+    /// Validates a proposed move without changing or saving the schedule.
+    ///
+    /// `input` must include planned and completed occurrences scheduled on the target day, task records for those
+    /// planned occurrences, completions on that day, and completion records linked to those completed occurrences.
+    /// A linked completion occupies its actual completion day; a completed occurrence without linked history
+    /// occupies its scheduled day.
+    ///
+    /// Throws `CleaningScheduleCoordinatorError` if the day is in the past, the task already occupies it,
+    /// a planned occurrence's task is missing, or the allocator cannot place the task under its capacity rules.
+    /// The allocator uses planned durations for load and completion records to prevent duplicate tasks.
     func validateReschedule(task: RoomTask, targetDate: Date, input: SchedulingInput) throws {
         let day = input.calendar.startOfDay(for: targetDate)
         guard day >= input.calendar.startOfDay(for: input.today) else {
