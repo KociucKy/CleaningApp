@@ -107,8 +107,8 @@ struct DailyScheduleLimitServiceTests {
 
     @MainActor
     private struct FailingLimitRepository: LimitPlanTransactionRepository {
-        func fetchLimit() throws -> Int? { throw TestError.failed }
-        func apply(limit: Int, schedule: ScheduleMutation) throws { throw TestError.failed }
+        func fetchSettings() throws -> ScheduleSettings? { throw TestError.failed }
+        func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws { throw TestError.failed }
     }
 
     @MainActor

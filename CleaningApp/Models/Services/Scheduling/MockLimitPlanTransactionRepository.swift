@@ -8,24 +8,24 @@ final class MockLimitPlanTransactionRepository: LimitPlanTransactionRepository {
 
     private let scheduled: any ScheduledTaskRepository
     private let mapper = ScheduledTaskMapper()
-    private var limit: Int?
+    private var settings: ScheduleSettings?
 
     // MARK: - Init
 
     init(scheduled: any ScheduledTaskRepository, limit: Int? = nil) {
         self.scheduled = scheduled
-        self.limit = limit
+        settings = limit.map { ScheduleSettings(dailyLimit: $0) }
     }
 
     // MARK: - Methods
 
-    func fetchLimit() throws -> Int? {
-        limit
+    func fetchSettings() throws -> ScheduleSettings? {
+        settings
     }
 
-    func apply(limit: Int, schedule: ScheduleMutation) throws {
+    func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws {
         try scheduled.apply(updates: schedule.occurrencesToUpdate.map(mapper.toEntity),
                             insertions: schedule.occurrencesToCreate.map(mapper.toEntity))
-        self.limit = limit
+        self.settings = settings
     }
 }

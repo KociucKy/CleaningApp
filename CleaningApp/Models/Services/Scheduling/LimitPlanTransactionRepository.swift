@@ -4,6 +4,6 @@ import Foundation
 
 @MainActor
 protocol LimitPlanTransactionRepository {
-    func fetchLimit() throws -> Int?
-    func apply(limit: Int, schedule: ScheduleMutation) throws
+    func fetchSettings() throws -> ScheduleSettings?
+    func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws
 }

@@ -9,29 +9,31 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
 
     private let container: ModelContainer
     private let mapper = ScheduledTaskMapper()
+    private let settingsMapper: ScheduleSettingsMapper
 
     // MARK: - Init
 
-    init(container: ModelContainer) {
+    init(container: ModelContainer, settingsMapper: ScheduleSettingsMapper = ScheduleSettingsMapper()) {
         self.container = container
+        self.settingsMapper = settingsMapper
     }
 
     // MARK: - Methods
 
-    func fetchLimit() throws -> Int? {
-        try settings(in: container.mainContext)?.dailyLimit
+    func fetchSettings() throws -> ScheduleSettings? {
+        try settingsEntity(in: container.mainContext).map(settingsMapper.toDomain)
     }
 
-    func apply(limit: Int, schedule: ScheduleMutation) throws {
+    func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws {
         let context = container.mainContext
         guard !context.hasChanges else { throw CleaningScheduleCoordinatorError.pendingPersistenceChanges }
         do {
             try context.transaction {
                 try apply(schedule, in: context)
-                if let existing = try settings(in: context) {
-                    existing.dailyLimit = limit
+                if let existing = try settingsEntity(in: context) {
+                    existing.dailyLimit = settings.dailyLimit
                 } else {
-                    context.insert(ScheduleSettingsEntity(dailyLimit: limit))
+                    context.insert(settingsMapper.toEntity(settings))
                 }
             }
         } catch {
@@ -42,7 +44,7 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
 
     // MARK: - Private
 
-    private func settings(in context: ModelContext) throws -> ScheduleSettingsEntity? {
+    private func settingsEntity(in context: ModelContext) throws -> ScheduleSettingsEntity? {
         var descriptor = FetchDescriptor<ScheduleSettingsEntity>()
         descriptor.fetchLimit = 2
         let matches = try context.fetch(descriptor)

@@ -18,12 +18,12 @@ final class LimitPlanTransactionManager {
 
     // MARK: - Methods
 
-    func fetchLimit() throws -> Int? {
-        try repository.fetchLimit()
+    func fetchSettings() throws -> ScheduleSettings? {
+        try repository.fetchSettings()
     }
 
-    func apply(limit: Int, schedule: ScheduleMutation) throws {
-        try repository.apply(limit: limit, schedule: schedule)
+    func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws {
+        try repository.apply(settings: settings, schedule: schedule)
         changes?.didChange()
     }
 }

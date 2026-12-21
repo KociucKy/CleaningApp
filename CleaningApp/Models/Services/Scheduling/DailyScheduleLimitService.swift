@@ -23,7 +23,7 @@ final class DailyScheduleLimitService {
     // MARK: - Methods
 
     func currentLimit() throws -> Int {
-        try transaction.fetchLimit() ?? store.get(.dailyScheduleLimit)
+        try transaction.fetchSettings()?.dailyLimit ?? store.get(.dailyScheduleLimit)
     }
 
     @discardableResult
@@ -31,7 +31,7 @@ final class DailyScheduleLimitService {
         let updatedLimit = min(max(limit, 5), 120)
         guard updatedLimit != (try currentLimit()) else { return updatedLimit }
         let mutation = try coordinator.makeReplanMutation(today: today, dailyLimit: updatedLimit)
-        try transaction.apply(limit: updatedLimit, schedule: mutation)
+        try transaction.apply(settings: ScheduleSettings(dailyLimit: updatedLimit), schedule: mutation)
         return updatedLimit
     }
 }

@@ -9,6 +9,16 @@ import UserDefaultsKit
 @Suite(.tags(.home, .critical))
 @MainActor
 struct DailyScheduleLimitTransactionTests {
+    @Test(arguments: [5, 30, 120])
+    func settingsMapperPreservesDailyLimitInBothDirections(limit: Int) {
+        let mapper = ScheduleSettingsMapper()
+        let settings = ScheduleSettings(dailyLimit: limit)
+
+        let entity = mapper.toEntity(settings)
+
+        #expect(entity.dailyLimit == limit)
+        #expect(mapper.toDomain(entity) == settings)
+    }
     @Test func serviceUpdatesTheSwiftDataLimitAndPlanInOneTransaction() throws {
         let container = try ModelContainer(
             for: RoomEntity.self, RoomTaskEntity.self, ScheduledTaskEntity.self, SkippedTaskEntity.self,
@@ -69,11 +79,11 @@ struct DailyScheduleLimitTransactionTests {
         occurrence.status = .cancelled
         let replacement = ScheduledTask(taskId: occurrence.taskId, scheduledDate: Date())
 
-        try transaction.apply(limit: 20, schedule: ScheduleMutation(
+        try transaction.apply(settings: ScheduleSettings(dailyLimit: 20), schedule: ScheduleMutation(
             occurrencesToCreate: [replacement], occurrencesToUpdate: [occurrence]
         ))
 
-        #expect(try transaction.fetchLimit() == 20)
+        #expect(try transaction.fetchSettings()?.dailyLimit == 20)
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .cancelled)
         #expect(try scheduled.fetchSingle(for: replacement.id)?.status == .planned)
     }
@@ -85,16 +95,18 @@ struct DailyScheduleLimitTransactionTests {
         let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
         var occurrence = ScheduledTask(taskId: UUID(), scheduledDate: Date())
         try scheduled.save(occurrence)
-        if hasStoredLimit { try transaction.apply(limit: 30, schedule: ScheduleMutation()) }
+        if hasStoredLimit {
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 30), schedule: ScheduleMutation())
+        }
         occurrence.status = .cancelled
 
         #expect(throws: CleaningScheduleCoordinatorError.duplicateScheduledTask) {
-            try transaction.apply(limit: 20, schedule: ScheduleMutation(
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20), schedule: ScheduleMutation(
                 occurrencesToCreate: [occurrence], occurrencesToUpdate: [occurrence]
             ))
         }
 
-        #expect(try transaction.fetchLimit() == (hasStoredLimit ? 30 : nil))
+        #expect(try transaction.fetchSettings()?.dailyLimit == (hasStoredLimit ? 30 : nil))
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
     }
 
@@ -110,7 +122,8 @@ struct DailyScheduleLimitTransactionTests {
         occurrence.status = .cancelled
 
         #expect(throws: CleaningScheduleCoordinatorError.inconsistentScheduleSettings) {
-            try transaction.apply(limit: 20, schedule: ScheduleMutation(occurrencesToUpdate: [occurrence]))
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20),
+                                  schedule: ScheduleMutation(occurrencesToUpdate: [occurrence]))
         }
 
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
@@ -129,11 +142,11 @@ struct DailyScheduleLimitTransactionTests {
         let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
 
         #expect(throws: CleaningScheduleCoordinatorError.pendingPersistenceChanges) {
-            try transaction.apply(limit: 20, schedule: ScheduleMutation())
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20), schedule: ScheduleMutation())
         }
         #expect(container.mainContext.hasChanges)
         #expect(entity.statusEncoded == ScheduledTaskStatus.skipped.rawValue)
-        #expect(try transaction.fetchLimit() == nil)
+        #expect(try transaction.fetchSettings()?.dailyLimit == nil)
         container.mainContext.rollback()
     }
 
@@ -149,7 +162,7 @@ struct DailyScheduleLimitTransactionTests {
         let container = try persistentContainer(at: url, includeSettings: true)
         let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
         let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
-        #expect(try transaction.fetchLimit() == 20)
+        #expect(try transaction.fetchSettings()?.dailyLimit == 20)
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .cancelled)
         let rooms = try container.mainContext.fetch(FetchDescriptor<RoomEntity>())
         let tasks = try container.mainContext.fetch(FetchDescriptor<RoomTaskEntity>())
@@ -180,10 +193,11 @@ struct DailyScheduleLimitTransactionTests {
             let container = try persistentContainer(at: url, includeSettings: true)
             let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
             let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
-            #expect(try transaction.fetchLimit() == nil)
+            #expect(try transaction.fetchSettings()?.dailyLimit == nil)
             var stored = try #require(try scheduled.fetchSingle(for: occurrence.id))
             stored.status = .cancelled
-            try transaction.apply(limit: 20, schedule: ScheduleMutation(occurrencesToUpdate: [stored]))
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20),
+                                  schedule: ScheduleMutation(occurrencesToUpdate: [stored]))
         }
     }
 
