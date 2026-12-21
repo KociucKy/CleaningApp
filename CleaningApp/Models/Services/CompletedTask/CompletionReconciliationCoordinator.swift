@@ -32,6 +32,11 @@ final class CompletionReconciliationCoordinator {
         self.calendar = calendar
     }
 
+    /// Records a room-task completion and links it to the earliest planned occurrence on or after its completion day.
+    /// If there is no eligible occurrence, the completion is saved as history only. The task and room names are
+    /// captured from their current records, and any linked occurrence is marked completed in the same transaction.
+    /// Throws if the completion date is after `recordedAt`, required records are missing, the occurrence chain or
+    /// completion history is invalid, or persistence fails.
     func record(_ item: CompletedTask, recordedAt: Date) throws {
         try validateDate(item.completedAt, recordedAt: recordedAt)
         let task = try findTask(item.taskId)
@@ -47,6 +52,10 @@ final class CompletionReconciliationCoordinator {
         try persist(item, task: task, room: room, occurrence: occurrence, updatedAt: recordedAt)
     }
 
+    /// Completes the specified planned occurrence and saves linked completion history in the same transaction.
+    /// The selected occurrence may be on a different day from `completedAt`; its task and room names are captured.
+    /// Throws if `completedAt` is after `recordedAt`, the occurrence or its task or room is unavailable, the
+    /// occurrence is not planned, its chain or completion history is invalid, or persistence fails.
     func complete(scheduledTaskId: UUID, completedAt: Date, recordedAt: Date,
                   measuredDuration: Int? = nil) throws {
         try validateDate(completedAt, recordedAt: recordedAt)
@@ -105,6 +114,10 @@ final class CompletionReconciliationCoordinator {
         return room
     }
 
+    /// Changes only the completion date of the stored record identified by `item.id`.
+    /// Existing task, room, occurrence, and duration data are preserved; the schedule is not replanned.
+    /// If the linked occurrence still exists, it must belong to the same task and be completed.
+    /// Throws if the new date is after `editedAt`, the history or linked occurrence is inconsistent, or saving fails.
     func edit(_ item: CompletedTask, editedAt: Date) throws {
         try validateDate(item.completedAt, recordedAt: editedAt)
         guard let stored = try completedTaskManager.fetchSingle(for: item.id) else {
@@ -137,6 +150,11 @@ final class CompletionReconciliationCoordinator {
         )
     }
 
+    /// Undoes a Schedule entry: deletes history-only entries or restores an occurrence and removes its history.
+    /// When `historyOnlyCompletionID` is present it must equal `id` and have no existing linked occurrence;
+    /// otherwise `id` identifies the completed scheduled occurrence.
+    /// Returns any additional planning mutation; history-only entries return an empty mutation.
+    /// Throws for missing or inconsistent records, or if the transaction fails.
     @discardableResult
     func undo(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
         if let historyOnlyCompletionID {
@@ -149,6 +167,10 @@ final class CompletionReconciliationCoordinator {
         return try uncomplete(scheduledTaskId: id, uncompletedAt: undoneAt, dailyLimit: dailyLimit)
     }
 
+    /// Restores a completed occurrence to planned and removes its linked completion in one transaction.
+    /// If the occurrence was scheduled before the day of `uncompletedAt`, the current plan is also recalculated
+    /// using `dailyLimit`, which may postpone it. The returned mutation does not describe every persisted change.
+    /// Throws if the occurrence or completion is missing or inconsistent, or if planning or persistence fails.
     @discardableResult
     func uncomplete(
         scheduledTaskId: UUID,
@@ -168,6 +190,10 @@ final class CompletionReconciliationCoordinator {
         return try restore(scheduledTask, deleting: completedTask, at: uncompletedAt, dailyLimit: dailyLimit)
     }
 
+    /// Deletes the stored completion identified by `item.id`.
+    /// A matching linked occurrence is restored; elapsed occurrences also trigger recalculation of the current plan.
+    /// History without an existing occurrence is deleted on its own. Changes are committed in one transaction.
+    /// Throws if the history is missing, an existing linked occurrence is inconsistent, or persistence fails.
     func deleteCompletion(_ item: CompletedTask, deletedAt: Date, dailyLimit: Int) throws {
         guard let stored = try completedTaskManager.fetchSingle(for: item.id) else {
             throw CleaningScheduleCoordinatorError.completedTaskHistoryNotFound
