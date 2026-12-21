@@ -197,7 +197,7 @@ final class SchedulingService {
         return backlogs.compactMap { backlog in
             guard let month = input.calendar.dateInterval(of: .month, for: backlog.scheduledDate) else { return nil }
             let key = ReservationKey(taskID: backlog.taskId, month: month.start)
-            let reservation = reservations[key]?.take(onOrAfter: backlog.scheduledDate)
+            let reservation = reservations[key]?.takeEarliestAvailableReservation(onOrAfter: backlog.scheduledDate)
             guard let reservation else { return nil }
             return ScheduledTask(
                 id: reservation.id, taskId: reservation.taskId, scheduledDate: reservation.scheduledDate,
@@ -426,7 +426,7 @@ private extension SchedulingService {
             next = Array(0 ... occurrences.count)
         }
 
-        mutating func take(onOrAfter date: Date) -> ScheduledTask? {
+        mutating func takeEarliestAvailableReservation(onOrAfter date: Date) -> ScheduledTask? {
             var lower = 0
             var upper = occurrences.count
             while lower < upper {
