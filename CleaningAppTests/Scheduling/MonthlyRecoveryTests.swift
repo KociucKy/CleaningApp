@@ -15,6 +15,23 @@ struct MonthlyRecoveryTests {
         return calendar
     }()
 
+    @Test func recoveryUsesInjectedFulfillmentCalculator() throws {
+        let calculator = StubMonthlyFulfillmentCalculator()
+        let service = SchedulingService(
+            monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: calculator)
+        )
+        let task = try makeTask(created: date(2026, 1, 1))
+        let today = try date(2026, 2, 9)
+
+        let mutation = service.makeMutation(input: input(task: task, today: today))
+
+        #expect(calculator.taskIDs == [task.id])
+        #expect(calculator.starts == [try date(2026, 1, 1)])
+        #expect(calculator.ends == [try date(2026, 1, 31)])
+        #expect(calculator.includesHistoricalChains == [true])
+        #expect(!mutation.occurrencesToCreate.contains { $0.status == .postponed })
+    }
+
     @Test func missedMonthIsRecoveredAndAllocatedInTheCurrentWeek() throws {
         let task = try makeTask(created: date(2026, 10, 1))
         let today = try date(2026, 11, 9)
@@ -204,15 +221,16 @@ struct MonthlyRecoveryTests {
         let analysis = SchedulingOccurrenceAnalyzer().analyze(scheduledTasks: occurrences, horizon: horizon,
                                                                calendar: calendar)
         let calculator = SchedulingRecurrenceCalculator()
-        let actual = SchedulingMonthlyRecoveryPlanner().makeBacklogs(input: recoveryInput, analysis: analysis,
-                                                                      recurrenceCalculator: calculator)
+        let actual = SchedulingMonthlyRecoveryPlanner(monthlyPlanner: SchedulingMonthlyQuotaPlanner()).makeBacklogs(
+            input: recoveryInput, analysis: analysis, recurrenceCalculator: calculator
+        )
         let planner = SchedulingMonthlyQuotaPlanner()
         var expected: [Date: Int] = [:]
         for offset in 0 ..< 36 {
             let month = try #require(calendar.date(byAdding: .month, value: offset, to: start))
             let nextMonth = try #require(calendar.date(byAdding: .month, value: 1, to: month))
             let lastDay = try #require(calendar.date(byAdding: .day, value: -1, to: nextMonth))
-            let context = SchedulingMonthlyQuotaPlanner.Context(
+            let context = SchedulingMonthlyQuotaContext(
                 input: recoveryInput, horizon: SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay]),
                 preservedOccurrences: occurrences.filter { $0.status == .planned },
                 backlogOccurrences: analysis.backlogOccurrences,
@@ -262,6 +280,23 @@ struct MonthlyRecoveryTests {
 
     private func date(_ year: Int, _ month: Int, _ day: Int) throws -> Date {
         try #require(calendar.date(from: DateComponents(year: year, month: month, day: day)))
+    }
+
+    @MainActor
+    private final class StubMonthlyFulfillmentCalculator: MonthlyQuotaFulfillmentCalculating {
+        private(set) var taskIDs: [UUID] = []
+        private(set) var starts: [Date] = []
+        private(set) var ends: [Date] = []
+        private(set) var includesHistoricalChains: [Bool] = []
+
+        func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date,
+                              context: SchedulingMonthlyQuotaContext, includeHistoricalChains: Bool) -> Int {
+            taskIDs.append(taskID)
+            starts.append(start)
+            ends.append(end)
+            includesHistoricalChains.append(includeHistoricalChains)
+            return 1
+        }
     }
 
     @MainActor

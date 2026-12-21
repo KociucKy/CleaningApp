@@ -4,6 +4,18 @@ import Foundation
 
 @MainActor
 final class SchedulingMonthlyRecoveryPlanner {
+	// MARK: - Properties
+
+	private let monthlyPlanner: any MonthlyQuotaFulfillmentCalculating
+
+	// MARK: - Init
+
+	init(monthlyPlanner: any MonthlyQuotaFulfillmentCalculating) {
+		self.monthlyPlanner = monthlyPlanner
+	}
+
+	// MARK: - Private Types
+
 	private struct RecoveryContext {
 		let currentMonth: Date
 		let input: SchedulingInput
@@ -85,8 +97,8 @@ final class SchedulingMonthlyRecoveryPlanner {
 		}
 	}
 	
-	private let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
-	
+	// MARK: - Methods
+
 	func makeBacklogs(input: SchedulingInput, analysis: SchedulingOccurrenceAnalysis,
 					  recurrenceCalculator: SchedulingRecurrenceCalculator) -> [ScheduledTask] {
 		guard let currentMonth = input.calendar.dateInterval(of: .month, for: input.today)?.start else { return [] }
@@ -132,7 +144,7 @@ final class SchedulingMonthlyRecoveryPlanner {
 			)
 			let horizon = SchedulingHorizon(startDate: lastDay, endDate: lastDay, days: [lastDay])
 			let (monthInput, monthBacklog) = history.monthInput(monthStart)
-			let monthContext = SchedulingMonthlyQuotaPlanner.Context(
+			let monthContext = SchedulingMonthlyQuotaContext(
 				input: monthInput, horizon: horizon,
 				preservedOccurrences: monthInput.scheduledTasks.filter { $0.status == .planned },
 				backlogOccurrences: monthBacklog, deferredSources: monthInput.deferredSources(after: lastDay),

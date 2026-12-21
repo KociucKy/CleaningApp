@@ -87,7 +87,7 @@ final class SchedulingCandidateGenerator {
 
                 if case let .monthlyQuota(quota) = recurrenceCalculator.rule(for: task.frequency) {
                     return monthlyQuotaPlanner.makeCandidates(
-                        for: task, quota: quota, context: SchedulingMonthlyQuotaPlanner.Context(
+                        for: task, quota: quota, context: SchedulingMonthlyQuotaContext(
                             input: taskInput, horizon: horizon, preservedOccurrences: taskPreserved,
                             backlogOccurrences: backlogByTask[task.id] ?? [], deferredSources: taskDeferred,
                             urgentCandidates: taskUrgent,

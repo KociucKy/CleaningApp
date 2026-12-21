@@ -12,7 +12,7 @@ final class SchedulingService {
     private let candidateAllocator: SchedulingCandidateAllocator
     private let recurrenceCalculator: SchedulingRecurrenceCalculator
     private let skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer
-    private let monthlyRecoveryPlanner = SchedulingMonthlyRecoveryPlanner()
+    private let monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner
     private let logger = Logger(subsystem: "com.jakubkociucki.cleaningapp", category: "Scheduling")
 
     // MARK: - Init
@@ -22,12 +22,16 @@ final class SchedulingService {
         candidateGenerator: SchedulingCandidateGenerator = SchedulingCandidateGenerator(),
         candidateAllocator: SchedulingCandidateAllocator = SchedulingCandidateAllocator(),
         recurrenceCalculator: SchedulingRecurrenceCalculator = SchedulingRecurrenceCalculator(),
+        monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner = SchedulingMonthlyRecoveryPlanner(
+            monthlyPlanner: SchedulingMonthlyQuotaPlanner()
+        ),
         skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer = SkipHistoryIntegrityAnalyzer()
     ) {
         self.occurrenceAnalyzer = occurrenceAnalyzer
         self.candidateGenerator = candidateGenerator
         self.candidateAllocator = candidateAllocator
         self.recurrenceCalculator = recurrenceCalculator
+        self.monthlyRecoveryPlanner = monthlyRecoveryPlanner
         self.skipHistoryIntegrityAnalyzer = skipHistoryIntegrityAnalyzer
     }
 

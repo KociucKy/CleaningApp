@@ -21,7 +21,11 @@ struct Dependencies {
 		let onboardingFlowState = OnboardingFlowState()
 		let completionTrendService = CompletionTrendService()
 		let recurrenceCalculator = SchedulingRecurrenceCalculator()
-		let schedulingService = SchedulingService(recurrenceCalculator: recurrenceCalculator)
+		let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
+		let schedulingService = SchedulingService(
+			recurrenceCalculator: recurrenceCalculator,
+			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: monthlyPlanner)
+		)
 		let scheduleChanges = ScheduleChangeTracker()
 		// swiftlint:disable:next force_try
 		let modelContainer = try! ModelContainer(
@@ -330,7 +334,10 @@ final class DevPreview {
 		#endif
 		completionTrendService = CompletionTrendService()
 		recurrenceCalculator = SchedulingRecurrenceCalculator()
-		schedulingService = SchedulingService(recurrenceCalculator: recurrenceCalculator)
+		schedulingService = SchedulingService(
+			recurrenceCalculator: recurrenceCalculator,
+			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: SchedulingMonthlyQuotaPlanner())
+		)
 		completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
 			completedTaskManager: completedTaskManager, skippedTaskManager: skippedTaskManager,

@@ -3,19 +3,9 @@ import Foundation
 // MARK: - SchedulingMonthlyQuotaPlanner
 
 @MainActor
-final class SchedulingMonthlyQuotaPlanner {
-    struct Context {
-        let input: SchedulingInput
-        let horizon: SchedulingHorizon
-        let preservedOccurrences: [ScheduledTask]
-        let backlogOccurrences: [ScheduledTask]
-        let deferredSources: [ScheduledTask]
-        let urgentCandidates: [SchedulingCandidate]
-        let urgentAllocations: [ScheduledCandidateAllocation]
-        let recurrenceCalculator: SchedulingRecurrenceCalculator
-    }
-
-    func makeCandidates(for task: RoomTask, quota: Int, context: Context) -> [SchedulingCandidate] {
+final class SchedulingMonthlyQuotaPlanner: MonthlyQuotaFulfillmentCalculating {
+    func makeCandidates(for task: RoomTask, quota: Int, context: SchedulingMonthlyQuotaContext)
+        -> [SchedulingCandidate] {
         let calendar = context.input.calendar
         let starts = Set(context.horizon.days.compactMap {
             calendar.dateInterval(of: .month, for: $0)?.start
@@ -28,7 +18,7 @@ final class SchedulingMonthlyQuotaPlanner {
     // MARK: - Private
 
     private func candidates(
-        for task: RoomTask, quota: Int, monthStart: Date, context: Context
+        for task: RoomTask, quota: Int, monthStart: Date, context: SchedulingMonthlyQuotaContext
     ) -> [SchedulingCandidate] {
         let calendar = context.input.calendar
         guard let interval = calendar.dateInterval(of: .month, for: monthStart),
@@ -54,7 +44,7 @@ final class SchedulingMonthlyQuotaPlanner {
         }
     }
 
-    func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date, context: Context,
+    func fulfillmentCount(for taskID: UUID, from start: Date, through end: Date, context: SchedulingMonthlyQuotaContext,
                           includeHistoricalChains: Bool = false) -> Int {
         let calendar = context.input.calendar
         func isInPeriod(_ date: Date) -> Bool {
@@ -97,7 +87,7 @@ final class SchedulingMonthlyQuotaPlanner {
     }
 
     private func movedSources(
-        for taskID: UUID, from start: Date, context: Context,
+        for taskID: UUID, from start: Date, context: SchedulingMonthlyQuotaContext,
         includeHistoricalChains: Bool, isInPeriod: (Date) -> Bool
     ) -> [ScheduledTask] {
         let calendar = context.input.calendar
@@ -115,7 +105,7 @@ final class SchedulingMonthlyQuotaPlanner {
     }
 
     private func urgentCandidates(
-        for taskID: UUID, context: Context, isInPeriod: (Date) -> Bool
+        for taskID: UUID, context: SchedulingMonthlyQuotaContext, isInPeriod: (Date) -> Bool
     ) -> [SchedulingCandidate] {
         context.urgentCandidates.filter { candidate in
             guard candidate.task.id == taskID else { return false }
@@ -128,7 +118,8 @@ final class SchedulingMonthlyQuotaPlanner {
     }
 
     private func historicalChainCount(
-        taskID: UUID, start: Date, represented: Set<UUID>, context: Context, isInPeriod: (Date) -> Bool
+        taskID: UUID, start: Date, represented: Set<UUID>, context: SchedulingMonthlyQuotaContext,
+        isInPeriod: (Date) -> Bool
     ) -> Int {
         let occurrences = context.input.scheduledTasks
         let representedAncestors = ancestorIDs(of: represented, occurrences: occurrences)
@@ -176,7 +167,7 @@ final class SchedulingMonthlyQuotaPlanner {
     }
 
     private func carriedCount(
-        for taskID: UUID, excluding ids: Set<UUID>, context: Context, isInPeriod: (Date) -> Bool
+        for taskID: UUID, excluding ids: Set<UUID>, context: SchedulingMonthlyQuotaContext, isInPeriod: (Date) -> Bool
     ) -> Int {
         let calendar = context.input.calendar
         return context.input.scheduledTasks.filter {
