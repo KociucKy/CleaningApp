@@ -1,7 +1,6 @@
 import NavigationKit
 import SwiftUI
 
-@MainActor
 struct SettingsView: View {
 	// MARK: - Properties
 

@@ -6,42 +6,43 @@ final class RoomTaskManager {
 
 	private let taskRepository: any RoomTaskRepository
 	private let roomRepository: any RoomRepository
-	private let mapper: RoomTaskMapper
+	private let roomTaskMapper: RoomTaskMapper
+	private let roomMapper = RoomMapper()
 
 	// MARK: - Init
 
 	init(
 		taskRepository: any RoomTaskRepository,
 		roomRepository: any RoomRepository,
-		mapper: RoomTaskMapper = RoomTaskMapper()
+		roomTaskMapper: RoomTaskMapper = RoomTaskMapper()
 	) {
 		self.taskRepository = taskRepository
 		self.roomRepository = roomRepository
-		self.mapper = mapper
+		self.roomTaskMapper = roomTaskMapper
 	}
 
 	// MARK: - Methods
 
 	func fetchAll() throws -> [RoomTask] {
 		let entities = try taskRepository.fetchAll()
-		return entities.map(mapper.toDomain)
+		return entities.map(roomTaskMapper.toDomain)
 	}
 
 	func fetchAll(for roomId: UUID) throws -> [RoomTask] {
 		let entities = try taskRepository.fetchAll(for: roomId)
-		return entities.map(mapper.toDomain)
+		return entities.map(roomTaskMapper.toDomain)
 	}
 
 	func fetchRoom(for roomId: UUID) throws -> Room? {
 		guard let room = try roomRepository.fetch(by: roomId) else { return nil }
-		return RoomMapper().toDomain(room)
+		return roomMapper.toDomain(room)
 	}
 
 	func save(_ model: RoomTask) throws {
 		guard let roomEntity = try roomRepository.fetch(by: model.roomId) else {
 			return
 		}
-		let entity = mapper.toEntity(model, roomEntity: roomEntity)
+		let entity = roomTaskMapper.toEntity(model, roomEntity: roomEntity)
 		try taskRepository.save(entity)
 	}
 
@@ -49,7 +50,7 @@ final class RoomTaskManager {
 		guard let roomEntity = try roomRepository.fetch(by: model.roomId) else {
 			return
 		}
-		let entity = mapper.toEntity(model, roomEntity: roomEntity)
+		let entity = roomTaskMapper.toEntity(model, roomEntity: roomEntity)
 		try taskRepository.delete(entity)
 	}
 
@@ -57,7 +58,7 @@ final class RoomTaskManager {
 		guard let roomEntity = try roomRepository.fetch(by: model.roomId) else {
 			return
 		}
-		let entity = mapper.toEntity(model, roomEntity: roomEntity)
+		let entity = roomTaskMapper.toEntity(model, roomEntity: roomEntity)
 		try taskRepository.update(entity)
 	}
 }

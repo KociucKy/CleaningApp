@@ -36,9 +36,14 @@ final class CompletedTaskManager {
 		try repository.fetchAll(linkedTo: occurrenceID).map(mapper.toDomain)
 	}
 
-	func fetchForPlanning(monthlyTaskIDs: [UUID], intervalTaskIDs: [UUID],
-	                      from start: Date, until end: Date, plannedOccurrenceIDs: [UUID],
-	                      excludingIDs: Set<UUID> = []) throws -> [CompletedTask] {
+	func fetchForPlanning(
+		monthlyTaskIDs: [UUID],
+		intervalTaskIDs: [UUID],
+		from start: Date,
+		until end: Date,
+		plannedOccurrenceIDs: [UUID],
+		excludingIDs: Set<UUID> = []
+	) throws -> [CompletedTask] {
 		var entities = try repository.fetchAll(from: start, until: end)
 		let monthlyIDs = Array(Set(monthlyTaskIDs))
 		for offset in stride(from: 0, to: monthlyIDs.count, by: 200) {

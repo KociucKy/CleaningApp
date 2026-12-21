@@ -7,11 +7,11 @@ import FulhamKit
 struct ScheduleView: View {
 	// MARK: - Properties
 	
+	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.tabBarSelection) private var selectedTab
 	@State private var presenter: SchedulePresenter
 	@State private var selectedDay: ScheduleWeekday?
 	@State private var displayedDate: Date?
-	@Environment(\.scenePhase) private var scenePhase
-	@Environment(\.tabBarSelection) private var selectedTab
 	
 	// MARK: - Init
 	

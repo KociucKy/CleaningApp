@@ -6,6 +6,7 @@ import SwiftUI
 struct ScheduleTasksListView: View {
 	// MARK: - Properties
 	
+	@State private var taskToReschedule: ScheduleTaskRow?
 	let summary: ScheduleDaySummary
 	let tasks: [ScheduleTaskRow]
 	let isReadOnly: Bool
@@ -15,7 +16,6 @@ struct ScheduleTasksListView: View {
 	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
-	@State private var taskToReschedule: ScheduleTaskRow?
 	
 	// MARK: - Body
 	
