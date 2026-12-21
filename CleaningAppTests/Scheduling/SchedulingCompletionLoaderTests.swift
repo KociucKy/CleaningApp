@@ -49,6 +49,31 @@ struct SchedulingCompletionLoaderTests {
     }
 
     @Test(arguments: [false, true])
+    func planningLoadsAllBatchesOnceDespiteRepeatedIDs(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let oldDate = try fixture.date(9, 1)
+        let end = try #require(fixture.calendar.date(byAdding: .day, value: 7, to: fixture.today))
+        let monthlyIDs = (0 ..< 205).map { _ in UUID() }
+        let occurrenceIDs = (0 ..< 205).map { _ in UUID() }
+        let monthlyHistory = monthlyIDs.enumerated().map { index, taskID in
+            CompletedTaskEntity(taskId: taskID, completedAt: index == 0 ? fixture.today : oldDate)
+        }
+        let linkedHistory = occurrenceIDs.map {
+            CompletedTaskEntity(taskId: UUID(), scheduledTaskId: $0, completedAt: oldDate)
+        }
+        try fixture.insert(monthlyHistory + linkedHistory)
+
+        let loaded = try fixture.completed.fetchForPlanning(
+            monthlyTaskIDs: monthlyIDs + monthlyIDs, intervalTaskIDs: [], from: fixture.today, until: end,
+            plannedOccurrenceIDs: occurrenceIDs + occurrenceIDs
+        )
+
+        let expected = Set((monthlyHistory + linkedHistory).map(\.id))
+        #expect(loaded.count == expected.count)
+        #expect(Set(loaded.map(\.id)) == expected)
+    }
+
+    @Test(arguments: [false, true])
     func dailyTasksDoNotLoadUnrelatedPastCompletions(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let task = fixture.task(frequency: .daily)
