@@ -3,7 +3,7 @@ import Foundation
 // MARK: - SchedulingRecurrenceCalculator
 
 @MainActor
-final class SchedulingRecurrenceCalculator {
+final class SchedulingRecurrenceCalculator: SchedulingRecurrenceRuleProviding {
     // MARK: - Methods
 
     func rule(for frequency: Frequency) -> SchedulingFrequencyRule {

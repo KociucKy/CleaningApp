@@ -26,6 +26,7 @@ final class CleaningScheduleCoordinator {
         completionCoordinator: CompletionReconciliationCoordinator,
         skipTransaction: SkipTransactionManager,
         schedulingService: SchedulingService = SchedulingService(),
+        recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator(),
         calendar: Calendar = .current
     ) {
         self.roomTaskManager = roomTaskManager
@@ -35,7 +36,8 @@ final class CleaningScheduleCoordinator {
         self.completionCoordinator = completionCoordinator
         self.skipTransaction = skipTransaction
         self.schedulingService = schedulingService
-        completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService)
+        completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService,
+                                                      recurrenceCalculator: recurrenceCalculator)
         self.calendar = calendar
     }
 

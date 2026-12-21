@@ -9,6 +9,21 @@ import Testing
 @MainActor
 struct SchedulingCompletionLoaderTests {
     @Test(arguments: [false, true])
+    func usesInjectedRecurrenceRuleToSelectHistory(useSwiftData: Bool) throws {
+        let calculator = StubRecurrenceRuleProvider()
+        let fixture = try Fixture(useSwiftData: useSwiftData, recurrenceCalculator: calculator)
+        let task = fixture.task(frequency: .daily)
+        let oldCompletion = CompletedTask(taskId: task.id, completedAt: try fixture.date(9, 1))
+        try fixture.completed.save(oldCompletion)
+
+        let loaded = try fixture.loader.load(tasks: [task], occurrences: [], today: fixture.today,
+                                             calendar: fixture.calendar)
+
+        #expect(calculator.frequencies == [.daily])
+        #expect(loaded.map(\.id) == [oldCompletion.id])
+    }
+
+    @Test(arguments: [false, true])
     func retainsMonthlyHistoryLatestIntervalCompletionAndLinkedPlanHistory(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let monthly = fixture.task(frequency: .timesPerMonth(2))
@@ -195,7 +210,8 @@ struct SchedulingCompletionLoaderTests {
         let mock: MockCompletedTaskRepository?
         let container: ModelContainer?
 
-        init(useSwiftData: Bool) throws {
+        init(useSwiftData: Bool,
+             recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator()) throws {
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
             self.calendar = calendar
@@ -215,7 +231,8 @@ struct SchedulingCompletionLoaderTests {
             }
             let completed = CompletedTaskManager(repository: repository)
             self.completed = completed
-            loader = SchedulingCompletionLoader(completed: completed, scheduler: SchedulingService())
+            loader = SchedulingCompletionLoader(completed: completed, scheduler: SchedulingService(),
+                                                recurrenceCalculator: recurrenceCalculator)
         }
 
         func task(frequency: Frequency) -> RoomTask {
@@ -240,6 +257,16 @@ struct SchedulingCompletionLoaderTests {
                 for record in records { container.mainContext.insert(record) }
                 try container.mainContext.save()
             }
+        }
+    }
+
+    @MainActor
+    private final class StubRecurrenceRuleProvider: SchedulingRecurrenceRuleProviding {
+        private(set) var frequencies: [Frequency] = []
+
+        func rule(for frequency: Frequency) -> SchedulingFrequencyRule {
+            frequencies.append(frequency)
+            return .monthlyQuota(1)
         }
     }
 }

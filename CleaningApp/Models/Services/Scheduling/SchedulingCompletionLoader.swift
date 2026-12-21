@@ -8,13 +8,15 @@ final class SchedulingCompletionLoader {
 
     private let completed: CompletedTaskManager
     private let scheduler: SchedulingService
-    private let recurrenceCalculator = SchedulingRecurrenceCalculator()
+    private let recurrenceCalculator: any SchedulingRecurrenceRuleProviding
 
     // MARK: - Init
 
-    init(completed: CompletedTaskManager, scheduler: SchedulingService) {
+    init(completed: CompletedTaskManager, scheduler: SchedulingService,
+         recurrenceCalculator: any SchedulingRecurrenceRuleProviding) {
         self.completed = completed
         self.scheduler = scheduler
+        self.recurrenceCalculator = recurrenceCalculator
     }
 
     // MARK: - Methods

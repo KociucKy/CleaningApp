@@ -53,6 +53,7 @@
 		2A7CD5094A8DDB8F300629E2 /* SchedulingMonthlyRecoveryPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BF3A85FF7414835B028DB0 /* SchedulingMonthlyRecoveryPlanner.swift */; };
 		2AA136547CAB487BF8D60F11 /* AddCustomTaskSheetPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C416C7AE8E70A2D82AA27474 /* AddCustomTaskSheetPresenter.swift */; };
 		2B01472E33D965966E70C36D /* IconPickerGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C501AB66D58CB44594A0304 /* IconPickerGridView.swift */; };
+		2C71CF9093269913211923A5 /* SchedulingRecurrenceRuleProviding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14F0588B6F1C22B6BB003A4D /* SchedulingRecurrenceRuleProviding.swift */; };
 		2D13E6436B82606AEC79C42D /* DeviceKit in Frameworks */ = {isa = PBXBuildFile; productRef = B1EF4BEA6AC9CE10727551D4 /* DeviceKit */; };
 		2E1827F2CE2F3693AEFEEFCD /* ScheduleCompletionHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92E2EB2642D4B367391BBF94 /* ScheduleCompletionHistoryTests.swift */; };
 		2EFBC8A8121A171FB9FF04BA /* ScheduleEditPresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACBEBF2FC19F8C5436F3385B /* ScheduleEditPresenterTests.swift */; };
@@ -358,6 +359,7 @@
 		1279A0D9A3A7F31788C38276 /* HomeInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeInteractor.swift; sourceTree = "<group>"; };
 		145E6F8B4B46C24198BE2F9F /* SkippedTaskEntity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkippedTaskEntity.swift; sourceTree = "<group>"; };
 		146556682651C6AACAFC98EC /* SwiftDataTaskPlanTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataTaskPlanTransactionRepository.swift; sourceTree = "<group>"; };
+		14F0588B6F1C22B6BB003A4D /* SchedulingRecurrenceRuleProviding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingRecurrenceRuleProviding.swift; sourceTree = "<group>"; };
 		15D27D80E3A7D5D6CD12FE36 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		15F38606F86787751184FF67 /* SkipHistoryIntegrityAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkipHistoryIntegrityAnalyzer.swift; sourceTree = "<group>"; };
 		16060AF62D91656F7E96B70B /* test_welcomeView_defaultState.1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = test_welcomeView_defaultState.1.png; sourceTree = "<group>"; };
@@ -1321,6 +1323,7 @@
 				01131867588FD9C1598D82C0 /* SchedulingOccurrenceAnalysis.swift */,
 				49AF6C53D99FCEA84C716C34 /* SchedulingOccurrenceAnalyzer.swift */,
 				94033293CD2ED54155FC67BB /* SchedulingRecurrenceCalculator.swift */,
+				14F0588B6F1C22B6BB003A4D /* SchedulingRecurrenceRuleProviding.swift */,
 				8CDC38077D72E353A1AB861D /* SchedulingService.swift */,
 				E7D90BE61186088A8B3714F9 /* SwiftDataLimitPlanTransactionRepository.swift */,
 			);
@@ -2086,6 +2089,7 @@
 				D2E040A005E69C0BC891CDF6 /* SchedulingOccurrenceAnalysis.swift in Sources */,
 				7A8FA35B0ADF2D20AF579043 /* SchedulingOccurrenceAnalyzer.swift in Sources */,
 				EA80B6BD9750BEDB46EA0C33 /* SchedulingRecurrenceCalculator.swift in Sources */,
+				2C71CF9093269913211923A5 /* SchedulingRecurrenceRuleProviding.swift in Sources */,
 				84FE8098589F87D725A02449 /* SchedulingService.swift in Sources */,
 				8D9EAE7E454F2C46F18FE48E /* SettingsInteractor.swift in Sources */,
 				BC5F8DDFD7DD8676BC6A1E3B /* SettingsPresenter.swift in Sources */,

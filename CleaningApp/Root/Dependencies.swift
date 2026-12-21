@@ -20,7 +20,8 @@ struct Dependencies {
 	init(config: BuildConfiguration) {
 		let onboardingFlowState = OnboardingFlowState()
 		let completionTrendService = CompletionTrendService()
-		let schedulingService = SchedulingService()
+		let recurrenceCalculator = SchedulingRecurrenceCalculator()
+		let schedulingService = SchedulingService(recurrenceCalculator: recurrenceCalculator)
 		let scheduleChanges = ScheduleChangeTracker()
 		// swiftlint:disable:next force_try
 		let modelContainer = try! ModelContainer(
@@ -43,7 +44,7 @@ struct Dependencies {
 			completedTaskManager: services.completedTaskManager,
 			skippedTaskManager: services.skippedTaskManager,
 			completionTransaction: services.completionTransaction,
-			schedulingService: schedulingService
+			schedulingService: schedulingService, recurrenceCalculator: recurrenceCalculator
 		)
 		let cleaningScheduleCoordinator = CleaningScheduleCoordinator(
 			roomTaskManager: services.roomTaskManager,
@@ -52,7 +53,7 @@ struct Dependencies {
 			skippedTaskManager: services.skippedTaskManager,
 			completionCoordinator: completionReconciliationCoordinator,
 			skipTransaction: services.skipTransaction,
-			schedulingService: schedulingService
+			schedulingService: schedulingService, recurrenceCalculator: recurrenceCalculator
 		)
 
 		let dependencyContainer = DependencyContainer()
@@ -70,12 +71,14 @@ struct Dependencies {
 		dependencyContainer.register(RoomStructureScheduleCoordinator.self, service: RoomStructureScheduleCoordinator(
 			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
-			scheduler: schedulingService, transaction: services.roomStructureTransaction
+			scheduler: schedulingService, transaction: services.roomStructureTransaction,
+			recurrenceCalculator: recurrenceCalculator
 		))
 		dependencyContainer.register(TaskScheduleUpdateCoordinator.self, service: TaskScheduleUpdateCoordinator(
 			tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
-			scheduler: schedulingService, transaction: services.taskScheduleTransaction
+			scheduler: schedulingService, transaction: services.taskScheduleTransaction,
+			recurrenceCalculator: recurrenceCalculator
 		))
 		dependencyContainer.register(CompletionHistoryReadService.self, service: CompletionHistoryReadService(
 			roomTaskManager: services.roomTaskManager,
@@ -232,6 +235,7 @@ final class DevPreview {
 	let skippedTaskManager: SkippedTaskManager
 	let notificationScheduler: any NotificationScheduling
 	let completionTrendService: CompletionTrendService
+	let recurrenceCalculator: SchedulingRecurrenceCalculator
 	let schedulingService: SchedulingService
 	let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	let completionReconciliationCoordinator: CompletionReconciliationCoordinator
@@ -263,11 +267,13 @@ final class DevPreview {
 		container.register(RoomStructureScheduleCoordinator.self, service: RoomStructureScheduleCoordinator(
 			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
 			completed: completedTaskManager, skipped: skippedTaskManager,
-			scheduler: schedulingService, transaction: roomStructureTransaction
+			scheduler: schedulingService, transaction: roomStructureTransaction,
+			recurrenceCalculator: recurrenceCalculator
 		))
 		container.register(TaskScheduleUpdateCoordinator.self, service: TaskScheduleUpdateCoordinator(
 			tasks: roomTaskManager, scheduled: scheduledTaskManager, completed: completedTaskManager,
-			skipped: skippedTaskManager, scheduler: schedulingService, transaction: taskScheduleTransaction
+			skipped: skippedTaskManager, scheduler: schedulingService, transaction: taskScheduleTransaction,
+			recurrenceCalculator: recurrenceCalculator
 		))
 		container.register(CompletionHistoryReadService.self, service: CompletionHistoryReadService(
 			roomTaskManager: roomTaskManager,
@@ -323,11 +329,13 @@ final class DevPreview {
 			notificationScheduler = NotificationScheduler()
 		#endif
 		completionTrendService = CompletionTrendService()
-		schedulingService = SchedulingService()
+		recurrenceCalculator = SchedulingRecurrenceCalculator()
+		schedulingService = SchedulingService(recurrenceCalculator: recurrenceCalculator)
 		completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
 			completedTaskManager: completedTaskManager, skippedTaskManager: skippedTaskManager,
-			completionTransaction: completionTransaction, schedulingService: schedulingService
+			completionTransaction: completionTransaction, schedulingService: schedulingService,
+			recurrenceCalculator: recurrenceCalculator
 		)
 		cleaningScheduleCoordinator = CleaningScheduleCoordinator(
 			roomTaskManager: roomTaskManager,
@@ -339,7 +347,7 @@ final class DevPreview {
 				scheduledRepository: scheduledRepository,
 				skippedRepository: skippedRepository
 			), changes: scheduleChanges),
-			schedulingService: schedulingService
+			schedulingService: schedulingService, recurrenceCalculator: recurrenceCalculator
 		)
 		onboardingState = OnboardingState(showOnboarding: true)
 		onboardingFlowState = OnboardingFlowState()

@@ -15,13 +15,16 @@ final class RoomStructureScheduleCoordinator {
 
     init(rooms: RoomManager, tasks: RoomTaskManager, scheduled: ScheduledTaskManager,
          completed: CompletedTaskManager, skipped: SkippedTaskManager, scheduler: SchedulingService,
-         transaction: RoomPlanTransactionManager, calendar: Calendar = .current) {
+         transaction: RoomPlanTransactionManager,
+         recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator(),
+         calendar: Calendar = .current) {
         self.rooms = rooms
         self.tasks = tasks
         self.scheduled = scheduled
         self.skipped = skipped
         self.scheduler = scheduler
-        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler)
+        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler,
+                                                      recurrenceCalculator: recurrenceCalculator)
         self.transaction = transaction
         self.calendar = calendar
     }

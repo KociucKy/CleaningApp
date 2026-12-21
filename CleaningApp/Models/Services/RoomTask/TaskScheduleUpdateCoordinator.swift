@@ -14,12 +14,15 @@ final class TaskScheduleUpdateCoordinator {
 
     init(tasks: RoomTaskManager, scheduled: ScheduledTaskManager, completed: CompletedTaskManager,
          skipped: SkippedTaskManager, scheduler: SchedulingService,
-         transaction: TaskPlanTransactionManager, calendar: Calendar = .current) {
+         transaction: TaskPlanTransactionManager,
+         recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator(),
+         calendar: Calendar = .current) {
         self.tasks = tasks
         self.scheduled = scheduled
         self.skipped = skipped
         self.scheduler = scheduler
-        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler)
+        completionLoader = SchedulingCompletionLoader(completed: completed, scheduler: scheduler,
+                                                      recurrenceCalculator: recurrenceCalculator)
         self.transaction = transaction
         self.calendar = calendar
     }
