@@ -30,18 +30,15 @@ extension CleaningScheduleCoordinator {
         roomTaskManager: RoomTaskManager,
         scheduledRepository: MockScheduledTaskRepository,
         completedRepository: MockCompletedTaskRepository,
-        skippedTaskManager: SkippedTaskManager,
+        skippedRepository: MockSkippedTaskRepository,
         schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
     ) {
-        guard let skippedRepository = skippedTaskManager.mockRepository else {
-            preconditionFailure("Tests must use matching mock repositories")
-        }
         self.init(
             roomTaskManager: roomTaskManager,
             scheduledTaskManager: ScheduledTaskManager(repository: scheduledRepository),
             completedTaskManager: CompletedTaskManager(repository: completedRepository),
-            skippedTaskManager: skippedTaskManager,
+            skippedTaskManager: SkippedTaskManager(repository: skippedRepository),
             completionTransaction: CompletionTransactionManager(repository: MockCompletionTransactionRepository(
                 scheduledRepository: scheduledRepository,
                 completedRepository: completedRepository

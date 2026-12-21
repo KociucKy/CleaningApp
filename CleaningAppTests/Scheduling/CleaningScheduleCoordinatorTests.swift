@@ -40,7 +40,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(),
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -82,7 +82,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: completedTaskRepository,
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -134,7 +134,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: completedTaskRepository,
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -194,7 +194,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: completedTaskRepository,
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -247,7 +247,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: completedTaskRepository,
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -297,7 +297,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
-            skippedTaskManager: skippedTaskManager,
+            skippedRepository: skippedTaskRepository,
             calendar: calendar
         )
 
@@ -354,7 +354,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
-            skippedTaskManager: skippedTaskManager,
+            skippedRepository: skippedTaskRepository,
             calendar: calendar
         )
 
@@ -387,7 +387,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: taskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(),
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -435,7 +435,7 @@ struct CleaningScheduleCoordinatorTests {
             ),
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(),
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 
@@ -476,7 +476,7 @@ struct CleaningScheduleCoordinatorTests {
             roomTaskManager: roomTaskManager,
             scheduledRepository: scheduledTaskRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
-            skippedTaskManager: SkippedTaskManager(repository: skippedTaskRepository),
+            skippedRepository: skippedTaskRepository,
             calendar: calendar
         )
 

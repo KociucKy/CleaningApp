@@ -166,7 +166,7 @@ struct SchedulingOccurrenceChainTests {
             roomTaskManager: taskManager,
             scheduledRepository: scheduledRepository,
             completedRepository: MockCompletedTaskRepository(items: []),
-            skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()),
+            skippedRepository: MockSkippedTaskRepository(),
             calendar: calendar
         )
 

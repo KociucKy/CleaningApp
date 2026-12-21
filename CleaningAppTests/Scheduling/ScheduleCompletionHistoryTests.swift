@@ -290,7 +290,7 @@ struct ScheduleCompletionHistoryTests {
             try scheduled.save(occurrence)
             let coordinator = CleaningScheduleCoordinator(
                 roomTaskManager: tasks, scheduledRepository: scheduledRepository, completedRepository: completedRepository,
-                skippedTaskManager: SkippedTaskManager(repository: MockSkippedTaskRepository()), calendar: calendar
+                skippedRepository: MockSkippedTaskRepository(), calendar: calendar
             )
             self.calendar = calendar
             self.today = today
