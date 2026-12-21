@@ -26,35 +26,18 @@ final class SchedulingDayIntervalPlanner {
         let activationDate = max(horizon.startDate, calendar.startOfDay(for: task.createdAt))
         guard activationDate <= horizon.endDate else { return [] }
 
-        let completionDates = input.completedTasks.compactMap { completion -> Date? in
-            guard completion.taskId == task.id else { return nil }
-            let date = calendar.startOfDay(for: completion.completedAt)
-            return date <= horizon.endDate ? date : nil
-        }
-        let deferredSourceDates = deferredSources.compactMap { source -> Date? in
-            guard source.taskId == task.id else { return nil }
-            let sourceDate = calendar.startOfDay(for: source.scheduledDate)
-            return sourceDate <= horizon.endDate ? sourceDate : nil
-        }
-        let previousActivity = (completionDates + deferredSourceDates).filter { $0 < activationDate }.max()
-        let reservations = input.scheduledTasks.compactMap { occurrence -> Date? in
-            guard occurrence.taskId == task.id, occurrence.status == .planned else { return nil }
-            let date = calendar.startOfDay(for: occurrence.scheduledDate)
-            return date >= activationDate ? date : nil
-        }
-        let currentActivityDates = (completionDates + deferredSourceDates).filter { $0 >= activationDate }
+        let activityDates = activityDates(for: task.id, input: input, deferredSources: deferredSources,
+                                          through: horizon.endDate)
+        let previousActivity = activityDates.filter { $0 < activationDate }.max()
+        let reservations = reservationDates(for: task.id, input: input, startingAt: activationDate)
+        let currentActivityDates = activityDates.filter { $0 >= activationDate }
         let urgentDates = urgentCandidates.filter { $0.task.id == task.id }.map {
             max(activationDate, calendar.startOfDay(for: $0.earliestDate))
         }
         let fixedDates = Array(Set(reservations + currentActivityDates + urgentDates)).sorted()
         let referenceDates = (previousActivity.map { [$0] } ?? []) + reservations + currentActivityDates
-        let firstDue: Date
-        if let previousActivity {
-            guard let due = calendar.date(byAdding: .day, value: interval, to: previousActivity) else { return [] }
-            firstDue = max(activationDate, due)
-        } else {
-            firstDue = activationDate
-        }
+        guard let firstDue = firstDueDate(after: previousActivity, startingAt: activationDate,
+                                          interval: interval, calendar: calendar) else { return [] }
         return candidates(
             task: task, interval: interval, context: PlanningContext(
                 firstDue: firstDue, activationDate: activationDate, previousActivity: previousActivity,
@@ -64,6 +47,36 @@ final class SchedulingDayIntervalPlanner {
     }
 
     // MARK: - Private
+
+    private func activityDates(for taskID: UUID, input: SchedulingInput, deferredSources: [ScheduledTask],
+                               through endDate: Date) -> [Date] {
+        let completionDates = input.completedTasks.compactMap { completion -> Date? in
+            guard completion.taskId == taskID else { return nil }
+            let date = input.calendar.startOfDay(for: completion.completedAt)
+            return date <= endDate ? date : nil
+        }
+        let deferredSourceDates = deferredSources.compactMap { source -> Date? in
+            guard source.taskId == taskID else { return nil }
+            let date = input.calendar.startOfDay(for: source.scheduledDate)
+            return date <= endDate ? date : nil
+        }
+        return completionDates + deferredSourceDates
+    }
+
+    private func reservationDates(for taskID: UUID, input: SchedulingInput, startingAt activationDate: Date) -> [Date] {
+        input.scheduledTasks.compactMap { occurrence -> Date? in
+            guard occurrence.taskId == taskID, occurrence.status == .planned else { return nil }
+            let date = input.calendar.startOfDay(for: occurrence.scheduledDate)
+            return date >= activationDate ? date : nil
+        }
+    }
+
+    private func firstDueDate(after previousActivity: Date?, startingAt activationDate: Date,
+                              interval: Int, calendar: Calendar) -> Date? {
+        guard let previousActivity else { return activationDate }
+        guard let due = calendar.date(byAdding: .day, value: interval, to: previousActivity) else { return nil }
+        return max(activationDate, due)
+    }
 
     private func candidates(
         task: RoomTask,
