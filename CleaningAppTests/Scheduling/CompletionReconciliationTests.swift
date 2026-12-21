@@ -283,7 +283,7 @@ struct CompletionReconciliationTests {
         let completions: CompletedTaskManager
         let skipped: SkippedTaskManager
         let transaction: MockCompletionTransactionRepository
-        let service: CompletionReconciliationService
+        let service: CompletionReconciliationCoordinator
         let coordinator: CleaningScheduleCoordinator
 
         init() throws {
@@ -317,7 +317,7 @@ struct CompletionReconciliationTests {
             self.completions = completions
             self.skipped = skipped
             self.transaction = transaction
-            service = CompletionReconciliationService(
+            service = CompletionReconciliationCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
                 skippedTaskManager: skipped,
                 completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar
@@ -343,8 +343,8 @@ struct CompletionReconciliationTests {
             return occurrence
         }
 
-        func makeService(transaction: any CompletionTransactionRepository) -> CompletionReconciliationService {
-            CompletionReconciliationService(
+        func makeService(transaction: any CompletionTransactionRepository) -> CompletionReconciliationCoordinator {
+            CompletionReconciliationCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
                 skippedTaskManager: skipped,
                 completionTransaction: CompletionTransactionManager(repository: transaction), calendar: calendar

@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - TaskScheduleUpdateService
+// MARK: - TaskScheduleUpdateCoordinator
 
 @MainActor
-final class TaskScheduleUpdateService {
+final class TaskScheduleUpdateCoordinator {
     private let tasks: RoomTaskManager
     private let scheduled: ScheduledTaskManager
     private let skipped: SkippedTaskManager

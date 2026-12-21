@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - RoomStructureScheduleService
+// MARK: - RoomStructureScheduleCoordinator
 
 @MainActor
-final class RoomStructureScheduleService {
+final class RoomStructureScheduleCoordinator {
     private let rooms: RoomManager
     private let tasks: RoomTaskManager
     private let scheduled: ScheduledTaskManager

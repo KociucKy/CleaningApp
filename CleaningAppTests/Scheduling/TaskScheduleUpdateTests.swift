@@ -155,7 +155,7 @@ struct TaskScheduleUpdateTests {
         let scheduled: ScheduledTaskManager
         let transaction: TaskPlanTransactionManager
         let container: ModelContainer?
-        let service: TaskScheduleUpdateService
+        let service: TaskScheduleUpdateCoordinator
 
         init(useSwiftData: Bool) throws {
             var calendar = Calendar(identifier: .gregorian)
@@ -172,7 +172,7 @@ struct TaskScheduleUpdateTests {
             scheduled = stores.scheduled
             transaction = TaskPlanTransactionManager(repository: stores.transaction)
             container = stores.container
-            service = TaskScheduleUpdateService(
+            service = TaskScheduleUpdateCoordinator(
                 tasks: stores.tasks, scheduled: stores.scheduled, completed: stores.completed, skipped: stores.skipped,
                 scheduler: SchedulingService(), transaction: TaskPlanTransactionManager(repository: stores.transaction),
                 calendar: calendar

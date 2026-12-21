@@ -15,14 +15,14 @@ extension CleaningScheduleCoordinator {
         schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
     ) {
-        let service = CompletionReconciliationService(
+        let service = CompletionReconciliationCoordinator(
             roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
             completedTaskManager: completedTaskManager, skippedTaskManager: skippedTaskManager,
             completionTransaction: completionTransaction, schedulingService: schedulingService, calendar: calendar
         )
         self.init(roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
                   completedTaskManager: completedTaskManager, skippedTaskManager: skippedTaskManager,
-                  completionService: service, skipTransaction: skipTransaction,
+                  completionCoordinator: service, skipTransaction: skipTransaction,
                   schedulingService: schedulingService, calendar: calendar)
     }
 

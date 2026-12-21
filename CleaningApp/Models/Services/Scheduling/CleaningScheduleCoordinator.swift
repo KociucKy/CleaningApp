@@ -10,7 +10,7 @@ final class CleaningScheduleCoordinator {
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
     private let skippedTaskManager: SkippedTaskManager
-    private let completionService: CompletionReconciliationService
+    private let completionCoordinator: CompletionReconciliationCoordinator
     private let skipTransaction: SkipTransactionManager
     private let schedulingService: SchedulingService
     private let completionLoader: SchedulingCompletionLoader
@@ -23,7 +23,7 @@ final class CleaningScheduleCoordinator {
         scheduledTaskManager: ScheduledTaskManager,
         completedTaskManager: CompletedTaskManager,
         skippedTaskManager: SkippedTaskManager,
-        completionService: CompletionReconciliationService,
+        completionCoordinator: CompletionReconciliationCoordinator,
         skipTransaction: SkipTransactionManager,
         schedulingService: SchedulingService = SchedulingService(),
         calendar: Calendar = .current
@@ -32,7 +32,7 @@ final class CleaningScheduleCoordinator {
         self.scheduledTaskManager = scheduledTaskManager
         self.completedTaskManager = completedTaskManager
         self.skippedTaskManager = skippedTaskManager
-        self.completionService = completionService
+        self.completionCoordinator = completionCoordinator
         self.skipTransaction = skipTransaction
         self.schedulingService = schedulingService
         completionLoader = SchedulingCompletionLoader(completed: completedTaskManager, scheduler: schedulingService)
@@ -108,23 +108,23 @@ final class CleaningScheduleCoordinator {
 
     func complete(scheduledTaskId: UUID, completedAt: Date, recordedAt: Date,
                   measuredDuration: Int? = nil) throws {
-        try completionService.complete(scheduledTaskId: scheduledTaskId, completedAt: completedAt,
-                                       recordedAt: recordedAt, measuredDuration: measuredDuration)
+        try completionCoordinator.complete(scheduledTaskId: scheduledTaskId, completedAt: completedAt,
+                                           recordedAt: recordedAt, measuredDuration: measuredDuration)
     }
 
     @discardableResult
     func uncomplete(scheduledTaskId: UUID, uncompletedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
-        try completionService.uncomplete(scheduledTaskId: scheduledTaskId, uncompletedAt: uncompletedAt,
-                                         dailyLimit: dailyLimit)
+        try completionCoordinator.uncomplete(scheduledTaskId: scheduledTaskId, uncompletedAt: uncompletedAt,
+                                             dailyLimit: dailyLimit)
     }
 
     func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
-        try completionService.undo(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
-                                   undoneAt: undoneAt, dailyLimit: dailyLimit)
+        try completionCoordinator.undo(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
+                                       undoneAt: undoneAt, dailyLimit: dailyLimit)
     }
 
     func deleteCompletion(_ item: CompletedTask, deletedAt: Date, dailyLimit: Int) throws {
-        try completionService.deleteCompletion(item, deletedAt: deletedAt, dailyLimit: dailyLimit)
+        try completionCoordinator.deleteCompletion(item, deletedAt: deletedAt, dailyLimit: dailyLimit)
     }
 
     @discardableResult

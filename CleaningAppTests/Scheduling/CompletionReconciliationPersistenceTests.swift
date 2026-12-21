@@ -82,7 +82,7 @@ struct CompletionReconciliationPersistenceTests {
         let task: RoomTask
         let scheduled: ScheduledTaskManager
         let completions: CompletedTaskManager
-        let service: CompletionReconciliationService
+        let service: CompletionReconciliationCoordinator
 
         init() throws {
             let container = try ModelContainer(
@@ -111,7 +111,7 @@ struct CompletionReconciliationPersistenceTests {
             self.task = task
             self.scheduled = scheduled
             self.completions = completions
-            service = CompletionReconciliationService(
+            service = CompletionReconciliationCoordinator(
                 roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completions,
                 skippedTaskManager: SkippedTaskManager(
                     repository: SwiftDataSkippedTaskRepository(container: container)

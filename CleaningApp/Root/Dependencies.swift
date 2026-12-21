@@ -37,7 +37,7 @@ struct Dependencies {
 			scheduleChanges: scheduleChanges
 		)
 
-		let completionReconciliationService = CompletionReconciliationService(
+		let completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: services.roomTaskManager,
 			scheduledTaskManager: services.scheduledTaskManager,
 			completedTaskManager: services.completedTaskManager,
@@ -50,7 +50,7 @@ struct Dependencies {
 			scheduledTaskManager: services.scheduledTaskManager,
 			completedTaskManager: services.completedTaskManager,
 			skippedTaskManager: services.skippedTaskManager,
-			completionService: completionReconciliationService,
+			completionCoordinator: completionReconciliationCoordinator,
 			skipTransaction: services.skipTransaction,
 			schedulingService: schedulingService
 		)
@@ -67,21 +67,21 @@ struct Dependencies {
 			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completions: services.completedTaskManager
 		))
-		dependencyContainer.register(RoomStructureScheduleService.self, service: RoomStructureScheduleService(
+		dependencyContainer.register(RoomStructureScheduleCoordinator.self, service: RoomStructureScheduleCoordinator(
 			rooms: services.roomManager, tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
 			scheduler: schedulingService, transaction: services.roomStructureTransaction
 		))
-		dependencyContainer.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
+		dependencyContainer.register(TaskScheduleUpdateCoordinator.self, service: TaskScheduleUpdateCoordinator(
 			tasks: services.roomTaskManager, scheduled: services.scheduledTaskManager,
 			completed: services.completedTaskManager, skipped: services.skippedTaskManager,
 			scheduler: schedulingService, transaction: services.taskScheduleTransaction
 		))
-		dependencyContainer.register(CompletionHistoryService.self, service: CompletionHistoryService(
+		dependencyContainer.register(CompletionHistoryReadService.self, service: CompletionHistoryReadService(
 			roomTaskManager: services.roomTaskManager,
 			completedTaskManager: services.completedTaskManager
 		))
-		dependencyContainer.register(CompletionReconciliationService.self, service: completionReconciliationService)
+		dependencyContainer.register(CompletionReconciliationCoordinator.self, service: completionReconciliationCoordinator)
 		dependencyContainer.register(CompletionTrendServicing.self, service: completionTrendService)
 		dependencyContainer.register(OnboardingFlowState.self, service: onboardingFlowState)
 		self.dependencyContainer = dependencyContainer
@@ -234,7 +234,7 @@ final class DevPreview {
 	let completionTrendService: CompletionTrendService
 	let schedulingService: SchedulingService
 	let cleaningScheduleCoordinator: CleaningScheduleCoordinator
-	let completionReconciliationService: CompletionReconciliationService
+	let completionReconciliationCoordinator: CompletionReconciliationCoordinator
 	let completionTransaction: CompletionTransactionManager
 	let taskScheduleTransaction: TaskPlanTransactionManager
 	let roomStructureTransaction: RoomPlanTransactionManager
@@ -260,20 +260,20 @@ final class DevPreview {
 			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
 			completions: completedTaskManager
 		))
-		container.register(RoomStructureScheduleService.self, service: RoomStructureScheduleService(
+		container.register(RoomStructureScheduleCoordinator.self, service: RoomStructureScheduleCoordinator(
 			rooms: roomManager, tasks: roomTaskManager, scheduled: scheduledTaskManager,
 			completed: completedTaskManager, skipped: skippedTaskManager,
 			scheduler: schedulingService, transaction: roomStructureTransaction
 		))
-		container.register(TaskScheduleUpdateService.self, service: TaskScheduleUpdateService(
+		container.register(TaskScheduleUpdateCoordinator.self, service: TaskScheduleUpdateCoordinator(
 			tasks: roomTaskManager, scheduled: scheduledTaskManager, completed: completedTaskManager,
 			skipped: skippedTaskManager, scheduler: schedulingService, transaction: taskScheduleTransaction
 		))
-		container.register(CompletionHistoryService.self, service: CompletionHistoryService(
+		container.register(CompletionHistoryReadService.self, service: CompletionHistoryReadService(
 			roomTaskManager: roomTaskManager,
 			completedTaskManager: completedTaskManager
 		))
-		container.register(CompletionReconciliationService.self, service: completionReconciliationService)
+		container.register(CompletionReconciliationCoordinator.self, service: completionReconciliationCoordinator)
 		container.register(NotificationScheduling.self, service: notificationScheduler)
 		container.register(CompletionTrendServicing.self, service: completionTrendService)
 		container.register(CompletionTrendServicing.self, service: completionTrendService)
@@ -324,7 +324,7 @@ final class DevPreview {
 		#endif
 		completionTrendService = CompletionTrendService()
 		schedulingService = SchedulingService()
-		completionReconciliationService = CompletionReconciliationService(
+		completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,
 			completedTaskManager: completedTaskManager, skippedTaskManager: skippedTaskManager,
 			completionTransaction: completionTransaction, schedulingService: schedulingService
@@ -334,7 +334,7 @@ final class DevPreview {
 			scheduledTaskManager: scheduledTaskManager,
 			completedTaskManager: completedTaskManager,
 			skippedTaskManager: skippedTaskManager,
-			completionService: completionReconciliationService,
+			completionCoordinator: completionReconciliationCoordinator,
 			skipTransaction: SkipTransactionManager(repository: MockSkipTransactionRepository(
 				scheduledRepository: scheduledRepository,
 				skippedRepository: skippedRepository

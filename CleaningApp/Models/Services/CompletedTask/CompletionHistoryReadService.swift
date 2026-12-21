@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - CompletionHistoryService
+// MARK: - CompletionHistoryReadService
 
 @MainActor
-final class CompletionHistoryService {
+final class CompletionHistoryReadService {
     private let roomTaskManager: RoomTaskManager
     private let completedTaskManager: CompletedTaskManager
 

@@ -15,10 +15,10 @@ struct CoreInteractor {
 	private let dailyScheduleLimitService: DailyScheduleLimitService
 	private let scheduleReadService: ScheduleReadService
 	private let scheduleChanges: ScheduleChangeTracker
-	private let taskScheduleUpdateService: TaskScheduleUpdateService
-	private let roomStructureScheduleService: RoomStructureScheduleService
-	private let completionHistoryService: CompletionHistoryService
-	private let completionReconciliationService: CompletionReconciliationService
+	private let taskScheduleUpdateCoordinator: TaskScheduleUpdateCoordinator
+	private let roomStructureScheduleCoordinator: RoomStructureScheduleCoordinator
+	private let completionHistoryReadService: CompletionHistoryReadService
+	private let completionReconciliationCoordinator: CompletionReconciliationCoordinator
 	private let notificationScheduler: any NotificationScheduling
 	private let completionTrendService: any CompletionTrendServicing
 	private let onboardingState: OnboardingState
@@ -43,10 +43,10 @@ struct CoreInteractor {
 		dailyScheduleLimitService = container.resolve(DailyScheduleLimitService.self)!
 		scheduleReadService = container.resolve(ScheduleReadService.self)!
 		scheduleChanges = container.resolve(ScheduleChangeTracker.self)!
-		taskScheduleUpdateService = container.resolve(TaskScheduleUpdateService.self)!
-		roomStructureScheduleService = container.resolve(RoomStructureScheduleService.self)!
-		completionHistoryService = container.resolve(CompletionHistoryService.self)!
-		completionReconciliationService = container.resolve(CompletionReconciliationService.self)!
+		taskScheduleUpdateCoordinator = container.resolve(TaskScheduleUpdateCoordinator.self)!
+		roomStructureScheduleCoordinator = container.resolve(RoomStructureScheduleCoordinator.self)!
+		completionHistoryReadService = container.resolve(CompletionHistoryReadService.self)!
+		completionReconciliationCoordinator = container.resolve(CompletionReconciliationCoordinator.self)!
 		notificationScheduler = container.resolve(NotificationScheduling.self)!
 		completionTrendService = container.resolve(CompletionTrendServicing.self)!
 		onboardingState = container.resolve(OnboardingState.self)!
@@ -59,15 +59,15 @@ struct CoreInteractor {
 	}
 
 	func saveRoom(_ item: Room) throws {
-		try roomStructureScheduleService.apply(.saveRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.saveRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func updateRoom(_ item: Room) throws {
-		try roomStructureScheduleService.apply(.updateRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.updateRoom(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func deleteRoom(_ item: Room) throws {
-		try roomStructureScheduleService.apply(.deleteRoom(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.deleteRoom(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func saveCustomRoom(name: String, icon: String) throws {
@@ -77,7 +77,7 @@ struct CoreInteractor {
 			isCustom: true,
 			customIcon: icon
 		)
-		try roomStructureScheduleService.apply(.saveRoom(room), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.saveRoom(room), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	// MARK: - Room Task Manager
@@ -91,15 +91,15 @@ struct CoreInteractor {
 	}
 
 	func saveRoomTask(_ item: RoomTask) throws {
-		try roomStructureScheduleService.apply(.saveTask(item), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.saveTask(item), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func deleteRoomTask(_ item: RoomTask) throws {
-		try roomStructureScheduleService.apply(.deleteTask(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
+		try roomStructureScheduleCoordinator.apply(.deleteTask(item.id), today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	func updateRoomTask(_ item: RoomTask) throws {
-		try taskScheduleUpdateService.update(item, today: Date(), dailyLimit: dailyScheduleLimit())
+		try taskScheduleUpdateCoordinator.update(item, today: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
 	// MARK: - Schedule
@@ -219,15 +219,15 @@ struct CoreInteractor {
 		limit: Int,
 		offset: Int
 	) throws -> [CompletedTask] {
-		try completionHistoryService.fetch(forRoomID: roomId, limit: limit, offset: offset)
+		try completionHistoryReadService.fetch(forRoomID: roomId, limit: limit, offset: offset)
 	}
 
 	func saveCompletedTask(_ item: CompletedTask) throws {
-		try completionReconciliationService.record(item, recordedAt: Date())
+		try completionReconciliationCoordinator.record(item, recordedAt: Date())
 	}
 
 	func updateCompletedTask(_ item: CompletedTask) throws {
-		try completionReconciliationService.edit(item, editedAt: Date())
+		try completionReconciliationCoordinator.edit(item, editedAt: Date())
 	}
 
 	func deleteCompletedTask(_ item: CompletedTask) throws {

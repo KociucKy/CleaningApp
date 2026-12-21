@@ -35,13 +35,13 @@ struct DailyScheduleLimitTransactionTests {
         let completionTransaction = CompletionTransactionManager(
             repository: SwiftDataCompletionTransactionRepository(container: container)
         )
-        let completionService = CompletionReconciliationService(
+        let completionCoordinator = CompletionReconciliationCoordinator(
             roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
             skippedTaskManager: skipped, completionTransaction: completionTransaction
         )
         let coordinator = CleaningScheduleCoordinator(
             roomTaskManager: tasks, scheduledTaskManager: scheduled, completedTaskManager: completed,
-            skippedTaskManager: skipped, completionService: completionService,
+            skippedTaskManager: skipped, completionCoordinator: completionCoordinator,
             skipTransaction: SkipTransactionManager(
                 repository: SwiftDataSkipTransactionRepository(container: container)
             )

@@ -152,7 +152,7 @@ struct ScheduleCompletionHistoryTests {
         try scheduled.save(occurrence)
 
         try coordinator.complete(scheduledTaskId: occurrence.id, completedAt: today, recordedAt: today)
-        let service = CompletionHistoryService(roomTaskManager: tasks, completedTaskManager: completions)
+        let service = CompletionHistoryReadService(roomTaskManager: tasks, completedTaskManager: completions)
         let history = try #require(service.fetch(forRoomID: room.id, limit: 50, offset: 0).first)
         #expect(history.taskName == task.name)
         #expect(history.roomName == room.name)

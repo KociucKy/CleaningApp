@@ -1,9 +1,9 @@
 import Foundation
 
-// MARK: - CompletionReconciliationService
+// MARK: - CompletionReconciliationCoordinator
 
 @MainActor
-final class CompletionReconciliationService {
+final class CompletionReconciliationCoordinator {
     private let roomTaskManager: RoomTaskManager
     private let scheduledTaskManager: ScheduledTaskManager
     private let completedTaskManager: CompletedTaskManager
