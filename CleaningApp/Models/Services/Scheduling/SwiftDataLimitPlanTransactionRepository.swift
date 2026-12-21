@@ -21,7 +21,7 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
     // MARK: - Methods
 
     func fetchSettings() throws -> ScheduleSettings? {
-        try settingsEntity(in: container.mainContext).map(settingsMapper.toDomain)
+        try fetchUniqueSettingsEntity(in: container.mainContext).map(settingsMapper.toDomain)
     }
 
     func apply(settings: ScheduleSettings, schedule: ScheduleMutation) throws {
@@ -30,7 +30,7 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
         do {
             try context.transaction {
                 try apply(schedule, in: context)
-                if let existing = try settingsEntity(in: context) {
+                if let existing = try fetchUniqueSettingsEntity(in: context) {
                     existing.dailyLimit = settings.dailyLimit
                 } else {
                     context.insert(settingsMapper.toEntity(settings))
@@ -44,7 +44,7 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
 
     // MARK: - Private
 
-    private func settingsEntity(in context: ModelContext) throws -> ScheduleSettingsEntity? {
+    private func fetchUniqueSettingsEntity(in context: ModelContext) throws -> ScheduleSettingsEntity? {
         var descriptor = FetchDescriptor<ScheduleSettingsEntity>()
         descriptor.fetchLimit = 2
         let matches = try context.fetch(descriptor)
