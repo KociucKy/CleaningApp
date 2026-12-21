@@ -184,7 +184,6 @@ final class SchedulePresenter {
 		}
 	}
 
-	@discardableResult
 	func reschedule(
 		_ task: ScheduleTaskRow,
 		for scheduledDate: Date,
