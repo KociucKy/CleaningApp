@@ -49,28 +49,23 @@ struct ScheduleDaySummaryView: View {
 
 // MARK: - Preview
 
-#Preview {
-	ScheduleDaySummaryView(
-		summary: ScheduleDaySummary(
-			weekdayName: "Monday",
-			completionText: "2/4",
-			taskDescription: "4 tasks • 35 min planned",
-			completedTaskCount: 2,
-			progressTotal: 4,
-			showsEmptyState: false
-		)
-	)
+#Preview("Not started") {
+	ScheduleDaySummaryView(summary: SchedulePreviewData.summary(tasks: [SchedulePreviewData.row()]))
+}
+
+#Preview("In progress") {
+	ScheduleDaySummaryView(summary: SchedulePreviewData.summary(tasks: SchedulePreviewData.statusRows))
+}
+
+#Preview("Completed") {
+	ScheduleDaySummaryView(summary: SchedulePreviewData.summary(
+		tasks: [
+			SchedulePreviewData.row(status: .completed),
+			SchedulePreviewData.row(name: "Wipe the counter", status: .completed)
+		]
+	))
 }
 
 #Preview("Empty") {
-	ScheduleDaySummaryView(
-		summary: ScheduleDaySummary(
-			weekdayName: "Friday",
-			completionText: "0/0",
-			taskDescription: "A clear day — enjoy the space.",
-			completedTaskCount: 0,
-			progressTotal: 1,
-			showsEmptyState: true
-		)
-	)
+	ScheduleDaySummaryView(summary: SchedulePreviewData.summary(day: .friday, tasks: []))
 }

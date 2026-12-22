@@ -19,7 +19,7 @@ struct ScheduleTaskRow: Identifiable, Equatable {
 
     var accessibilityLabel: String {
         String(localized: .init(
-            "schedule.task.accessibility_label", defaultValue: "\(name), \(roomName), \(duration) minutes"
+            "schedule.accessibility.task_label", defaultValue: "\(name), \(roomName), \(duration) min"
         ))
     }
 
@@ -30,8 +30,8 @@ struct ScheduleTaskRow: Identifiable, Equatable {
 		case .skipped: String(localized: .init("schedule.status.skipped", defaultValue: "Skipped"))
 		case .postponed:
             isBacklog
-                ? String(localized: .init("schedule.status.postponed", defaultValue: "Backlog"))
-                : String(localized: .init("schedule.status.moved", defaultValue: "Postponed"))
+                ? String(localized: .init("schedule.status.backlog", defaultValue: "Backlog"))
+                : String(localized: .init("schedule.status.postponed", defaultValue: "Postponed"))
 		case .cancelled: String(localized: .init("schedule.status.cancelled", defaultValue: "Cancelled"))
         }
     }

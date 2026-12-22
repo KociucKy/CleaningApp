@@ -302,11 +302,14 @@ final class DevPreview {
 
 	// MARK: - Init
 
-	init() {
+	init(
+		roomRepository: MockRoomRepository? = nil,
+		taskRepository: MockRoomTaskRepository? = nil
+	) {
+		let roomRepository = roomRepository ?? MockRoomRepository()
+		let taskRepository = taskRepository ?? MockRoomTaskRepository()
 		let scheduleChanges = ScheduleChangeTracker()
 		self.scheduleChanges = scheduleChanges
-		let roomRepository = MockRoomRepository()
-		let taskRepository = MockRoomTaskRepository()
 		roomManager = RoomManager(
 			repository: roomRepository
 		)

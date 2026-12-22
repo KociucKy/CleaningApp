@@ -3133,30 +3133,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@, %3$lld minutes, mark complete"
+            "value" : "%1$@, %2$@, %3$lld min, mark complete"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@, %2$@, %3$lld min, oznacz jako wykonane"
-          }
-        }
-      }
-    },
-    "schedule.accessibility.refresh" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Refresh schedule"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Odśwież harmonogram"
           }
         }
       }
@@ -3177,12 +3160,29 @@
         }
       }
     },
+    "schedule.accessibility.task_label" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld min"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$lld min"
+          }
+        }
+      }
+    },
     "schedule.accessibility.uncomplete_label" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@, %2$@, %3$lld minutes, undo completion"
+            "value" : "%1$@, %2$@, %3$lld min, undo completion"
           }
         },
         "pl" : {
@@ -3214,13 +3214,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Reschedule task"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Zmień termin zadania"
           }
         }
@@ -3231,13 +3231,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Retry"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Spróbuj ponownie"
           }
         }
@@ -3248,13 +3248,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Skip task"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Pomiń zadanie"
           }
         }
@@ -3276,47 +3276,19 @@
         }
       }
     },
-    "schedule.action.uncomplete" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Cofnij ukończenie"
-          }
-        }
-      }
-    },
     "schedule.action.undo_reschedule" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Undo reschedule"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Cofnij zmianę terminu"
-          }
-        }
-      }
-    },
-    "schedule.action.undo_skip" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Undo Skip"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Cofnij pominięcie"
           }
         }
       }
@@ -3326,14 +3298,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "%@ is intentionally light."
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Wybierz inny dzień lub dodaj zadania, aby rozpocząć planowanie."
+            "state" : "translated",
+            "value" : "%@ bez zaplanowanych zadań."
           }
         }
       }
@@ -3343,13 +3315,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Nothing planned"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Brak zaplanowanych zadań"
           }
         }
@@ -3616,13 +3588,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Review your plan for the week"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Sprawdź plan na ten tydzień"
           }
         }
@@ -3650,13 +3622,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "New date"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Nowa data"
           }
         }
@@ -3667,14 +3639,31 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Reschedule %@"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Zmiana terminu: %@"
+          }
+        }
+      }
+    },
+    "schedule.status.backlog" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backlog"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaległe"
           }
         }
       }
@@ -3684,13 +3673,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Cancelled"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Anulowane"
           }
         }
@@ -3701,19 +3690,36 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Completed"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Ukończone"
           }
         }
       }
     },
-    "schedule.status.moved" : {
+    "schedule.status.planned" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaplanowane"
+          }
+        }
+      }
+    },
+    "schedule.status.postponed" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3729,52 +3735,18 @@
         }
       }
     },
-    "schedule.status.planned" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Planned"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Zaplanowane"
-          }
-        }
-      }
-    },
-    "schedule.status.postponed" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Backlog"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Zaległe"
-          }
-        }
-      }
-    },
     "schedule.status.skipped" : {
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "Skipped"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Pominięte"
           }
         }
@@ -3785,31 +3757,67 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "%1$lld/%2$lld"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "%1$lld/%2$lld"
           }
         }
       }
     },
-    "schedule.summary.empty_description" : {
-      "extractionState" : "stale",
+    "schedule.summary.task_count" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "A clear day — enjoy the space."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld task"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld tasks"
+                }
+              }
+            }
           }
         },
         "pl" : {
-          "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "Nie masz dziś zaplanowanych zadań."
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadanie"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadania"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadań"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadania"
+                }
+              }
+            }
           }
         }
       }
@@ -3819,31 +3827,14 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$lld tasks • %2$lld min planned"
+            "state" : "translated",
+            "value" : "%1$@ • %2$lld min planned"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
-            "value" : "%1$lld zadań • zaplanowano %2$lld min"
-          }
-        }
-      }
-    },
-    "schedule.task.accessibility_label" : {
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@, %2$@, %3$lld minutes"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "%1$@, %2$@, %3$lld min"
+            "state" : "translated",
+            "value" : "%1$@ • zaplanowano %2$lld min"
           }
         }
       }
@@ -3853,13 +3844,13 @@
       "localizations" : {
         "en" : {
           "stringUnit" : {
-            "state" : "new",
+            "state" : "translated",
             "value" : "%1$@ • %2$lld min"
           }
         },
         "pl" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "%1$@ • %2$lld min"
           }
         }

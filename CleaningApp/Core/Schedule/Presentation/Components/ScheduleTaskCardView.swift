@@ -113,18 +113,41 @@ struct ScheduleTaskCardView: View {
 
 // MARK: - Preview
 
-#Preview {
+#Preview("Planned") {
 	ScheduleTaskCardView(
-		task: ScheduleTaskRow(
-			id: UUID(),
-			name: "Vacuum the floor",
-			roomName: "Living Room",
-			duration: 15,
-			symbolName: "sofa.fill",
-			status: .planned
-			),
-			isReadOnly: false,
-			onRetryButtonTapped: { _ in },
-			onUndoRescheduleButtonTapped: { _ in }
+		task: SchedulePreviewData.row(), isReadOnly: false,
+		onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
 	)
+	.padding()
+}
+
+#Preview("Task statuses and actions") {
+	List(SchedulePreviewData.statusRows) { task in
+		ScheduleTaskCardView(
+			task: task, isReadOnly: false,
+			onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
+		)
+	}
+}
+
+#Preview("Read-only task statuses") {
+	List(SchedulePreviewData.statusRows) { task in
+		ScheduleTaskCardView(
+			task: task, isReadOnly: true,
+			onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
+		)
+	}
+}
+
+#Preview("Long task name") {
+	ScheduleTaskCardView(
+		task: SchedulePreviewData.row(
+			name: "Clean the window frames and the windowsill",
+			room: "Upstairs living room", duration: 45
+		),
+		isReadOnly: false,
+		onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
+	)
+	.padding()
+	.dynamicTypeSize(.accessibility1)
 }

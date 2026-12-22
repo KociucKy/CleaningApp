@@ -1,3 +1,4 @@
+import NavigationKit
 import SwiftUI
 import FulhamKit
 
@@ -120,17 +121,65 @@ struct ScheduleView: View {
 
 // MARK: - Preview
 
-#Preview {
-	let container = DevPreview.shared.container
-	let interactor = CoreInteractor(container: container)
-	let builder = CoreBuilder(interactor: interactor)
-	
+#Preview("Normal state") {
+	let container = DevPreview().container
+	let builder = CoreBuilder(interactor: CoreInteractor(container: container))
+
 	return RouterView { router in
-		ScheduleView(
-			presenter: SchedulePresenter(
-				interactor: interactor,
-				router: CoreRouter(router: router, builder: builder)
-			)
+		builder.scheduleView(router: router)
+	}
+}
+
+#Preview("Many tasks") {
+	let rooms = RoomEntity.mocks
+	let names = [
+		"Vacuum the floor", "Dust the shelves", "Wipe the table", "Clean the windows",
+		"Fluff the cushions", "Wipe the lamps", "Clean the TV screen", "Sweep the floor",
+		"Wipe the counter", "Clean the sink", "Empty the bin", "Wipe the appliances",
+		"Clean the hob", "Wipe the cupboard doors", "Clean the tap", "Sweep the kitchen",
+		"Make the bed", "Change the sheets", "Dust the bedside tables", "Tidy the wardrobe",
+		"Vacuum under the bed", "Wipe the mirror", "Clean the windowsill", "Empty the laundry basket"
+	]
+	let tasks = names.enumerated().map { index, name in
+		RoomTaskEntity(
+			name: name,
+			room: rooms[index % rooms.count],
+			frequencyEncoded: FrequencyEncoder().encode(.daily),
+			estimatedDuration: 5
 		)
+	}
+	let preview = DevPreview(
+		roomRepository: MockRoomRepository(items: rooms),
+		taskRepository: MockRoomTaskRepository(items: tasks)
+	)
+	let today = Calendar.current.startOfDay(for: .now)
+	for task in tasks {
+		try? preview.scheduledTaskManager.save(ScheduledTask(taskId: task.id, scheduledDate: today))
+	}
+	let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
+
+	return RouterView { router in
+		builder.scheduleView(router: router)
+	}
+}
+
+#Preview("Empty state") {
+	let container = DevPreview(taskRepository: MockRoomTaskRepository(items: [])).container
+	let builder = CoreBuilder(interactor: CoreInteractor(container: container))
+
+	return RouterView { router in
+		builder.scheduleView(router: router)
+	}
+}
+
+#Preview("Error state") {
+	let container = DevPreview(
+		roomRepository: MockRoomRepository(error: NSError(domain: "SchedulePreview", code: 404)),
+		taskRepository: MockRoomTaskRepository(items: [])
+	).container
+	let builder = CoreBuilder(interactor: CoreInteractor(container: container))
+
+	return RouterView { router in
+		builder.scheduleView(router: router)
 	}
 }
