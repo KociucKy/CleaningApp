@@ -6,6 +6,7 @@ import NavigationKit
 @MainActor
 protocol SettingsRouter {
 	func dismissScreen()
+	func showError(message: String)
 }
 
 extension CoreRouter: SettingsRouter {}

@@ -9,9 +9,31 @@ struct SettingsView: View {
 	// MARK: - Body
 
 	var body: some View {
-		Text("settings.nav_title")
+		Form {
+			Section {
+				if presenter.scheduleLimitLoadFailed {
+					Text("settings.schedule.load_failed")
+					Button("settings.schedule.retry", action: presenter.fetchSettings)
+				} else if presenter.hasLoadedScheduleLimit {
+					Stepper(
+						"Daily limit: \(presenter.dailyScheduleLimit) min",
+						value: Binding(
+							get: { presenter.dailyScheduleLimit },
+							set: presenter.updateDailyScheduleLimit
+						),
+						in: 5 ... 120,
+						step: 5
+					)
+				}
+			} header: {
+				Text("Schedule")
+			} footer: {
+				Text("settings.schedule.preserved_tasks")
+			}
+		}
 			.navigationTitle("settings.nav_title")
 			.toolbarTitleDisplayMode(.inlineLarge)
+			.onAppear(perform: presenter.fetchSettings)
 	}
 }
 

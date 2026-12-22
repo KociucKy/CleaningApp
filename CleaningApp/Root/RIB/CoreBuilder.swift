@@ -1,3 +1,4 @@
+import Foundation
 import DeviceKitUI
 import LocalNotificationKitDebugUI
 import NavigationKit
@@ -13,12 +14,45 @@ typealias RouterView = NavigationKit.RouterView
 struct CoreBuilder: Builder {
 	// MARK: - Properties
 
-	let interactor: CoreInteractor
+	private let interactor: CoreInteractor
+
+	// MARK: - Init
+
+	init(interactor: CoreInteractor) {
+		self.interactor = interactor
+	}
 
 	// MARK: - Builder
 
 	func build() -> AnyView {
 		tabBarView().any()
+	}
+
+	func buildAppView<OnboardingView: View>(
+		showOnboarding: Bool,
+		@ViewBuilder onboardingView: @escaping () -> OnboardingView
+	) -> some View {
+		AppViewBuilder(
+			showOnboarding: showOnboarding,
+			mainView: build,
+			onboardingView: onboardingView
+		)
+		.modifier(
+			ScheduleFreshStartModifier(
+				presenter: ScheduleFreshStartPresenter(interactor: interactor),
+				showOnboarding: showOnboarding
+			) { onFinish in
+				scheduleFreshStartSheetView(onFinish: onFinish)
+			}
+		)
+	}
+
+	// MARK: - Schedule Fresh Start Sheet
+
+	func scheduleFreshStartSheetView(onFinish: @escaping (Date) -> Void) -> some View {
+		ScheduleFreshStartView(
+			presenter: ScheduleFreshStartSheetPresenter(interactor: interactor, onFinish: onFinish)
+		)
 	}
 
 	// MARK: - Tab Bar
@@ -32,6 +66,16 @@ struct CoreBuilder: Builder {
 					screen: {
 						RouterView { router in
 							homeView(router: router)
+						}
+						.any()
+					}
+				),
+				TabBarScreen(
+					title: String(localized: "tab.schedule"),
+					systemImage: "calendar.badge",
+					screen: {
+						RouterView { router in
+							scheduleView(router: router)
 						}
 						.any()
 					}
@@ -69,6 +113,22 @@ struct CoreBuilder: Builder {
 				router: CoreRouter(router: router, builder: self)
 			)
 		)
+	}
+
+	func scheduleView(router: Router) -> some View {
+		ScheduleView(
+			presenter: SchedulePresenter(
+				interactor: interactor,
+				router: CoreRouter(router: router, builder: self)
+			)
+		)
+	}
+
+	func scheduleTaskRescheduleView(
+		task: ScheduleTaskRow,
+		onReschedule: @escaping (Date) -> String?
+	) -> some View {
+		ScheduleTaskRescheduleView(task: task, onReschedule: onReschedule)
 	}
 
 	func roomsView(router: Router) -> some View {

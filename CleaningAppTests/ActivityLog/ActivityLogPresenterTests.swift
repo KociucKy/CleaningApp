@@ -101,6 +101,40 @@ struct ActivityLogPresenterTests {
 
     // MARK: - Deletion
 
+    @Test func editPreservesScheduledOccurrenceLink() throws {
+        let occurrenceID = UUID()
+        let completion = CompletedTask(taskId: UUID(), scheduledTaskId: occurrenceID)
+        let interactor = TestInteractor(completions: [completion])
+        let presenter = ActivityLogEditPresenter(interactor: interactor, router: TestRouter(), completedTask: completion)
+
+        presenter.onSaveButtonTapped()
+
+        #expect(try #require(interactor.updatedCompletion).scheduledTaskId == occurrenceID)
+    }
+
+    @Test func editFailureShowsErrorAndKeepsEditorOpen() {
+        let completion = CompletedTask(taskId: UUID())
+        let interactor = TestInteractor(completions: [completion])
+        interactor.updateError = TestError.failed
+        let router = TestRouter()
+        let presenter = ActivityLogEditPresenter(interactor: interactor, router: router, completedTask: completion)
+
+        presenter.onSaveButtonTapped()
+
+        #expect(router.errorMessages.count == 1)
+        #expect(!router.dismissed)
+    }
+
+    @Test func linkedDeletionExplainsScheduleImpact() {
+        let completion = CompletedTask(taskId: UUID(), scheduledTaskId: UUID())
+        let router = TestRouter()
+        let presenter = makePresenter(interactor: TestInteractor(completions: [completion]), router: router)
+
+        presenter.onDeleteButtonTapped(item: completion)
+
+        #expect(router.restoresSchedule == true)
+    }
+
     @Test func onDeleteButtonTapped_deletesCompletionAfterConfirmation() throws {
         let completion = makeCompletions(count: 1)[0]
         let interactor = TestInteractor(completions: [completion])
@@ -187,8 +221,10 @@ struct ActivityLogPresenterTests {
         var completions: [CompletedTask]
         var fetchError: Error?
         var deleteError: Error?
+        var updateError: Error?
         private(set) var fetchOffsets: [Int] = []
         private(set) var deletedCompletionIDs: [UUID] = []
+        private(set) var updatedCompletion: CompletedTask?
 
         init(
             completions: [CompletedTask] = [],
@@ -213,7 +249,10 @@ struct ActivityLogPresenterTests {
             return Array(completions.dropFirst(offset).prefix(limit))
         }
 
-        func updateCompletedTask(_: CompletedTask) throws {}
+        func updateCompletedTask(_ item: CompletedTask) throws {
+            if let updateError { throw updateError }
+            updatedCompletion = item
+        }
 
         func deleteCompletedTask(_ item: CompletedTask) throws {
             if let deleteError {
@@ -228,10 +267,13 @@ struct ActivityLogPresenterTests {
     private final class TestRouter: ActivityLogRouter {
         var deleteConfirmation: (@MainActor @Sendable () -> Void)?
         private(set) var errorMessages: [String] = []
+        private(set) var restoresSchedule: Bool?
+        private(set) var dismissed = false
 
-        func dismissScreen() {}
+        func dismissScreen() { dismissed = true }
 
-        func showDeleteConfirmation(onConfirm: @escaping @MainActor @Sendable () -> Void) {
+        func showDeleteConfirmation(restoresSchedule: Bool, onConfirm: @escaping @MainActor @Sendable () -> Void) {
+            self.restoresSchedule = restoresSchedule
             deleteConfirmation = onConfirm
         }
 

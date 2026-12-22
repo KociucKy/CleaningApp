@@ -5,6 +5,7 @@ import Foundation
 @MainActor
 protocol AddCustomTaskSheetRouter {
 	func dismissScreen()
+	func showError(message: String)
 }
 
 extension CoreRouter: AddCustomTaskSheetRouter {}

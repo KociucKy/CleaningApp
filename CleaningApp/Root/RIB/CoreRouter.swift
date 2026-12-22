@@ -1,3 +1,4 @@
+import Foundation
 import NavigationKit
 import SwiftUI
 
@@ -53,7 +54,12 @@ struct CoreRouter {
 	// MARK: - Dev Settings
 
 	func presentDevSettings() {
-		router.showScreen(.sheet, onDismiss: nil) { router in
+		#if DEV || MOCK
+			let onDismiss = { NotificationCenter.default.post(name: .devSettingsDidDismiss, object: nil) }
+		#else
+			let onDismiss: (() -> Void)? = nil
+		#endif
+		router.showScreen(.sheet, onDismiss: onDismiss) { router in
 			builder.devSettingsView(router: router)
 		}
 	}
@@ -79,6 +85,17 @@ struct CoreRouter {
 	func presentDeviceDebugView() {
 		router.showScreen(.push, onDismiss: nil) { _ in
 			builder.deviceDebugView()
+		}
+	}
+
+	// MARK: - Schedule
+
+	func presentScheduleTaskRescheduleSheet(
+		task: ScheduleTaskRow,
+		onReschedule: @escaping (Date) -> String?
+	) {
+		router.showScreen(.sheet, onDismiss: nil) { _ in
+			builder.scheduleTaskRescheduleView(task: task, onReschedule: onReschedule)
 		}
 	}
 

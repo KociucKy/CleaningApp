@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import CleaningApp
 
@@ -7,6 +8,63 @@ import Testing
 @Suite(.tags(.persistence, .rooms))
 @MainActor
 struct CompletedTaskManagerTests {
+	@Test(arguments: [false, true])
+	func scheduleFetchIncludesWeekAndRelatedOutsideCompletions(useSwiftData: Bool) throws {
+		let repository: any CompletedTaskRepository
+		if useSwiftData {
+			let container = try ModelContainer(for: CompletedTaskEntity.self,
+			                                   configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+			repository = SwiftDataCompletedTaskRepository(container: container)
+		} else {
+			repository = MockCompletedTaskRepository(items: [])
+		}
+		let manager = CompletedTaskManager(repository: repository)
+		let start = Date(timeIntervalSince1970: 1_800_000_000)
+		let end = start.addingTimeInterval(7 * 24 * 60 * 60)
+		let scheduledHere = UUID()
+		let completedHere = UUID()
+		let movedOut = CompletedTask(taskId: UUID(), scheduledTaskId: scheduledHere,
+		                             completedAt: start.addingTimeInterval(-1))
+		let movedIn = CompletedTask(taskId: UUID(), scheduledTaskId: completedHere, completedAt: start)
+		let earlierDuplicate = CompletedTask(taskId: movedIn.taskId, scheduledTaskId: completedHere,
+		                                    completedAt: start.addingTimeInterval(-100))
+		let historyOnly = CompletedTask(taskId: UUID(), completedAt: end.addingTimeInterval(-1))
+		let outside = CompletedTask(taskId: UUID(), scheduledTaskId: UUID(), completedAt: end)
+		for completion in [movedOut, movedIn, earlierDuplicate, historyOnly, outside] {
+			try manager.save(completion)
+		}
+
+		let result = try manager.fetchForSchedule(from: start, until: end, occurrenceIDs: [scheduledHere])
+
+		#expect(Set(result.map(\.id)) == [movedOut.id, movedIn.id, earlierDuplicate.id, historyOnly.id])
+		#expect(result.map(\.completedAt) == result.map(\.completedAt).sorted())
+	}
+
+	@Test(arguments: [false, true])
+	func scheduleFetchHandlesMoreThanOneBatchOfLinkedOccurrences(useSwiftData: Bool) throws {
+		let repository: any CompletedTaskRepository
+		if useSwiftData {
+			let container = try ModelContainer(for: CompletedTaskEntity.self,
+			                                   configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+			repository = SwiftDataCompletedTaskRepository(container: container)
+		} else {
+			repository = MockCompletedTaskRepository(items: [])
+		}
+		let manager = CompletedTaskManager(repository: repository)
+		let start = Date(timeIntervalSince1970: 1_800_000_000)
+		let end = start.addingTimeInterval(7 * 24 * 60 * 60)
+		let occurrences = (0 ..< 205).map { _ in UUID() }
+		for occurrenceID in occurrences {
+			try manager.save(CompletedTask(taskId: UUID(), scheduledTaskId: occurrenceID,
+			                               completedAt: start.addingTimeInterval(-1)))
+		}
+
+		let result = try manager.fetchForSchedule(from: start, until: end, occurrenceIDs: occurrences)
+
+		#expect(Set(result.compactMap(\.scheduledTaskId)) == Set(occurrences))
+		#expect(result.count == occurrences.count)
+	}
+
 	// MARK: - fetchAll
 
 	@Test func fetchAll_returnsMappedDomainModels() throws {

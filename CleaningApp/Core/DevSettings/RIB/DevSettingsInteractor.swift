@@ -1,11 +1,18 @@
 import Foundation
-import NavigationKit
 
 // MARK: - DevSettingsInteractor
 
 @MainActor
 protocol DevSettingsInteractor {
-	// TODO: Define DevSettings interactor methods
+	#if DEV || MOCK
+		func simulateScheduleAbsence(today: Date) throws -> Bool
+	#endif
 }
 
 extension CoreInteractor: DevSettingsInteractor {}
+
+#if DEV || MOCK
+extension Notification.Name {
+	static let devSettingsDidDismiss = Notification.Name("devSettingsDidDismiss")
+}
+#endif

@@ -27,8 +27,8 @@ struct RoomsDetailsPresenterTests {
             frequency: .daily,
             estimatedDuration: .fifteenMinutes
         )
-        let completedTask = CompletedTask(taskId: firstTask.id)
-        let unrelatedCompletion = CompletedTask(taskId: UUID())
+        let completedTask = CompletedTask(taskId: firstTask.id, roomId: roomID)
+        let unrelatedCompletion = CompletedTask(taskId: UUID(), roomId: UUID())
         let interactor = TestInteractor(
             tasks: [secondTask, firstTask],
             completions: [
@@ -83,6 +83,27 @@ struct RoomsDetailsPresenterTests {
         #expect(presenter.errorMessage == "Unable to load this room’s tasks.")
     }
 
+    @Test(arguments: [false, true])
+    func failedDeletionShowsErrorAndKeepsTheScreenOpen(deleteRoom: Bool) {
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Task", roomId: room.id, frequency: .daily,
+                            estimatedDuration: .fifteenMinutes)
+        let interactor = TestInteractor()
+        interactor.deletionError = TestError.failed
+        let router = TestRouter()
+        let presenter = RoomsDetailsPresenter(interactor: interactor, router: router, room: room)
+
+        if deleteRoom {
+            presenter.onConfirmDeleteRoom()
+        } else {
+            presenter.onConfirmDeleteTask(task, roomId: room.id)
+        }
+
+        #expect(router.messages.count == 1)
+        #expect(!router.didDismissScreen)
+        #expect(presenter.errorMessage == router.messages.first)
+    }
+
     // MARK: - Helpers
 
     private func makePresenter(
@@ -106,6 +127,7 @@ struct RoomsDetailsPresenterTests {
         var tasks: [RoomTask]
         let completions: [UUID: [CompletedTask]]
         let error: Error?
+        var deletionError: Error?
         private(set) var fetchCount = 0
         private(set) var completedTasksFetchCount = 0
 
@@ -136,11 +158,12 @@ struct RoomsDetailsPresenterTests {
             return completions.values.flatMap { $0 }.filter { taskIDSet.contains($0.taskId) }
         }
 
-        func fetchAllCompletedTasks(forRoomId _: UUID) throws -> [CompletedTask] {
+        func fetchAllCompletedTasks(forRoomId roomID: UUID) throws -> [CompletedTask] {
             if let error {
                 throw error
             }
-            return completions.values.flatMap { $0 }
+            completedTasksFetchCount += 1
+            return completions.values.flatMap { $0 }.filter { $0.roomId == roomID }
         }
 
         func makeCompletionTrend(
@@ -155,15 +178,18 @@ struct RoomsDetailsPresenterTests {
 
         func deleteCompletedTask(_ task: CompletedTask) throws {}
 
-        func deleteRoom(_ item: Room) throws {}
+        func deleteRoom(_ item: Room) throws { if let deletionError { throw deletionError } }
 
-        func deleteRoomTask(_ item: RoomTask) throws {}
+        func deleteRoomTask(_ item: RoomTask) throws { if let deletionError { throw deletionError } }
 
         func updateRoomTask(_ item: RoomTask) throws {}
     }
 
     private final class TestRouter: RoomsDetailsRouter {
-        func dismissScreen() {}
+        var messages: [String] = []
+        var didDismissScreen = false
+        func dismissScreen() { didDismissScreen = true }
+        func showError(message: String) { messages.append(message) }
 
         func showAlert(
             _ option: AlertType,
