@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 @Observable
 @MainActor
@@ -195,6 +196,14 @@ final class SchedulePresenter {
 				"schedule.error.skip",
 				defaultValue: "The task could not be skipped. Please try again."
 			)))
+		}
+	}
+
+	func onRescheduleTaskTapped(_ task: ScheduleTaskRow) {
+		router.presentScheduleTaskRescheduleSheet(task: task) { [weak self] scheduledDate in
+			withAnimation(.snappy) {
+				self?.reschedule(task, for: scheduledDate)
+			}
 		}
 	}
 
