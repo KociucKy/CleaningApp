@@ -95,11 +95,11 @@ struct ScheduleTasksListView: View {
 		.accessibilityLabel(task.status == .planned
 			? String(localized: .init(
 				"schedule.accessibility.complete_label",
-				defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes, mark complete"
+				defaultValue: "\(task.name), \(task.roomName), \(task.duration) min, mark complete"
 			))
 			: String(localized: .init(
 				"schedule.accessibility.uncomplete_label",
-				defaultValue: "\(task.name), \(task.roomName), \(task.duration) minutes, undo completion"
+				defaultValue: "\(task.name), \(task.roomName), \(task.duration) min, undo completion"
 			)))
 		.accessibilityValue(task.statusDescription)
 	}

@@ -111,6 +111,10 @@ final class SchedulePresenter {
 		let completedTaskCount = activeTasks.filter { $0.status == .completed }.count
 		let activeTaskCount = activeTasks.count
 		let totalMinutes = activeTasks.reduce(0) { $0 + $1.duration }
+		let taskCount = String.localizedStringWithFormat(
+			String(localized: "schedule.summary.task_count"),
+			Int64(activeTaskCount)
+		)
 
 		return ScheduleDaySummary(
 			weekdayName: day.name,
@@ -120,7 +124,7 @@ final class SchedulePresenter {
 			)),
 				taskDescription: String(localized: .init(
 					"schedule.summary.task_details",
-					defaultValue: "\(activeTaskCount) tasks • \(totalMinutes) min planned"
+					defaultValue: "\(taskCount) • \(totalMinutes) min planned"
 				)),
 			completedTaskCount: completedTaskCount,
 			progressTotal: activeTaskCount,
