@@ -110,5 +110,6 @@ struct ScheduleCrossFeatureRefreshTests {
 
     private final class TestRouter: ScheduleRouter {
         func showError(message: String) {}
+        func presentScheduleTaskRescheduleSheet(task: ScheduleTaskRow, onReschedule: @escaping (Date) -> String?) {}
     }
 }

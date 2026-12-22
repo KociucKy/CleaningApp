@@ -88,6 +88,17 @@ struct CoreRouter {
 		}
 	}
 
+	// MARK: - Schedule
+
+	func presentScheduleTaskRescheduleSheet(
+		task: ScheduleTaskRow,
+		onReschedule: @escaping (Date) -> String?
+	) {
+		router.showScreen(.sheet, onDismiss: nil) { _ in
+			builder.scheduleTaskRescheduleView(task: task, onReschedule: onReschedule)
+		}
+	}
+
 	// MARK: - Rooms
 
 	func presentAddCustomRoomSheet(onDismiss: (() -> Void)?) {

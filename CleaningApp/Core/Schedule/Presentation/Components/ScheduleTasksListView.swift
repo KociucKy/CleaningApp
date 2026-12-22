@@ -6,17 +6,15 @@ import SwiftUI
 struct ScheduleTasksListView: View {
 	// MARK: - Properties
 	
-	@State private var taskToReschedule: ScheduleTaskRow?
 	let summary: ScheduleDaySummary
 	let tasks: [ScheduleTaskRow]
 	let isReadOnly: Bool
 	let onComplete: (ScheduleTaskRow) -> Void
 	let onSkip: (ScheduleTaskRow) -> Void
-	let onReschedule: (ScheduleTaskRow, Date) -> String?
+	let onReschedule: (ScheduleTaskRow) -> Void
 	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
-	var currentDate: () -> Date = { .now }
 	
 	// MARK: - Body
 	
@@ -35,13 +33,6 @@ struct ScheduleTasksListView: View {
 		}
 		.containerRelativeFrame(.horizontal)
 		.animation(.snappy, value: tasks)
-		.sheet(item: $taskToReschedule) { task in
-			ScheduleTaskRescheduleView(task: task, currentDate: currentDate) { scheduledDate in
-				withAnimation(.snappy) {
-					onReschedule(task, scheduledDate)
-				}
-			}
-		}
 	}
 
 	// MARK: - Views
@@ -68,7 +59,7 @@ struct ScheduleTasksListView: View {
 		if task.status == .planned {
 			completionButton(task)
 				.accessibilityAction(named: Text("schedule.action.reschedule")) {
-					taskToReschedule = task
+					onReschedule(task)
 				}
 				.accessibilityAction(named: Text("schedule.action.skip")) {
 					withAnimation(.snappy) { onSkip(task) }
@@ -116,7 +107,7 @@ struct ScheduleTasksListView: View {
 				)),
 				systemImage: "calendar.badge.clock"
 			) {
-				taskToReschedule = task
+				onReschedule(task)
 			}
 
 			Button(
@@ -178,18 +169,24 @@ struct ScheduleTasksListView: View {
 
 #Preview("Mixed task statuses") {
 	let tasks = SchedulePreviewData.statusRows
-	ScheduleTasksListView(
-		summary: SchedulePreviewData.summary(tasks: tasks), tasks: tasks, isReadOnly: false,
-		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
-		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
-	)
+	let builder = CoreBuilder(interactor: CoreInteractor(container: DevPreview.shared.container))
+	return RouterView(addNavigationView: false) { router in
+		ScheduleTasksListView(
+			summary: SchedulePreviewData.summary(tasks: tasks), tasks: tasks, isReadOnly: false,
+			onComplete: { _ in }, onSkip: { _ in },
+			onReschedule: { task in
+				CoreRouter(router: router, builder: builder).presentScheduleTaskRescheduleSheet(task: task) { _ in nil }
+			},
+			onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
+		)
+	}
 }
 
 #Preview("Read-only day") {
 	let tasks = SchedulePreviewData.statusRows
 	ScheduleTasksListView(
 		summary: SchedulePreviewData.summary(day: .tuesday, tasks: tasks), tasks: tasks, isReadOnly: true,
-		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _ in },
 		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
 	)
 }
@@ -197,7 +194,7 @@ struct ScheduleTasksListView: View {
 #Preview("Empty day") {
 	ScheduleTasksListView(
 		summary: SchedulePreviewData.summary(day: .friday, tasks: []), tasks: [], isReadOnly: false,
-		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _ in },
 		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
 	)
 }
@@ -209,7 +206,7 @@ struct ScheduleTasksListView: View {
 	]
 	ScheduleTasksListView(
 		summary: SchedulePreviewData.summary(day: .wednesday, tasks: tasks), tasks: tasks, isReadOnly: false,
-		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _ in },
 		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
 	)
 }

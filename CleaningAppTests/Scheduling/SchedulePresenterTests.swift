@@ -351,6 +351,26 @@ struct SchedulePresenterTests {
         #expect(interactor.fetchCount == 1)
     }
 
+    @Test func rescheduleActionPresentsSelectedTaskAndWaitsForSave() throws {
+        let interactor = TestInteractor()
+        let router = TestRouter()
+        let presenter = SchedulePresenter(interactor: interactor, router: router)
+        let row = ScheduleTaskRow(id: UUID(), name: "Task", roomName: "Kitchen", duration: 15,
+                                  symbolName: "house", status: .planned)
+
+        presenter.onRescheduleTaskTapped(row)
+
+        #expect(router.taskToReschedule == row)
+        #expect(interactor.actions.isEmpty)
+
+        let save = try #require(router.onReschedule)
+        let message = save(try makeDate(day: 21))
+
+        #expect(message == nil)
+        #expect(interactor.actions == ["reschedule"])
+        #expect(interactor.fetchCount == 1)
+    }
+
     @Test func scheduledCarriedQuotaDoesNotShowItsBacklogMarkerAsAnExtraTask() throws {
         let today = try makeDate(day: 26)
         let nextMonth = try #require(calendar.date(byAdding: .day, value: 6, to: today))
@@ -518,7 +538,15 @@ private extension SchedulePresenterTests {
 
     private final class TestRouter: ScheduleRouter {
         private(set) var messages: [String] = []
+        private(set) var taskToReschedule: ScheduleTaskRow?
+        private(set) var onReschedule: ((Date) -> String?)?
+
         func showError(message: String) { messages.append(message) }
+
+        func presentScheduleTaskRescheduleSheet(task: ScheduleTaskRow, onReschedule: @escaping (Date) -> String?) {
+            taskToReschedule = task
+            self.onReschedule = onReschedule
+        }
     }
 }
 
