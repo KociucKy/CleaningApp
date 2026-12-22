@@ -35,50 +35,48 @@ struct ScheduleTaskRescheduleView: View {
 	// MARK: - Body
 	
 	var body: some View {
-		NavigationStack {
-			Form {
-				DatePicker(
-					String(localized: .init(
-						"schedule.reschedule.date",
-						defaultValue: "New date"
-					)),
-					selection: $scheduledDate,
-					in: Calendar.current.startOfDay(for: currentDate())...,
-					displayedComponents: .date
-				)
-				.datePickerStyle(.graphical)
-				if let errorMessage {
-					Text(errorMessage)
-						.foregroundStyle(FKColor.Status.error)
-				}
-			}
-			.navigationTitle(
+		Form {
+			DatePicker(
 				String(localized: .init(
-					"schedule.reschedule.title",
-					defaultValue: "Reschedule \(task.name)"
-				))
+					"schedule.reschedule.date",
+					defaultValue: "New date"
+				)),
+				selection: $scheduledDate,
+				in: Calendar.current.startOfDay(for: currentDate())...,
+				displayedComponents: .date
 			)
-			.toolbarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("common.action.cancel", action: dismiss.callAsFunction)
-				}
-				ToolbarItem(placement: .confirmationAction) {
-					Button("common.action.save") {
-						if let message = onReschedule(scheduledDate) {
-							errorMessage = message
-						} else {
-							dismiss()
-						}
-					}
-					.disabled(Calendar.current.isDate(
-						scheduledDate,
-						inSameDayAs: task.scheduledDate
-					))
-				}
+			.datePickerStyle(.graphical)
+			if let errorMessage {
+				Text(errorMessage)
+					.foregroundStyle(FKColor.Status.error)
 			}
-			.onChange(of: scheduledDate) { _, _ in errorMessage = nil }
 		}
+		.navigationTitle(
+			String(localized: .init(
+				"schedule.reschedule.title",
+				defaultValue: "Reschedule \(task.name)"
+			))
+		)
+		.toolbarTitleDisplayMode(.inline)
+		.toolbar {
+			ToolbarItem(placement: .cancellationAction) {
+				Button("common.action.cancel", action: dismiss.callAsFunction)
+			}
+			ToolbarItem(placement: .confirmationAction) {
+				Button("common.action.save") {
+					if let message = onReschedule(scheduledDate) {
+						errorMessage = message
+					} else {
+						dismiss()
+					}
+				}
+				.disabled(Calendar.current.isDate(
+					scheduledDate,
+					inSameDayAs: task.scheduledDate
+				))
+			}
+		}
+		.onChange(of: scheduledDate) { _, _ in errorMessage = nil }
 		.presentationSizing(.fitted)
 	}
 }
@@ -96,20 +94,26 @@ struct ScheduleTaskRescheduleView: View {
 
 
 #Preview("Choose a date") {
-	ScheduleTaskRescheduleView(task: SchedulePreviewData.row(), onReschedule: { _ in nil })
+	RouterView { _ in
+		ScheduleTaskRescheduleView(task: SchedulePreviewData.row(), onReschedule: { _ in nil })
+	}
 }
 
 #Preview("Validation error") {
-	ScheduleTaskRescheduleView(
-		previewTask: SchedulePreviewData.row(),
-		errorMessage: String(localized: "schedule.error.reschedule_capacity")
-	)
+	RouterView { _ in
+		ScheduleTaskRescheduleView(
+			previewTask: SchedulePreviewData.row(),
+			errorMessage: String(localized: "schedule.error.reschedule_capacity")
+		)
+	}
 }
 
 #Preview("Long task name") {
-	ScheduleTaskRescheduleView(
-		task: SchedulePreviewData.row(name: "Clean the window frames and the windowsill"),
-		onReschedule: { _ in nil }
-	)
+	RouterView { _ in
+		ScheduleTaskRescheduleView(
+			task: SchedulePreviewData.row(name: "Clean the window frames and the windowsill"),
+			onReschedule: { _ in nil }
+		)
+	}
 	.dynamicTypeSize(.accessibility1)
 }
