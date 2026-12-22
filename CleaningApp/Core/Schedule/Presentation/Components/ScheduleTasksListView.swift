@@ -16,6 +16,7 @@ struct ScheduleTasksListView: View {
 	let onUndoReschedule: (ScheduleTaskRow) -> Void
 	let onRetry: (ScheduleTaskRow) -> Void
 	let onUncomplete: (ScheduleTaskRow) -> Void
+	var currentDate: () -> Date = { .now }
 	
 	// MARK: - Body
 	
@@ -35,7 +36,7 @@ struct ScheduleTasksListView: View {
 		.containerRelativeFrame(.horizontal)
 		.animation(.snappy, value: tasks)
 		.sheet(item: $taskToReschedule) { task in
-			ScheduleTaskRescheduleView(task: task) { scheduledDate in
+			ScheduleTaskRescheduleView(task: task, currentDate: currentDate) { scheduledDate in
 				withAnimation(.snappy) {
 					onReschedule(task, scheduledDate)
 				}
@@ -175,32 +176,40 @@ struct ScheduleTasksListView: View {
 
 // MARK: - Preview
 
-#Preview {
+#Preview("Mixed task statuses") {
+	let tasks = SchedulePreviewData.statusRows
 	ScheduleTasksListView(
-			summary: ScheduleDaySummary(
-			weekdayName: "Monday",
-			completionText: "0/1",
-			taskDescription: "1 task • 15 min planned",
-			completedTaskCount: 0,
-			progressTotal: 1,
-			showsEmptyState: false
-			),
-			tasks: [
-			ScheduleTaskRow(
-				id: UUID(),
-				name: "Vacuum the floor",
-				roomName: "Living Room",
-				duration: 15,
-				symbolName: "sofa.fill",
-				status: .planned
-			)
-			],
-			isReadOnly: false,
-			onComplete: { _ in },
-		onSkip: { _ in },
-		onReschedule: { _, _ in nil },
-		onUndoReschedule: { _ in },
-		onRetry: { _ in },
-		onUncomplete: { _ in }
+		summary: SchedulePreviewData.summary(tasks: tasks), tasks: tasks, isReadOnly: false,
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
+	)
+}
+
+#Preview("Read-only day") {
+	let tasks = SchedulePreviewData.statusRows
+	ScheduleTasksListView(
+		summary: SchedulePreviewData.summary(day: .tuesday, tasks: tasks), tasks: tasks, isReadOnly: true,
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
+	)
+}
+
+#Preview("Empty day") {
+	ScheduleTasksListView(
+		summary: SchedulePreviewData.summary(day: .friday, tasks: []), tasks: [], isReadOnly: false,
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
+	)
+}
+
+#Preview("Completed day") {
+	let tasks = [
+		SchedulePreviewData.row(status: .completed),
+		SchedulePreviewData.row(name: "Wipe the counter", status: .completed)
+	]
+	ScheduleTasksListView(
+		summary: SchedulePreviewData.summary(day: .wednesday, tasks: tasks), tasks: tasks, isReadOnly: false,
+		onComplete: { _ in }, onSkip: { _ in }, onReschedule: { _, _ in nil },
+		onUndoReschedule: { _ in }, onRetry: { _ in }, onUncomplete: { _ in }
 	)
 }

@@ -34,3 +34,19 @@ struct ScheduleProgressView: View {
             }
     }
 }
+
+// MARK: - Preview
+
+#Preview("Progress states") {
+	VStack(alignment: .leading, spacing: 20) {
+		Text("Not started")
+		ScheduleProgressView(completedTaskCount: 0, total: 4)
+		Text("In progress")
+		ScheduleProgressView(completedTaskCount: 2, total: 4)
+		Text("Completed")
+		ScheduleProgressView(completedTaskCount: 4, total: 4)
+		Text("No tasks")
+		ScheduleProgressView(completedTaskCount: 0, total: 0)
+	}
+	.padding()
+}

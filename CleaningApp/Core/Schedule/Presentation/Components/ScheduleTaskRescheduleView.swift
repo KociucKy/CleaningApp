@@ -12,21 +12,24 @@ struct ScheduleTaskRescheduleView: View {
 	@State private var errorMessage: String?
 	let task: ScheduleTaskRow
 	let onReschedule: (Date) -> String?
+	private let currentDate: () -> Date
 	
 	// MARK: - Init
 	
 	init(
 		task: ScheduleTaskRow,
+		currentDate: @escaping () -> Date = { .now },
 		onReschedule: @escaping (Date) -> String?
 	) {
 		self.task = task
 		self.onReschedule = onReschedule
+		self.currentDate = currentDate
 		let nextDay = Calendar.current.date(
 			byAdding: .day,
 			value: 1,
 			to: task.scheduledDate
-		) ?? Date.now
-		_scheduledDate = State(initialValue: max(nextDay, Calendar.current.startOfDay(for: .now)))
+		) ?? currentDate()
+		_scheduledDate = State(initialValue: max(nextDay, Calendar.current.startOfDay(for: currentDate())))
 	}
 	
 	// MARK: - Body
@@ -40,7 +43,7 @@ struct ScheduleTaskRescheduleView: View {
 						defaultValue: "New date"
 					)),
 					selection: $scheduledDate,
-					in: Calendar.current.startOfDay(for: .now)...,
+					in: Calendar.current.startOfDay(for: currentDate())...,
 					displayedComponents: .date
 				)
 				.datePickerStyle(.graphical)
@@ -78,4 +81,35 @@ struct ScheduleTaskRescheduleView: View {
 		}
 		.presentationSizing(.fitted)
 	}
+}
+
+// MARK: - Preview
+
+#if DEBUG || DEV || MOCK
+	extension ScheduleTaskRescheduleView {
+		init(previewTask: ScheduleTaskRow, errorMessage: String) {
+			self.init(task: previewTask, onReschedule: { _ in errorMessage })
+			_errorMessage = State(initialValue: errorMessage)
+		}
+	}
+#endif
+
+
+#Preview("Choose a date") {
+	ScheduleTaskRescheduleView(task: SchedulePreviewData.row(), onReschedule: { _ in nil })
+}
+
+#Preview("Validation error") {
+	ScheduleTaskRescheduleView(
+		previewTask: SchedulePreviewData.row(),
+		errorMessage: String(localized: "schedule.error.reschedule_capacity")
+	)
+}
+
+#Preview("Long task name") {
+	ScheduleTaskRescheduleView(
+		task: SchedulePreviewData.row(name: "Clean the window frames and the windowsill"),
+		onReschedule: { _ in nil }
+	)
+	.dynamicTypeSize(.accessibility1)
 }

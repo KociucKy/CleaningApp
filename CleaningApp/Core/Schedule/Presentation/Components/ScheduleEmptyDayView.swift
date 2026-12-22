@@ -23,6 +23,8 @@ struct ScheduleEmptyDayView: View {
 	}
 }
 
+// MARK: - Preview
+
 #Preview {
-	ScheduleEmptyDayView(weekdayName: "Friday")
+	ScheduleEmptyDayView(weekdayName: ScheduleWeekday.friday.name)
 }
