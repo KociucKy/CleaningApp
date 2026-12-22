@@ -9,6 +9,9 @@ final class DevSettingsPresenter {
 
 	private let interactor: any DevSettingsInteractor
 	private let router: any DevSettingsRouter
+	#if DEV || MOCK
+		private(set) var scheduleSimulationError: LocalizedStringResource?
+	#endif
 
 	// MARK: - Init
 
@@ -38,4 +41,19 @@ final class DevSettingsPresenter {
 	func pushDeviceDebugView() {
 		router.presentDeviceDebugView()
 	}
+
+	#if DEV || MOCK
+		func onSimulateScheduleAbsencePressed() {
+			scheduleSimulationError = nil
+			do {
+				guard try interactor.simulateScheduleAbsence(today: Date()) else {
+					scheduleSimulationError = "dev_settings.schedule_simulation.no_tasks"
+					return
+				}
+				dismiss()
+			} catch {
+				scheduleSimulationError = "dev_settings.schedule_simulation.error"
+			}
+		}
+	#endif
 }
