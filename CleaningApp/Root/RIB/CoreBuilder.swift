@@ -124,6 +124,13 @@ struct CoreBuilder: Builder {
 		)
 	}
 
+	func scheduleTaskRescheduleView(
+		task: ScheduleTaskRow,
+		onReschedule: @escaping (Date) -> String?
+	) -> some View {
+		ScheduleTaskRescheduleView(task: task, onReschedule: onReschedule)
+	}
+
 	func roomsView(router: Router) -> some View {
 		RoomsView(
 			presenter: RoomsPresenter(
