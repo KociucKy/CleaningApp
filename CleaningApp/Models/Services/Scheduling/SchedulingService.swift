@@ -14,6 +14,7 @@ final class SchedulingService {
     private let skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer
     private let monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner
     private let logManager: LogManager
+    private let loadFreshStartDate: @MainActor () throws -> Date?
 
     // MARK: - Init
 
@@ -26,7 +27,8 @@ final class SchedulingService {
             monthlyPlanner: SchedulingMonthlyQuotaPlanner()
         ),
         skipHistoryIntegrityAnalyzer: SkipHistoryIntegrityAnalyzer = SkipHistoryIntegrityAnalyzer(),
-        logManager: LogManager = LogManager(services: [ConsoleService()])
+        logManager: LogManager = LogManager(services: [ConsoleService()]),
+        loadFreshStartDate: @escaping @MainActor () throws -> Date? = { nil }
     ) {
         self.occurrenceAnalyzer = occurrenceAnalyzer
         self.candidateGenerator = candidateGenerator
@@ -35,9 +37,14 @@ final class SchedulingService {
         self.monthlyRecoveryPlanner = monthlyRecoveryPlanner
         self.skipHistoryIntegrityAnalyzer = skipHistoryIntegrityAnalyzer
         self.logManager = logManager
+        self.loadFreshStartDate = loadFreshStartDate
     }
 
     // MARK: - Methods
+
+    func fetchFreshStartDate() throws -> Date? {
+        try loadFreshStartDate()
+    }
 
     func backlogOccurrences(in scheduledTasks: [ScheduledTask]) -> [ScheduledTask] {
         occurrenceAnalyzer.backlogOccurrences(in: scheduledTasks)
@@ -133,12 +140,56 @@ final class SchedulingService {
             cancelled.updatedAt = input.today
             return cancelled
         }
-        let cancelledByID = Dictionary(cancellations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let revised = SchedulingInput(
-            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { cancelledByID[$0.id] ?? $0 },
-            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
-            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+        return makeReplacementMutation(input: input, cancelling: cancellations)
+    }
+
+    func hasMissedWork(input: SchedulingInput) -> Bool {
+        let today = input.calendar.startOfDay(for: input.today)
+        if freshStartCancellations(input: input).contains(where: {
+            $0.scheduledDate < today || input.calendar.startOfDay(for: $0.originalScheduledDate) < today
+        }) {
+            return true
+        }
+        let horizon = makeHorizon(today: input.today, calendar: input.calendar)
+        let analysis = occurrenceAnalyzer.analyze(
+            scheduledTasks: input.scheduledTasks, horizon: horizon, calendar: input.calendar
         )
+        return !monthlyRecoveryPlanner.makeBacklogs(
+            input: input, analysis: analysis, recurrenceCalculator: recurrenceCalculator
+        ).isEmpty
+    }
+
+    func makeFreshStartMutation(input: SchedulingInput) -> ScheduleMutation {
+        makeReplacementMutation(input: input, cancelling: freshStartCancellations(input: input))
+    }
+
+    private func freshStartCancellations(input: SchedulingInput) -> [ScheduledTask] {
+        let taskIDs = Set(input.tasks.map(\.id))
+        let byID = Dictionary(input.scheduledTasks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let historyIDs = input.scheduledTasks.filter { $0.status == .completed || $0.status == .skipped }.map(\.id)
+            + input.completedTasks.compactMap(\.scheduledTaskId) + input.skippedTasks.compactMap(\.scheduledTaskId)
+        var protectedIDs = Set<UUID>()
+        // Keep the source chain of recorded actions intact for history and undo.
+        for id in historyIDs {
+            var sourceID: UUID? = id
+            while let next = sourceID, protectedIDs.insert(next).inserted {
+                sourceID = byID[next]?.sourceOccurrenceId
+            }
+        }
+        return input.scheduledTasks.compactMap { occurrence in
+            guard taskIDs.contains(occurrence.taskId), !protectedIDs.contains(occurrence.id),
+                  occurrence.status == .planned || occurrence.status == .postponed else { return nil }
+            var cancelled = occurrence
+            cancelled.status = .cancelled
+            cancelled.updatedAt = input.today
+            return cancelled
+        }
+    }
+
+    private func makeReplacementMutation(input: SchedulingInput, cancelling cancellations: [ScheduledTask])
+        -> ScheduleMutation {
+        let cancelledByID = Dictionary(cancellations.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let revised = input.replacingOccurrences(with: input.scheduledTasks.map { cancelledByID[$0.id] ?? $0 })
         let generated = makeMutation(input: revised)
         return ScheduleMutation(occurrencesToCreate: generated.occurrencesToCreate,
                                 occurrencesToUpdate: cancellations + generated.occurrencesToUpdate)
@@ -365,11 +416,7 @@ private extension SchedulingService {
         _ backlogs: [ScheduledTask], reservationLinks: [ScheduledTask], to input: SchedulingInput
     ) -> SchedulingInput {
         let linksByID = Dictionary(reservationLinks.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return SchedulingInput(
-            tasks: input.tasks, scheduledTasks: input.scheduledTasks.map { linksByID[$0.id] ?? $0 } + backlogs,
-            completedTasks: input.completedTasks, skippedTasks: input.skippedTasks,
-            today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
-        )
+        return input.replacingOccurrences(with: input.scheduledTasks.map { linksByID[$0.id] ?? $0 } + backlogs)
     }
 
     private func makeBacklogs(from candidates: [SchedulingCandidate], createdAt: Date) -> [ScheduledTask] {

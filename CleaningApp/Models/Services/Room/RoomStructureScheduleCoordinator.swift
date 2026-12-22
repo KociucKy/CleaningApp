@@ -79,7 +79,8 @@ final class RoomStructureScheduleCoordinator {
             completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
                                                        today: today, calendar: calendar),
             skippedTasks: try skipped.fetchAll(),
-            today: today, dailyLimit: dailyLimit, calendar: calendar
+            today: today, dailyLimit: dailyLimit, calendar: calendar,
+            freshStartDate: try scheduler.fetchFreshStartDate()
         )
         return scheduler.makeMutation(input: input)
     }

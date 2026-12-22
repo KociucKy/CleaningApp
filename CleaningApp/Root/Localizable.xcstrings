@@ -978,6 +978,70 @@
         }
       }
     },
+    "dev_settings.schedule_simulation.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Simulate 3 weeks away"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symuluj 3 tygodnie nieobecności"
+          }
+        }
+      }
+    },
+    "dev_settings.schedule_simulation.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds overdue occurrences for existing tasks as needed and opens the fresh-start prompt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W razie potrzeby dodaje zaległe terminy do istniejących zadań i wyświetla pytanie o nowy harmonogram."
+          }
+        }
+      }
+    },
+    "dev_settings.schedule_simulation.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t simulate missed tasks. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się zasymulować zaległych zadań. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "dev_settings.schedule_simulation.no_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tasks are available for this simulation. Add a cleaning task and try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak zadań, których można użyć w symulacji. Dodaj zadanie i spróbuj ponownie."
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "pl" : {
@@ -3579,6 +3643,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie można przywrócić tego zadania, ponieważ zadanie zastępcze zostało już wykonane lub pominięte."
+          }
+        }
+      }
+    },
+    "schedule.fresh_start.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start fresh"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zacznij od nowa"
+          }
+        }
+      }
+    },
+    "schedule.fresh_start.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your schedule couldn’t be rebuilt. Please try again."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się utworzyć nowego harmonogramu. Spróbuj ponownie."
+          }
+        }
+      }
+    },
+    "schedule.fresh_start.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep current schedule"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj obecny harmonogram"
+          }
+        }
+      }
+    },
+    "schedule.fresh_start.message" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some tasks were missed while you were away. Start fresh to clear the backlog and replace your plan from today. Your cleaning history will be kept."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podczas Twojej nieobecności część zadań nie została wykonana. Możesz zastąpić obecny plan nowym harmonogramem od dziś. Historia sprzątania zostanie zachowana."
+          }
+        }
+      }
+    },
+    "schedule.fresh_start.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start fresh with your schedule?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ułożyć harmonogram od nowa?"
           }
         }
       }

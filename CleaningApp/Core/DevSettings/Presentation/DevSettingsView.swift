@@ -14,6 +14,19 @@ struct DevSettingsView: View {
 			Button("dev_settings.button.device_info", action: presenter.pushDeviceDebugView)
 			Button("dev_settings.button.local_notifications", action: presenter.pushLocalNotificationDebugView)
 			Button("dev_settings.button.user_defaults", action: presenter.pushUserDefaultsDebugView)
+
+			#if DEV || MOCK
+				Section {
+					Button("dev_settings.schedule_simulation.action", action: presenter.onSimulateScheduleAbsencePressed)
+				} footer: {
+					if let error = presenter.scheduleSimulationError {
+						Text(error)
+							.foregroundStyle(.red)
+					} else {
+						Text("dev_settings.schedule_simulation.description")
+					}
+				}
+			#endif
 		}
 		.navigationTitle("dev_settings.nav_title")
 		.navigationBarTitleDisplayMode(.inline)

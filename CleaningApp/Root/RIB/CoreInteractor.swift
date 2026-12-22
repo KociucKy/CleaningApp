@@ -15,6 +15,7 @@ struct CoreInteractor {
 	private let dailyScheduleLimitService: DailyScheduleLimitService
 	private let scheduleReadService: ScheduleReadService
 	private let scheduleChanges: ScheduleChangeTracker
+	private let scheduleActivity = ScheduleActivityStore()
 	private let taskScheduleUpdateCoordinator: TaskScheduleUpdateCoordinator
 	private let roomStructureScheduleCoordinator: RoomStructureScheduleCoordinator
 	private let completionHistoryReadService: CompletionHistoryReadService
@@ -123,6 +124,36 @@ struct CoreInteractor {
 	func ensureScheduleCurrent(today: Date) throws {
 		try cleaningScheduleCoordinator.ensureCurrent(today: today, dailyLimit: dailyScheduleLimit())
 	}
+
+	func shouldOfferFreshStart(today: Date) throws -> Bool {
+		try cleaningScheduleCoordinator.shouldOfferFreshStart(
+			lastActiveAt: scheduleActivity.lastActiveAt, today: today, dailyLimit: dailyScheduleLimit()
+		)
+	}
+
+	func startFresh(today: Date) throws {
+		try dailyScheduleLimitService.startFresh(today: today)
+	}
+
+	func recordScheduleActivity(at date: Date) {
+		scheduleActivity.recordActivity(at: date)
+	}
+
+	func finishScheduleFreshStart(at date: Date) {
+		scheduleActivity.finishFreshStart(at: date)
+	}
+
+	#if DEV || MOCK
+		var hasPendingScheduleSimulation: Bool { scheduleActivity.hasPendingSimulation }
+
+		func simulateScheduleAbsence(today: Date) throws -> Bool {
+			guard let lastActiveAt = try cleaningScheduleCoordinator.simulateAbsence(
+				today: today, dailyLimit: dailyScheduleLimit()
+			) else { return false }
+			scheduleActivity.simulateActivity(lastActiveAt: lastActiveAt)
+			return true
+		}
+	#endif
 
 	func dailyScheduleLimit() throws -> Int {
 		try dailyScheduleLimitService.currentLimit()

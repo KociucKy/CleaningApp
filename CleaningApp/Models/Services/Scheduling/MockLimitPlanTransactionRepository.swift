@@ -14,7 +14,7 @@ final class MockLimitPlanTransactionRepository: LimitPlanTransactionRepository {
 
     init(scheduled: any ScheduledTaskRepository, limit: Int? = nil) {
         self.scheduled = scheduled
-        settings = limit.map { ScheduleSettings(dailyLimit: $0) }
+        settings = limit.map { ScheduleSettings(dailyLimit: $0, freshStartDate: nil) }
     }
 
     // MARK: - Methods

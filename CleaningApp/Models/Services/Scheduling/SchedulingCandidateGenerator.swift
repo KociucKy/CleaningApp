@@ -65,7 +65,8 @@ final class SchedulingCandidateGenerator {
                 let taskInput = SchedulingInput(
                     tasks: [task], scheduledTasks: scheduledByTask[task.id] ?? [],
                     completedTasks: completedByTask[task.id] ?? [], skippedTasks: skippedByTask[task.id] ?? [],
-                    today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+                    today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar,
+                    freshStartDate: input.freshStartDate
                 )
                 let taskDeferred = deferredByTask[task.id] ?? []
                 let taskPreserved = preservedByTask[task.id] ?? []
@@ -223,7 +224,7 @@ final class SchedulingCandidateGenerator {
             }
             let fulfillmentStart = max(
                 calendar.startOfDay(for: weekStart),
-                calendar.startOfDay(for: task.createdAt)
+                input.quotaStart(for: task)
             )
             let activeDays = calendar.dateComponents(
                 [.day],

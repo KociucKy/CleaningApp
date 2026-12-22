@@ -250,6 +250,7 @@ struct SchedulingOccurrenceChainTests {
         let task: RoomTask
         let occurrences: [ScheduledTask]
         var onboardingCompletionToken: Int { 0 }
+        var scheduleRevision: Int { 0 }
 
 		func ensureScheduleCurrent(today: Date) throws {}
         func fetchAllRooms() throws -> [Room] { [] }

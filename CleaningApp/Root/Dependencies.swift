@@ -26,11 +26,6 @@ struct Dependencies {
 		])
 		let recurrenceCalculator = SchedulingRecurrenceCalculator()
 		let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
-		let schedulingService = SchedulingService(
-			recurrenceCalculator: recurrenceCalculator,
-			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: monthlyPlanner),
-			logManager: logManager
-		)
 		let scheduleChanges = ScheduleChangeTracker()
 		// swiftlint:disable:next force_try
 		let modelContainer = try! ModelContainer(
@@ -45,6 +40,12 @@ struct Dependencies {
 			config: config,
 			modelContainer: modelContainer,
 			scheduleChanges: scheduleChanges
+		)
+		let schedulingService = SchedulingService(
+			recurrenceCalculator: recurrenceCalculator,
+			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: monthlyPlanner),
+			logManager: logManager,
+			loadFreshStartDate: { try services.dailyLimitTransaction.fetchSettings()?.freshStartDate }
 		)
 
 		let completionReconciliationCoordinator = CompletionReconciliationCoordinator(
@@ -318,9 +319,10 @@ final class DevPreview {
 			roomRepository: roomRepository
 		)
 		let scheduledRepository = MockScheduledTaskRepository()
-		dailyLimitTransaction = LimitPlanTransactionManager(
+		let dailyLimitTransaction = LimitPlanTransactionManager(
 			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository), changes: scheduleChanges
 		)
+		self.dailyLimitTransaction = dailyLimitTransaction
 		let completedRepository = MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = TaskPlanTransactionManager(repository: MockTaskPlanTransactionRepository(
@@ -351,7 +353,8 @@ final class DevPreview {
 		schedulingService = SchedulingService(
 			recurrenceCalculator: recurrenceCalculator,
 			monthlyRecoveryPlanner: SchedulingMonthlyRecoveryPlanner(monthlyPlanner: SchedulingMonthlyQuotaPlanner()),
-			logManager: logManager
+			logManager: logManager,
+			loadFreshStartDate: { try dailyLimitTransaction.fetchSettings()?.freshStartDate }
 		)
 		completionReconciliationCoordinator = CompletionReconciliationCoordinator(
 			roomTaskManager: roomTaskManager, scheduledTaskManager: scheduledTaskManager,

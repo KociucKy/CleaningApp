@@ -88,6 +88,58 @@ struct DailyScheduleLimitTransactionTests {
         #expect(try scheduled.fetchSingle(for: replacement.id)?.status == .planned)
     }
 
+    @Test func freshStartPersistsTheCutoffAndClearsCarryoverWithoutChangingHistory() throws {
+        let preview = DevPreview(roomRepository: MockRoomRepository(items: []),
+                                 taskRepository: MockRoomTaskRepository(items: []))
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let calendar = Calendar.current
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: 19)))
+        let previousMonth = try #require(calendar.date(byAdding: .month, value: -1, to: today))
+        let yesterday = try #require(calendar.date(byAdding: .day, value: -1, to: today))
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .timesPerMonth(8),
+                            estimatedDuration: .fifteenMinutes, createdAt: previousMonth)
+        try preview.roomManager.save(room)
+        try preview.roomTaskManager.save(task)
+        let postponed = ScheduledTask(taskId: task.id, scheduledDate: yesterday, status: .postponed)
+        let carried = ScheduledTask(taskId: task.id, scheduledDate: today, originalScheduledDate: yesterday,
+                                    sourceOccurrenceId: postponed.id)
+        let skipped = ScheduledTask(taskId: task.id, scheduledDate: yesterday, status: .skipped)
+        let completed = ScheduledTask(taskId: task.id, scheduledDate: yesterday, status: .completed,
+                                      sourceOccurrenceId: skipped.id)
+        let completion = CompletedTask(taskId: task.id, scheduledTaskId: completed.id, completedAt: yesterday)
+        for occurrence in [postponed, carried, skipped, completed] {
+            try preview.scheduledTaskManager.save(occurrence)
+        }
+        try preview.completedTaskManager.save(completion)
+        try preview.skippedTaskManager.save(SkippedTask(taskId: task.id, scheduledTaskId: skipped.id,
+                                                        originalDate: yesterday, skippedAt: yesterday))
+        let store = MockUserDefaultsStore()
+        store.set(45, for: .dailyScheduleLimit)
+        let service = DailyScheduleLimitService(coordinator: preview.cleaningScheduleCoordinator,
+                                                transaction: preview.dailyLimitTransaction, store: store)
+
+        try service.startFresh(today: today)
+
+        let settings = try preview.dailyLimitTransaction.fetchSettings()
+        #expect(settings == ScheduleSettings(dailyLimit: 45, freshStartDate: today))
+        #expect(try preview.scheduledTaskManager.fetchSingle(for: postponed.id)?.status == .cancelled)
+        #expect(try preview.scheduledTaskManager.fetchSingle(for: carried.id)?.status == .cancelled)
+        #expect(try preview.scheduledTaskManager.fetchSingle(for: skipped.id) == skipped)
+        #expect(try preview.scheduledTaskManager.fetchSingle(for: completed.id) == completed)
+        #expect(try preview.completedTaskManager.fetchAll(for: task.id).map(\.id) == [completion.id])
+        #expect(try preview.skippedTaskManager.fetchAll(for: task.id).count == 1)
+
+        let firstPlan = try preview.scheduledTaskManager.fetchAll()
+        #expect(firstPlan.contains { $0.taskId == task.id && $0.status == .planned })
+        try preview.cleaningScheduleCoordinator.refresh(today: today, dailyLimit: 45)
+        #expect(try Set(preview.scheduledTaskManager.fetchAll()) == Set(firstPlan))
+        try service.update(30, today: today)
+        #expect(try preview.dailyLimitTransaction.fetchSettings()?.freshStartDate == today)
+        #expect(try preview.scheduledTaskManager.fetchAll().allSatisfy {
+            $0.status != .postponed && ($0.status != .planned || $0.originalScheduledDate >= today)
+        })
+    }
+
     @Test(arguments: [false, true])
     func failedScheduleWriteLeavesThePreviousLimitAndPlan(hasStoredLimit: Bool) throws {
         let container = try makeContainer()
@@ -101,12 +153,14 @@ struct DailyScheduleLimitTransactionTests {
         occurrence.status = .cancelled
 
         #expect(throws: CleaningScheduleCoordinatorError.duplicateScheduledTask) {
-            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20), schedule: ScheduleMutation(
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20, freshStartDate: occurrence.updatedAt),
+                                  schedule: ScheduleMutation(
                 occurrencesToCreate: [occurrence], occurrencesToUpdate: [occurrence]
             ))
         }
 
         #expect(try transaction.fetchSettings()?.dailyLimit == (hasStoredLimit ? 30 : nil))
+        #expect(try transaction.fetchSettings()?.freshStartDate == nil)
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
     }
 
@@ -163,6 +217,7 @@ struct DailyScheduleLimitTransactionTests {
         let transaction = SwiftDataLimitPlanTransactionRepository(container: container)
         let scheduled = ScheduledTaskManager(repository: SwiftDataScheduledTaskRepository(container: container))
         #expect(try transaction.fetchSettings()?.dailyLimit == 20)
+        #expect(try transaction.fetchSettings()?.freshStartDate == occurrence.updatedAt)
         #expect(try scheduled.fetchSingle(for: occurrence.id)?.status == .cancelled)
         let rooms = try container.mainContext.fetch(FetchDescriptor<RoomEntity>())
         let tasks = try container.mainContext.fetch(FetchDescriptor<RoomTaskEntity>())
@@ -196,7 +251,7 @@ struct DailyScheduleLimitTransactionTests {
             #expect(try transaction.fetchSettings()?.dailyLimit == nil)
             var stored = try #require(try scheduled.fetchSingle(for: occurrence.id))
             stored.status = .cancelled
-            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20),
+            try transaction.apply(settings: ScheduleSettings(dailyLimit: 20, freshStartDate: occurrence.updatedAt),
                                   schedule: ScheduleMutation(occurrencesToUpdate: [stored]))
         }
     }

@@ -10,11 +10,9 @@ struct AppEntryPoint: App {
 
 	var body: some Scene {
 		WindowGroup {
-			AppViewBuilder(
-				showOnboarding: delegate.appState.showOnboarding,
-				mainView: { delegate.builder.build() },
-				onboardingView: { delegate.onboardingBuilder.build() }
-			)
+			delegate.builder.buildAppView(showOnboarding: delegate.appState.showOnboarding) {
+				delegate.onboardingBuilder.build()
+			}
 		}
 	}
 }
