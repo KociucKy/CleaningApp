@@ -75,37 +75,49 @@ final class CleaningScheduleCoordinator {
 
     @discardableResult
     func refresh(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
-        let tasks = try roomTaskManager.fetchAll()
-        let occurrences = try scheduledTaskManager.fetchAll()
-        let mutation = schedulingService.makeMutation(
-            input: SchedulingInput(
-                tasks: tasks,
-                scheduledTasks: occurrences,
-                completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
-                                                           today: today, calendar: calendar),
-                skippedTasks: try skippedTaskManager.fetchAll(),
-                today: today,
-                dailyLimit: dailyLimit,
-                calendar: calendar
-            )
-        )
-
+        let mutation = try schedulingService.makeMutation(input: planningInput(today: today, dailyLimit: dailyLimit))
         try scheduledTaskManager.apply(mutation)
-
         return mutation
     }
 
     func makeReplanMutation(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        try schedulingService.makeReplanMutation(input: planningInput(today: today, dailyLimit: dailyLimit))
+    }
+
+    private func planningInput(today: Date, dailyLimit: Int) throws -> SchedulingInput {
         let tasks = try roomTaskManager.fetchAll()
         let occurrences = try scheduledTaskManager.fetchAll()
-        let input = SchedulingInput(
+        return SchedulingInput(
             tasks: tasks, scheduledTasks: occurrences,
             completedTasks: try completionLoader.load(tasks: tasks, occurrences: occurrences,
                                                        today: today, calendar: calendar),
             skippedTasks: try skippedTaskManager.fetchAll(),
-            today: today, dailyLimit: dailyLimit, calendar: calendar
+            today: today, dailyLimit: dailyLimit, calendar: calendar,
+            freshStartDate: try schedulingService.fetchFreshStartDate()
         )
-        return schedulingService.makeReplanMutation(input: input)
+    }
+
+    func shouldOfferFreshStart(lastActiveAt: Date?, today: Date, dailyLimit: Int) throws -> Bool {
+        guard let lastActiveAt,
+              let returnDate = calendar.date(byAdding: .day, value: 14, to: lastActiveAt),
+              today >= returnDate else { return false }
+        return try schedulingService.hasMissedWork(input: freshStartInput(
+            today: today, dailyLimit: dailyLimit, freshStartDate: schedulingService.fetchFreshStartDate()
+        ))
+    }
+
+    func makeFreshStartMutation(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
+        try schedulingService.makeFreshStartMutation(input: freshStartInput(
+            today: today, dailyLimit: dailyLimit, freshStartDate: today
+        ))
+    }
+
+    private func freshStartInput(today: Date, dailyLimit: Int, freshStartDate: Date?) throws -> SchedulingInput {
+        SchedulingInput(
+            tasks: try roomTaskManager.fetchAll(), scheduledTasks: try scheduledTaskManager.fetchAll(),
+            completedTasks: try completedTaskManager.fetchAll(), skippedTasks: try skippedTaskManager.fetchAll(),
+            today: today, dailyLimit: dailyLimit, calendar: calendar, freshStartDate: freshStartDate
+        )
     }
 
     func complete(scheduledTaskId: UUID, completedAt: Date, recordedAt: Date,
@@ -284,7 +296,8 @@ final class CleaningScheduleCoordinator {
             skippedTasks: try skippedTaskManager.fetchAll(),
             today: tomorrow,
             dailyLimit: dailyLimit,
-            calendar: calendar
+            calendar: calendar,
+            freshStartDate: try schedulingService.fetchFreshStartDate()
         ))
         try scheduledTaskManager.apply(ScheduleMutation(
             occurrencesToCreate: mutation.occurrencesToCreate,
@@ -378,3 +391,35 @@ extension CleaningScheduleCoordinator {
     }
 
 }
+
+#if DEV || MOCK
+// MARK: - Schedule Simulation
+
+extension CleaningScheduleCoordinator {
+    func simulateAbsence(today: Date, dailyLimit: Int) throws -> Date? {
+        let day = calendar.startOfDay(for: today)
+        guard let lastActiveAt = calendar.date(byAdding: .day, value: -21, to: day) else {
+            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+        }
+        let input = try freshStartInput(
+            today: today, dailyLimit: dailyLimit, freshStartDate: schedulingService.fetchFreshStartDate()
+        )
+        if schedulingService.hasMissedWork(input: input) { return lastActiveAt }
+
+        let occupied = Dictionary(grouping: input.scheduledTasks.filter { $0.status != .cancelled }, by: \.taskId)
+        let completions = Dictionary(grouping: input.completedTasks, by: \.taskId)
+        let pastDays = (1 ... 21).compactMap { calendar.date(byAdding: .day, value: -$0, to: day) }
+        let overdue = input.tasks.lazy.compactMap { task -> ScheduledTask? in
+            let scheduled = (occupied[task.id] ?? []).map(\.scheduledDate)
+            let completed = (completions[task.id] ?? []).map(\.completedAt)
+            let usedDays = Set((scheduled + completed).map(self.calendar.startOfDay(for:)))
+            guard let date = pastDays.first(where: { !usedDays.contains($0) }) else { return nil }
+            return ScheduledTask(taskId: task.id, scheduledDate: date, createdAt: date, updatedAt: date)
+        }
+        let occurrences = Array(overdue.prefix(5))
+        guard !occurrences.isEmpty else { return nil }
+        try scheduledTaskManager.apply(ScheduleMutation(occurrencesToCreate: occurrences))
+        return lastActiveAt
+    }
+}
+#endif

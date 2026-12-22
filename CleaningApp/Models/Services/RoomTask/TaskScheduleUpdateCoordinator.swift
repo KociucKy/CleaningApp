@@ -39,7 +39,8 @@ final class TaskScheduleUpdateCoordinator {
             scheduledTasks: occurrences,
             completedTasks: try completionLoader.load(tasks: revisedTasks, occurrences: occurrences,
                                                        today: today, calendar: calendar),
-            skippedTasks: try skipped.fetchAll(), today: today, dailyLimit: dailyLimit, calendar: calendar
+            skippedTasks: try skipped.fetchAll(), today: today, dailyLimit: dailyLimit, calendar: calendar,
+            freshStartDate: try scheduler.fetchFreshStartDate()
         )
         let previousDuration = previous.learnedDuration ?? previous.estimatedDuration.rawValue
         let updatedDuration = task.learnedDuration ?? task.estimatedDuration.rawValue

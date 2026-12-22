@@ -24,6 +24,7 @@ final class SchedulingMonthlyRecoveryPlanner {
 	}
 	
 	// Keep complete chains together, but only examine chains and completions relevant to a month.
+	@MainActor
 	private struct HistoryIndex {
 		let input: SchedulingInput
 		let backlogIDs: Set<UUID>
@@ -108,12 +109,13 @@ final class SchedulingMonthlyRecoveryPlanner {
 		return input.tasks.flatMap { task -> [ScheduledTask] in
 			guard !analysis.invalidTaskIDs.contains(task.id),
 				  case let .monthlyQuota(quota) = recurrenceCalculator.rule(for: task.frequency),
-				  let firstMonth = input.calendar.dateInterval(of: .month, for: task.createdAt)?.start,
+				  let firstMonth = input.calendar.dateInterval(of: .month, for: input.quotaStart(for: task))?.start,
 				  firstMonth < currentMonth else { return [] }
 			let taskInput = SchedulingInput(
 				tasks: [task], scheduledTasks: scheduledByTask[task.id] ?? [],
 				completedTasks: completedByTask[task.id] ?? [], skippedTasks: [],
-				today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar
+				today: input.today, dailyLimit: input.dailyLimit, calendar: input.calendar,
+				freshStartDate: input.freshStartDate
 			)
 			let history = HistoryIndex(input: taskInput, backlog: backlogByTask[task.id] ?? [])
 			return backlogs(
@@ -151,7 +153,7 @@ final class SchedulingMonthlyRecoveryPlanner {
 		context: RecoveryContext
 	) -> [ScheduledTask] {
 		let calendar = context.input.calendar
-		let periodStart = max(month.start, calendar.startOfDay(for: task.createdAt))
+		let periodStart = max(month.start, context.input.quotaStart(for: task))
 		let activeDays = inclusiveDayCount(from: periodStart, through: lastDay, calendar: calendar)
 		let monthDays = calendar.range(of: .day, in: .month, for: month.start)?.count ?? 0
 		let target = context.recurrenceCalculator.proRatedQuota(

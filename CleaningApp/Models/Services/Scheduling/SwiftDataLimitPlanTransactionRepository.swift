@@ -32,6 +32,7 @@ final class SwiftDataLimitPlanTransactionRepository: LimitPlanTransactionReposit
                 try apply(schedule, in: context)
                 if let existing = try fetchUniqueSettingsEntity(in: context) {
                     existing.dailyLimit = settings.dailyLimit
+                    existing.freshStartDate = settings.freshStartDate
                 } else {
                     context.insert(settingsMapper.toEntity(settings))
                 }

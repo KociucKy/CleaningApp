@@ -14,10 +14,13 @@ final class HomeViewPresenter {
 	private(set) var backlogOccurrenceIDs: Set<UUID> = []
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
+	private var lastReadRevision: Int?
 
 	var onboardingCompletionToken: Int {
 		interactor.onboardingCompletionToken
 	}
+
+	var scheduleRevision: Int { interactor.scheduleRevision }
 
 	var plannedScheduledTaskCount: Int {
 		scheduledTasks.filter { $0.status == .planned }.count
@@ -61,11 +64,17 @@ final class HomeViewPresenter {
 			self.scheduledTasks = scheduledTasks
 			backlogOccurrenceIDs = Set(interactor.activeBacklogOccurrences(in: scheduledTasks, asOf: today).map(\.id))
 			scheduledTaskRows = makeScheduledTaskRows(tasks: tasks, scheduledTasks: scheduledTasks)
+			lastReadRevision = scheduleRevision
 		} catch {
 			router.showError(message: String(localized: .init(
 				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
 			)))
 		}
+	}
+
+	func refreshIfScheduleChanged() {
+		guard lastReadRevision != scheduleRevision else { return }
+		fetchAllRooms()
 	}
 
 	// MARK: - Private

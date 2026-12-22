@@ -47,6 +47,52 @@ struct ScheduleFreshnessTests {
         #expect(action == .endDay(sunday))
     }
 
+    @Test func freshStartOfferRequiresTwoWeeksAwayAndMissedWorkEvenAfterRollover() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let lastActive = try fixture.date(6)
+        let recent = try fixture.date(7)
+        let missed = ScheduledTask(taskId: fixture.task.id, scheduledDate: try fixture.date(19))
+        #expect(try !fixture.coordinator.shouldOfferFreshStart(lastActiveAt: lastActive, today: today, dailyLimit: 30))
+        try fixture.scheduled.save(missed)
+        #expect(try !fixture.coordinator.shouldOfferFreshStart(lastActiveAt: nil, today: today, dailyLimit: 30))
+        #expect(try !fixture.coordinator.shouldOfferFreshStart(lastActiveAt: recent, today: today, dailyLimit: 30))
+        #expect(try fixture.coordinator.shouldOfferFreshStart(lastActiveAt: lastActive, today: today, dailyLimit: 30))
+
+        try fixture.coordinator.ensureCurrent(today: today, dailyLimit: 30)
+
+        #expect(try fixture.coordinator.shouldOfferFreshStart(lastActiveAt: lastActive, today: today, dailyLimit: 30))
+    }
+
+    #if DEV || MOCK
+    @Test func simulatedAbsenceCreatesMissedWorkAndCanBeRepeatedAfterEitherChoice() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(26)
+        let yesterday = try fixture.date(25)
+        let completion = CompletedTask(taskId: fixture.task.id, completedAt: yesterday)
+        try fixture.completed.save(completion)
+
+        let lastActiveAt = try fixture.coordinator.simulateAbsence(today: today, dailyLimit: 30)
+        let seeded = try #require(try fixture.scheduled.fetchAll().first)
+        #expect(lastActiveAt == (try fixture.date(5)))
+        #expect(seeded.scheduledDate == (try fixture.date(24)))
+        try fixture.coordinator.ensureCurrent(today: today, dailyLimit: 30)
+        #expect(try fixture.coordinator.shouldOfferFreshStart(lastActiveAt: lastActiveAt, today: today, dailyLimit: 30))
+
+        // Keeping the current plan lets the next simulation reuse the existing carryover.
+        let beforeRepeat = try fixture.scheduled.fetchAll()
+        #expect(try fixture.coordinator.simulateAbsence(today: today, dailyLimit: 30) == lastActiveAt)
+        #expect(try fixture.scheduled.fetchAll() == beforeRepeat)
+
+        let freshPlan = try fixture.coordinator.makeFreshStartMutation(today: today, dailyLimit: 30)
+        try fixture.scheduled.apply(freshPlan)
+        #expect(try fixture.scheduled.fetchSingle(for: seeded.id)?.status == .cancelled)
+        #expect(try fixture.coordinator.simulateAbsence(today: today, dailyLimit: 30) == lastActiveAt)
+        #expect(try fixture.coordinator.shouldOfferFreshStart(lastActiveAt: lastActiveAt, today: today, dailyLimit: 30))
+        #expect(try fixture.completed.fetchAll().map(\.id) == [completion.id])
+    }
+    #endif
+
     @Test(arguments: [false, true])
     func homeOpeningRollsOverAndRepeatedRefreshIsStable(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
@@ -204,6 +250,7 @@ struct ScheduleFreshnessTests {
         let fixture: Fixture
         var shouldFail = false
         var onboardingCompletionToken: Int { 0 }
+        var scheduleRevision: Int { 0 }
         init(fixture: Fixture) { self.fixture = fixture }
         func ensureScheduleCurrent(today: Date) throws {
             if shouldFail { throw TestError.failed }

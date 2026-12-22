@@ -23,7 +23,7 @@ final class SchedulingMonthlyQuotaPlanner: MonthlyQuotaFulfillmentCalculating {
         let calendar = context.input.calendar
         guard let interval = calendar.dateInterval(of: .month, for: monthStart),
               let monthEnd = calendar.date(byAdding: .day, value: -1, to: interval.end) else { return [] }
-        let periodStart = max(monthStart, calendar.startOfDay(for: task.createdAt))
+        let periodStart = max(monthStart, context.input.quotaStart(for: task))
         let periodEnd = min(monthEnd, context.horizon.endDate)
         let earliestDate = max(periodStart, context.horizon.startDate)
         guard earliestDate <= periodEnd else { return [] }

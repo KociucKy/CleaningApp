@@ -236,7 +236,8 @@ final class CompletionReconciliationCoordinator {
                 skippedTasks: try skippedTaskManager.fetchAll(),
                 today: date,
                 dailyLimit: dailyLimit,
-                calendar: calendar
+                calendar: calendar,
+                freshStartDate: try schedulingService.fetchFreshStartDate()
             ))
         }
         let updated = mutation.occurrencesToUpdate.first(where: { $0.id == restored.id }) ?? restored

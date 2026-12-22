@@ -35,6 +35,12 @@ struct HomeView: View {
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab { presenter.fetchAllRooms() }
 		}
+		.onChange(of: presenter.scheduleRevision) { _, _ in
+			if scenePhase == .active, isSelectedTab { presenter.refreshIfScheduleChanged() }
+		}
+		.onChange(of: selectedTab) { _, _ in
+			if scenePhase == .active, isSelectedTab { presenter.refreshIfScheduleChanged() }
+		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
 			if scenePhase == .active, isSelectedTab { presenter.fetchAllRooms() }
 		}
