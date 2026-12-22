@@ -269,6 +269,7 @@
 		DBF6C960D713E5C6D5B5BA28 /* CompletionReconciliationPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A091B241802C65A40E21140C /* CompletionReconciliationPersistenceTests.swift */; };
 		DC02F98566436257122AF3F5 /* UserDefaultsKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45089A8A7E444365B6CE1BD7 /* UserDefaultsKeys.swift */; };
 		DDBADE5D694A2976DC1E3E44 /* test_notificationView_loadingState.1.png in Resources */ = {isa = PBXBuildFile; fileRef = 41F248ACFF734B1E30DDD6F2 /* test_notificationView_loadingState.1.png */; };
+		DDBDF724222253F0F1C0F848 /* SchedulePreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC7DA54BD8938907B5382F8 /* SchedulePreviewData.swift */; };
 		DDF112E4FA71A45ECDEF8E37 /* ScheduledTaskRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8EA471BB6EADB15C33C68B /* ScheduledTaskRepository.swift */; };
 		DF920D7700FCBD7BC459C9BA /* ScheduleProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BFDA269673E66D362709C28 /* ScheduleProgressView.swift */; };
 		E164CD2C78747647D3957F92 /* Room+Mock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87032E920792FA6C55583745 /* Room+Mock.swift */; };
@@ -590,6 +591,7 @@
 		CA0E1CB9AD0790C5F8EBCB14 /* SchedulingInvariantValidatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingInvariantValidatorTests.swift; sourceTree = "<group>"; };
 		CA894069343CD75ADCEE6E28 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		CAADD6669ADEFEA98C2A9565 /* OnbProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbProgressView.swift; sourceTree = "<group>"; };
+		CBC7DA54BD8938907B5382F8 /* SchedulePreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulePreviewData.swift; sourceTree = "<group>"; };
 		CC81A8C2F7665AF3CAA8A3AE /* RoomType+SuggestedTasks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RoomType+SuggestedTasks.swift"; sourceTree = "<group>"; };
 		CF60569305F41DA586B68136 /* RoomType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomType.swift; sourceTree = "<group>"; };
 		D0CBE4E898F586EA9C2DC8B4 /* LongIntervalRecurrenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongIntervalRecurrenceTests.swift; sourceTree = "<group>"; };
@@ -879,6 +881,14 @@
 			path = Entities;
 			sourceTree = "<group>";
 		};
+		4359C2C27D0F4892D9EC7812 /* Previews */ = {
+			isa = PBXGroup;
+			children = (
+				CBC7DA54BD8938907B5382F8 /* SchedulePreviewData.swift */,
+			);
+			path = Previews;
+			sourceTree = "<group>";
+		};
 		47014E81D018932F6A2B2173 /* AppIcon.icon */ = {
 			isa = PBXGroup;
 			children = (
@@ -1068,6 +1078,7 @@
 				7CB13E24CABC15BE2FF5F9EB /* ScheduleView.swift */,
 				8D1AE6FF976AA587FA194082 /* ScheduleWeekday.swift */,
 				17DC8D47504C97BB5BDC7F85 /* Components */,
+				4359C2C27D0F4892D9EC7812 /* Previews */,
 			);
 			path = Presentation;
 			sourceTree = "<group>";
@@ -2062,6 +2073,7 @@
 				E3EFDAD9DFC040A35024FD96 /* ScheduleInteractor.swift in Sources */,
 				8507E3665C672560B0555D70 /* ScheduleMutation.swift in Sources */,
 				A4E09DE0F5A8C594A0F83533 /* SchedulePresenter.swift in Sources */,
+				DDBDF724222253F0F1C0F848 /* SchedulePreviewData.swift in Sources */,
 				DF920D7700FCBD7BC459C9BA /* ScheduleProgressView.swift in Sources */,
 				EEBFC20222B3F7619E6DE363 /* ScheduleReadEntry.swift in Sources */,
 				968505F34B5B2A952E6AD970 /* ScheduleReadService.swift in Sources */,
