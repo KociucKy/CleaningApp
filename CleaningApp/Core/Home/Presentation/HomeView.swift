@@ -42,6 +42,14 @@ struct HomeView: View {
 					HomeScheduledTaskRowView(row: row) {
 						presenter.onCompletionToggled(row)
 					}
+					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+						if !row.isCompleted {
+							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
+								presenter.onMoveToTomorrowTapped(row)
+							}
+							.tint(.accentColor)
+						}
+					}
 				}
 			}
 		}

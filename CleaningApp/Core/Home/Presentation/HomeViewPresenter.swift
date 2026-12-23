@@ -90,8 +90,34 @@ final class HomeViewPresenter {
 			return
 		}
 
+		refreshAfterSavedChange(today: date)
+	}
+
+	func onMoveToTomorrowTapped(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+		guard calendar.isDate(today, inSameDayAs: date) else {
+			refreshToday(today: date)
+			return
+		}
+		guard !row.isCompleted, todayScheduledTaskRows.contains(row) else { return }
+
 		do {
-			try loadToday(date)
+			guard let tomorrow = calendar.dateInterval(of: .day, for: date)?.end else {
+				throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+			}
+			try interactor.rescheduleScheduledTask(id: row.id, for: tomorrow, rescheduledAt: date)
+		} catch {
+			router.showError(message: CleaningScheduleCoordinatorError.rescheduleMessage(for: error))
+			return
+		}
+
+		refreshAfterSavedChange(today: date)
+	}
+
+	// MARK: - Private
+
+	private func refreshAfterSavedChange(today: Date) {
+		do {
+			try loadToday(today)
 		} catch {
 			router.showError(message: String(localized: .init(
 				"schedule.error.saved_refresh_failed",
@@ -99,8 +125,6 @@ final class HomeViewPresenter {
 			)))
 		}
 	}
-
-	// MARK: - Private
 
 	private func loadToday(_ date: Date) throws {
 		let snapshot = try interactor.fetchScheduleSnapshot(today: date, calendar: calendar)

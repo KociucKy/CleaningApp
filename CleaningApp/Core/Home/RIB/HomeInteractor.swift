@@ -10,6 +10,7 @@ protocol HomeInteractor {
 	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
 	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
 	func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws
+	func rescheduleScheduledTask(id: UUID, for scheduledDate: Date, rescheduledAt: Date) throws
 	func dailyScheduleLimit() throws -> Int
 }
 

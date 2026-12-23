@@ -181,6 +181,58 @@ struct ScheduleFreshnessTests {
     }
 
     @Test(arguments: [false, true])
+    func homeMovesTaskToTomorrowAcrossTheWeekBoundary(useSwiftData: Bool) throws {
+        let timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let fixture = try Fixture(useSwiftData: useSwiftData, timeZone: timeZone)
+        let sunday = try fixture.date(25)
+        let monday = try fixture.date(26)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: sunday)
+        try fixture.scheduled.save(occurrence)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: sunday)
+        let row = try #require(presenter.todayScheduledTaskRows.first)
+
+        presenter.onMoveToTomorrowTapped(row, at: sunday)
+
+        #expect(presenter.todayScheduledTaskRows.isEmpty)
+        #expect(presenter.todayEstimatedMinutes == 0)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
+        let successors = try fixture.scheduled.fetchSuccessors(for: occurrence.id)
+        #expect(successors.map(\.scheduledDate) == [monday])
+        #expect(successors.map(\.status) == [.planned])
+        #expect(router.messages.isEmpty)
+
+        presenter.refreshIfScheduleChanged(today: monday)
+
+        #expect(presenter.todayScheduledTaskRows.map(\.id) == successors.map(\.id))
+    }
+
+    @Test func homeKeepsTaskWhenTomorrowAlreadyHasTheSameTask() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let tomorrow = try fixture.date(21)
+        let original = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(original)
+        try fixture.scheduled.save(ScheduledTask(taskId: fixture.task.id, scheduledDate: tomorrow))
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let row = try #require(presenter.todayScheduledTaskRows.first)
+
+        presenter.onMoveToTomorrowTapped(row, at: today)
+
+        #expect(presenter.todayScheduledTaskRows == [row])
+        #expect(try fixture.scheduled.fetchSingle(for: original.id)?.status == .planned)
+        #expect(try fixture.scheduled.fetchSuccessors(for: original.id).isEmpty)
+        #expect(router.messages == [String(localized: "schedule.error.reschedule_duplicate")])
+    }
+
+    @Test(arguments: [false, true])
     func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let sunday = try fixture.date(25)
@@ -327,6 +379,10 @@ struct ScheduleFreshnessTests {
             try fixture.coordinator.undoCompletion(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
                                                    undoneAt: undoneAt, dailyLimit: dailyLimit)
         }
+        func rescheduleScheduledTask(id: UUID, for scheduledDate: Date, rescheduledAt: Date) throws {
+            try fixture.coordinator.reschedule(scheduledTaskId: id, for: scheduledDate,
+                                               rescheduledAt: rescheduledAt, dailyLimit: dailyScheduleLimit())
+        }
         func dailyScheduleLimit() throws -> Int { 30 }
     }
 
@@ -359,9 +415,9 @@ struct ScheduleFreshnessTests {
         let skipped: SkippedTaskManager
         let coordinator: CleaningScheduleCoordinator
 
-        init(useSwiftData: Bool) throws {
+        init(useSwiftData: Bool, timeZone: TimeZone = TimeZone(secondsFromGMT: 0) ?? .current) throws {
             var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+            calendar.timeZone = timeZone
             let room = Room(name: "Kitchen", kind: .kitchen)
             let stores = try useSwiftData ? Self.swiftData() : Self.mock()
             try stores.rooms.save(room)
