@@ -163,6 +163,7 @@ struct ScheduleFreshnessTests {
         let completed = try #require(presenter.todayScheduledTaskRows.first)
         #expect(completed.id == occurrence.id)
         #expect(completed.isCompleted)
+        #expect(presenter.emptyState == nil)
         #expect(presenter.completedTaskCount == 1)
         #expect(presenter.todayScheduledTaskRows.count == 1)
         #expect(presenter.todayEstimatedMinutes == 15)
@@ -198,6 +199,7 @@ struct ScheduleFreshnessTests {
         presenter.onMoveToTomorrowTapped(row, at: sunday)
 
         #expect(presenter.todayScheduledTaskRows.isEmpty)
+        #expect(presenter.emptyState == .restDay)
         #expect(presenter.todayEstimatedMinutes == 0)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
         let successors = try fixture.scheduled.fetchSuccessors(for: occurrence.id)

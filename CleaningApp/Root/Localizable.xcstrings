@@ -391,6 +391,16 @@
         }
       }
     },
+    "Add rooms and cleaning tasks to get started." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj pokoje i zadania do wykonania, aby zacząć."
+          }
+        }
+      }
+    },
     "Add task" : {
       "localizations" : {
         "pl" : {
@@ -1078,6 +1088,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Edytuj zadanie"
+          }
+        }
+      }
+    },
+    "Enjoy a well-earned rest." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czas na zasłużony odpoczynek."
           }
         }
       }
@@ -2762,6 +2782,16 @@
         }
       }
     },
+    "Open Rooms" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do pokoi"
+          }
+        }
+      }
+    },
     "Paywall" : {
       "localizations" : {
         "pl" : {
@@ -4104,6 +4134,16 @@
         }
       }
     },
+    "Set up your cleaning plan" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustaw plan sprzątania"
+          }
+        }
+      }
+    },
     "Skip task" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -4997,6 +5037,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "X razy w tygodniu"
+          }
+        }
+      }
+    },
+    "You have the day off!" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dziś wolne!"
           }
         }
       }

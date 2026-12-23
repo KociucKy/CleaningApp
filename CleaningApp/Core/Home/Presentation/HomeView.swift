@@ -10,6 +10,7 @@ struct HomeView: View {
 	@State private var presenter: HomeViewPresenter
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.tabBarSelection) private var selectedTab
+	@Environment(\.tabBarSelectionBinding) private var tabBarSelectionBinding
 
 	// MARK: - Init
 
@@ -26,10 +27,10 @@ struct HomeView: View {
 					Text(presenter.today, format: .dateTime.weekday(.wide).month(.wide).day())
 						.font(.title2.weight(.semibold))
 						.accessibilityAddTraits(.isHeader)
-					Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
-						.font(.subheadline)
-						.foregroundStyle(.secondary)
 					if !presenter.todayScheduledTaskRows.isEmpty {
+						Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
 						progressSummary(total: presenter.todayScheduledTaskRows.count)
 							.padding(.top, 12)
 					}
@@ -38,6 +39,9 @@ struct HomeView: View {
 			}
 
 			Section {
+				if let emptyState = presenter.emptyState {
+					emptyStateView(emptyState)
+				}
 				ForEach(presenter.todayScheduledTaskRows) { row in
 					HomeScheduledTaskRowView(row: row) {
 						presenter.onCompletionToggled(row)
@@ -94,6 +98,31 @@ struct HomeView: View {
 
 	// MARK: - Views
 
+	@ViewBuilder
+	private func emptyStateView(_ state: HomeViewPresenter.EmptyState) -> some View {
+		switch state {
+		case .needsSetup:
+			ContentUnavailableView {
+				Label("Set up your cleaning plan", systemImage: "house")
+			} description: {
+				Text("Add rooms and cleaning tasks to get started.")
+			} actions: {
+				if let tabBarSelectionBinding {
+					Button("Open Rooms") {
+						tabBarSelectionBinding.wrappedValue = String(localized: "tab.rooms")
+					}
+					.buttonStyle(.borderedProminent)
+				}
+			}
+		case .restDay:
+			ContentUnavailableView {
+				Label("You have the day off!", systemImage: "sun.max")
+			} description: {
+				Text("Enjoy a well-earned rest.")
+			}
+		}
+	}
+
 	private func progressSummary(total: Int) -> some View {
 		let completed = presenter.completedTaskCount
 		return VStack(alignment: .leading, spacing: 8) {
@@ -128,4 +157,13 @@ struct HomeView: View {
 	return RouterView { router in
 		builder.homeView(router: router)
 	}
+}
+
+#Preview("Setup needed") {
+	let preview = DevPreview(
+		roomRepository: MockRoomRepository(items: []),
+		taskRepository: MockRoomTaskRepository(items: [])
+	)
+	let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
+	return builder.tabBarView()
 }

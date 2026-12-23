@@ -5,6 +5,14 @@ import Foundation
 @Observable
 @MainActor
 final class HomeViewPresenter {
+	// MARK: - Types
+
+	@MainActor
+	enum EmptyState: Equatable {
+		case needsSetup
+		case restDay
+	}
+
 	// MARK: - Properties
 
 	private(set) var today: Date = .now
@@ -13,6 +21,7 @@ final class HomeViewPresenter {
 	private let router: any HomeRouter
 	private let calendar: Calendar
 	private var lastReadRevision: Int?
+	private var hasConfiguredTasks: Bool?
 
 	var onboardingCompletionToken: Int {
 		interactor.onboardingCompletionToken
@@ -28,6 +37,11 @@ final class HomeViewPresenter {
 
 	var todayEstimatedMinutes: Int {
 		todayScheduledTaskRows.reduce(0) { $0 + $1.duration }
+	}
+
+	var emptyState: EmptyState? {
+		guard todayScheduledTaskRows.isEmpty, let hasConfiguredTasks else { return nil }
+		return hasConfiguredTasks ? .restDay : .needsSetup
 	}
 
 	// MARK: - Init
@@ -141,6 +155,7 @@ final class HomeViewPresenter {
 			)
 		}
 		today = date
+		hasConfiguredTasks = snapshot.hasConfiguredTasks
 		lastReadRevision = scheduleRevision
 	}
 }

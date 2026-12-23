@@ -9,4 +9,5 @@ struct ScheduleReadSnapshot {
 
     let entries: [ScheduleReadEntry]
     let hasUpcomingPlannedTasks: Bool
+    let hasConfiguredTasks: Bool
 }
