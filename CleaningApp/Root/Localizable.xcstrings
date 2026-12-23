@@ -48,6 +48,16 @@
         }
       }
     },
+    "%lld of %lld completed" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonano %1$lld z %2$lld"
+          }
+        }
+      }
+    },
     "%lld minutes" : {
       "localizations" : {
         "pl" : {
@@ -4925,6 +4935,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zadań: %lld"
+          }
+        }
+      }
+    },
+    "Undo completion" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij wykonanie zadania"
           }
         }
       }

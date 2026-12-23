@@ -7,11 +7,6 @@ import Foundation
 final class HomeViewPresenter {
 	// MARK: - Properties
 
-	private(set) var rooms: [Room] = []
-	private(set) var tasks: [RoomTask] = []
-	private(set) var scheduledTasks: [ScheduledTask] = []
-	private(set) var scheduledTaskRows: [HomeScheduledTaskRow] = []
-	private(set) var backlogOccurrenceIDs: Set<UUID> = []
 	private(set) var today: Date = .now
 	private(set) var todayScheduledTaskRows: [HomeScheduledTaskRow] = []
 	private let interactor: any HomeInteractor
@@ -27,20 +22,8 @@ final class HomeViewPresenter {
 		interactor.scheduleRevision
 	}
 
-	var plannedScheduledTaskCount: Int {
-		scheduledTasks.filter { $0.status == .planned }.count
-	}
-
-	var backlogScheduledTaskCount: Int {
-		backlogScheduledTaskRows.count
-	}
-
-	var plannedScheduledTaskRows: [HomeScheduledTaskRow] {
-		scheduledTaskRows.filter { $0.status == .planned }
-	}
-
-	var backlogScheduledTaskRows: [HomeScheduledTaskRow] {
-		scheduledTaskRows.filter { backlogOccurrenceIDs.contains($0.id) }
+	var completedTaskCount: Int {
+		todayScheduledTaskRows.filter(\.isCompleted).count
 	}
 
 	var todayEstimatedMinutes: Int {
@@ -61,24 +44,12 @@ final class HomeViewPresenter {
 		router.presentDevSettings()
 	}
 
-	// MARK: - Rooms
+	// MARK: - Today
 
-	func fetchAllRooms(today: Date = Date()) {
+	func refreshToday(today: Date = .now) {
 		do {
 			try interactor.ensureScheduleCurrent(today: today)
-			let rooms = try interactor.fetchAllRooms()
-			let tasks = try interactor.fetchAllRoomTasks()
-			let scheduledTasks = try interactor.fetchAllScheduledTasks()
-			self.rooms = rooms
-			self.tasks = tasks
-			self.scheduledTasks = scheduledTasks
-			backlogOccurrenceIDs = Set(interactor.activeBacklogOccurrences(in: scheduledTasks, asOf: today).map(\.id))
-			scheduledTaskRows = makeScheduledTaskRows(rooms: rooms, tasks: tasks, scheduledTasks: scheduledTasks)
-			self.today = today
-			todayScheduledTaskRows = plannedScheduledTaskRows.filter {
-				calendar.isDate($0.scheduledDate, inSameDayAs: today)
-			}
-			lastReadRevision = scheduleRevision
+			try loadToday(today)
 		} catch {
 			router.showError(message: String(localized: .init(
 				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
@@ -88,32 +59,64 @@ final class HomeViewPresenter {
 
 	func refreshIfScheduleChanged(today: Date = .now) {
 		guard lastReadRevision != scheduleRevision || !calendar.isDate(self.today, inSameDayAs: today) else { return }
-		fetchAllRooms(today: today)
+		refreshToday(today: today)
+	}
+
+	// MARK: - Actions
+
+	func onCompletionToggled(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+		guard calendar.isDate(today, inSameDayAs: date) else {
+			refreshToday(today: date)
+			return
+		}
+		guard todayScheduledTaskRows.contains(row) else { return }
+
+		do {
+			if row.isCompleted {
+				try interactor.undoCompletion(
+					id: row.id, historyOnlyCompletionID: row.historyOnlyCompletionID,
+					undoneAt: date, dailyLimit: interactor.dailyScheduleLimit()
+				)
+			} else {
+				try interactor.completeScheduledTask(id: row.id, completedAt: date, measuredDuration: nil)
+			}
+		} catch {
+			let message = row.isCompleted ? String(localized: .init(
+				"schedule.error.uncomplete", defaultValue: "The completion could not be undone. Please try again."
+			)) : String(localized: .init(
+				"schedule.error.complete", defaultValue: "The task could not be completed. Please try again."
+			))
+			router.showError(message: message)
+			return
+		}
+
+		do {
+			try loadToday(date)
+		} catch {
+			router.showError(message: String(localized: .init(
+				"schedule.error.saved_refresh_failed",
+				defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
+			)))
+		}
 	}
 
 	// MARK: - Private
 
-	private func makeScheduledTaskRows(
-		rooms: [Room],
-		tasks: [RoomTask],
-		scheduledTasks: [ScheduledTask]
-	) -> [HomeScheduledTaskRow] {
-		let roomsByID = Dictionary(uniqueKeysWithValues: rooms.map { ($0.id, $0) })
-		let tasksByID = Dictionary(uniqueKeysWithValues: tasks.map { ($0.id, $0) })
-
-		return scheduledTasks.compactMap { scheduledTask in
-			guard let task = tasksByID[scheduledTask.taskId] else {
-				return nil
-			}
-
+	private func loadToday(_ date: Date) throws {
+		let snapshot = try interactor.fetchScheduleSnapshot(today: date, calendar: calendar)
+		todayScheduledTaskRows = snapshot.entries.compactMap { entry in
+			guard calendar.isDate(entry.date, inSameDayAs: date),
+			      entry.status == .planned || entry.status == .completed else { return nil }
 			return HomeScheduledTaskRow(
-				id: scheduledTask.id,
-				name: task.name,
-				roomName: roomsByID[task.roomId]?.name,
-				scheduledDate: scheduledTask.scheduledDate,
-				duration: task.learnedDuration ?? task.estimatedDuration.rawValue,
-				status: scheduledTask.status
+				id: entry.id,
+				name: entry.task.name,
+				roomName: entry.room.name,
+				duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
+				isCompleted: entry.status == .completed,
+				historyOnlyCompletionID: entry.historyOnlyCompletionID
 			)
 		}
+		today = date
+		lastReadRevision = scheduleRevision
 	}
 }

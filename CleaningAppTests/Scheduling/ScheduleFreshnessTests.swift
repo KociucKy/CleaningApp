@@ -107,14 +107,13 @@ struct ScheduleFreshnessTests {
         let router = HomeTestRouter()
         let presenter = HomeViewPresenter(interactor: interactor, router: router)
 
-        presenter.fetchAllRooms(today: today)
+        presenter.refreshToday(today: today)
 
         #expect(try fixture.scheduled.fetchSingle(for: stale.id)?.status == .postponed)
         #expect(try fixture.scheduled.fetchSingle(for: preserved.id)?.status == .planned)
-        #expect(presenter.plannedScheduledTaskRows.contains { $0.id == preserved.id })
-        #expect(presenter.scheduledTasks.contains { $0.sourceOccurrenceId == stale.id && $0.status == .planned })
         let first = try fixture.scheduled.fetchAll()
-        presenter.fetchAllRooms(today: today)
+        #expect(first.contains { $0.sourceOccurrenceId == stale.id && $0.status == .planned })
+        presenter.refreshToday(today: today)
         let second = try fixture.scheduled.fetchAll()
         #expect(Set(first.map(\.id)) == Set(second.map(\.id)))
         #expect(router.messages.isEmpty)
@@ -133,7 +132,7 @@ struct ScheduleFreshnessTests {
             interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter(), calendar: fixture.calendar
         )
 
-        presenter.fetchAllRooms(today: today)
+        presenter.refreshToday(today: today)
 
         #expect(presenter.todayScheduledTaskRows.map(\.id) == [todaysTask.id])
         #expect(presenter.todayScheduledTaskRows.first?.roomName == "Kitchen")
@@ -146,6 +145,42 @@ struct ScheduleFreshnessTests {
     }
 
     @Test(arguments: [false, true])
+    func homeCompletionPersistsAndUpdatesDailyProgress(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let today = try fixture.date(20)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(occurrence)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        presenter.refreshToday(today: today)
+        let planned = try #require(presenter.todayScheduledTaskRows.first)
+        #expect(presenter.completedTaskCount == 0)
+        let completedAt = try #require(fixture.calendar.date(byAdding: .hour, value: 10, to: today))
+
+        presenter.onCompletionToggled(planned, at: completedAt)
+
+        let completed = try #require(presenter.todayScheduledTaskRows.first)
+        #expect(completed.id == occurrence.id)
+        #expect(completed.isCompleted)
+        #expect(presenter.completedTaskCount == 1)
+        #expect(presenter.todayScheduledTaskRows.count == 1)
+        #expect(presenter.todayEstimatedMinutes == 15)
+        let history = try fixture.completed.fetchAll(linkedTo: occurrence.id)
+        #expect(history.map(\.completedAt) == [completedAt])
+
+        let reloaded = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        reloaded.refreshToday(today: today)
+        #expect(reloaded.todayScheduledTaskRows == [completed])
+        reloaded.onCompletionToggled(completed, at: completedAt)
+
+        #expect(reloaded.todayScheduledTaskRows == [planned])
+        #expect(reloaded.completedTaskCount == 0)
+        #expect(try fixture.completed.fetchAll(linkedTo: occurrence.id).isEmpty)
+        #expect(router.messages.isEmpty)
+    }
+
+    @Test(arguments: [false, true])
     func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let sunday = try fixture.date(25)
@@ -154,10 +189,10 @@ struct ScheduleFreshnessTests {
         try fixture.scheduled.save(stale)
         let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter())
 
-        presenter.fetchAllRooms(today: monday)
+        presenter.refreshToday(today: monday)
 
         #expect(try fixture.scheduled.fetchSingle(for: stale.id)?.status == .postponed)
-        #expect(presenter.scheduledTasks.contains { $0.status == .planned && $0.scheduledDate >= monday })
+        #expect(try fixture.scheduled.fetchAll().contains { $0.status == .planned && $0.scheduledDate >= monday })
     }
 
     @Test(arguments: [false, true])
@@ -166,10 +201,9 @@ struct ScheduleFreshnessTests {
         let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter())
         let today = try fixture.date(19)
 
-        presenter.fetchAllRooms(today: today)
+        presenter.refreshToday(today: today)
 
-        #expect(!presenter.plannedScheduledTaskRows.isEmpty)
-        #expect(presenter.scheduledTasks.contains { $0.taskId == fixture.task.id && $0.status == .planned })
+        #expect(try fixture.scheduled.fetchAll().contains { $0.taskId == fixture.task.id && $0.status == .planned })
     }
 
     @Test func failedHomeRefreshKeepsPreviousVisibleDataAndShowsError() throws {
@@ -177,13 +211,13 @@ struct ScheduleFreshnessTests {
         let interactor = HomeTestInteractor(fixture: fixture)
         let router = HomeTestRouter()
         let presenter = HomeViewPresenter(interactor: interactor, router: router)
-        presenter.fetchAllRooms(today: try fixture.date(19))
-        let previousIDs = Set(presenter.scheduledTasks.map(\.id))
+        presenter.refreshToday(today: try fixture.date(19))
+        let previousRows = presenter.todayScheduledTaskRows
         interactor.shouldFail = true
 
-        presenter.fetchAllRooms(today: try fixture.date(20))
+        presenter.refreshToday(today: try fixture.date(20))
 
-        #expect(Set(presenter.scheduledTasks.map(\.id)) == previousIDs)
+        #expect(presenter.todayScheduledTaskRows == previousRows)
         #expect(router.messages.count == 1)
     }
 
@@ -281,12 +315,19 @@ struct ScheduleFreshnessTests {
             if shouldFail { throw TestError.failed }
             try fixture.coordinator.ensureCurrent(today: today, dailyLimit: 30)
         }
-        func fetchAllRooms() throws -> [Room] { try fixture.rooms.fetchAll() }
-        func fetchAllRoomTasks() throws -> [RoomTask] { try fixture.tasks.fetchAll() }
-        func fetchAllScheduledTasks() throws -> [ScheduledTask] { try fixture.scheduled.fetchAll() }
-        func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
-            fixture.coordinator.activeBacklogOccurrences(in: scheduledTasks, asOf: date)
+        func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
+            try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
+                                    completions: fixture.completed).fetch(today: today, calendar: calendar)
         }
+        func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
+            try fixture.coordinator.complete(scheduledTaskId: id, completedAt: completedAt, recordedAt: completedAt,
+                                             measuredDuration: measuredDuration)
+        }
+        func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
+            try fixture.coordinator.undoCompletion(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
+                                                   undoneAt: undoneAt, dailyLimit: dailyLimit)
+        }
+        func dailyScheduleLimit() throws -> Int { 30 }
     }
 
     private final class HomeTestRouter: HomeRouter {

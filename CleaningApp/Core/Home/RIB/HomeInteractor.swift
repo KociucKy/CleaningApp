@@ -1,5 +1,4 @@
 import Foundation
-import NavigationKit
 
 // MARK: - HomeInteractor
 
@@ -8,10 +7,10 @@ protocol HomeInteractor {
 	var onboardingCompletionToken: Int { get }
 	var scheduleRevision: Int { get }
 	func ensureScheduleCurrent(today: Date) throws
-	func fetchAllRooms() throws -> [Room]
-	func fetchAllRoomTasks() throws -> [RoomTask]
-	func fetchAllScheduledTasks() throws -> [ScheduledTask]
-	func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask]
+	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot
+	func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws
+	func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws
+	func dailyScheduleLimit() throws -> Int
 }
 
 extension CoreInteractor: HomeInteractor {}

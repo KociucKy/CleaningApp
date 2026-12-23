@@ -24,7 +24,9 @@ struct ScheduleCrossFeatureRefreshTests {
         try tasks.save(task)
         try scheduled.save(occurrence)
         let presenter = SchedulePresenter(interactor: interactor, router: TestRouter())
+        let home = HomeViewPresenter(interactor: interactor, router: TestRouter())
         presenter.fetchSchedule(today: today)
+        home.refreshToday(today: today)
         let day = presenter.currentWeekday
         #expect(presenter.tasks(for: day).first { $0.id == occurrence.id }?.status == .planned)
 
@@ -33,7 +35,10 @@ struct ScheduleCrossFeatureRefreshTests {
         try interactor.saveCompletedTask(completion)
         #expect(presenter.scheduleRevision != previousRevision)
         presenter.refreshIfChanged(today: today)
+        home.refreshIfScheduleChanged(today: today)
         #expect(presenter.tasks(for: day).first { $0.id == occurrence.id }?.status == .completed)
+        #expect(home.todayScheduledTaskRows.first { $0.id == occurrence.id }?.isCompleted == true)
+        #expect(home.completedTaskCount == 1)
 
         let edited = CompletedTask(id: completion.id, taskId: task.id,
                                    completedAt: Calendar.current.startOfDay(for: today))
@@ -48,7 +53,10 @@ struct ScheduleCrossFeatureRefreshTests {
 
         try interactor.deleteCompletedTask(edited)
         presenter.refreshIfChanged(today: today)
+        home.refreshIfScheduleChanged(today: today)
         #expect(presenter.tasks(for: day).first { $0.id == occurrence.id }?.status == .planned)
+        #expect(home.todayScheduledTaskRows.first { $0.id == occurrence.id }?.isCompleted == false)
+        #expect(home.completedTaskCount == 0)
     }
 
     @Test func observesSuccessfulTransactionsAndIgnoresFailuresAndNoOpLimit() throws {
@@ -108,8 +116,10 @@ struct ScheduleCrossFeatureRefreshTests {
         var changed = false
     }
 
-    private final class TestRouter: ScheduleRouter {
+    private final class TestRouter: ScheduleRouter, HomeRouter {
         func showError(message: String) {}
+        func dismissScreen() {}
+        func presentDevSettings() {}
         func presentScheduleTaskRescheduleSheet(task: ScheduleTaskRow, onReschedule: @escaping (Date) -> String?) {}
     }
 }

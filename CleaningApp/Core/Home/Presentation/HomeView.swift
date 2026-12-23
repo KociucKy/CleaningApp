@@ -29,22 +29,28 @@ struct HomeView: View {
 					Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
 						.font(.subheadline)
 						.foregroundStyle(.secondary)
+					if !presenter.todayScheduledTaskRows.isEmpty {
+						progressSummary(total: presenter.todayScheduledTaskRows.count)
+							.padding(.top, 12)
+					}
 				}
 				.padding(.vertical, 4)
 			}
 
 			Section {
 				ForEach(presenter.todayScheduledTaskRows) { row in
-					HomeScheduledTaskRowView(row: row)
+					HomeScheduledTaskRowView(row: row) {
+						presenter.onCompletionToggled(row)
+					}
 				}
 			}
 		}
 		.navigationTitle("home.nav_title")
 		.toolbarTitleDisplayMode(.inlineLarge)
-		.onAppear { presenter.fetchAllRooms() }
+		.onAppear { presenter.refreshToday() }
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab {
-				presenter.fetchAllRooms()
+				presenter.refreshToday()
 			}
 		}
 		.onChange(of: presenter.scheduleRevision) { _, _ in
@@ -59,11 +65,11 @@ struct HomeView: View {
 		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
 			if scenePhase == .active, isSelectedTab {
-				presenter.fetchAllRooms()
+				presenter.refreshToday()
 			}
 		}
 		.onChange(of: presenter.onboardingCompletionToken) { _, _ in
-			presenter.fetchAllRooms()
+			presenter.refreshToday()
 		}
 		.toolbar {
 			#if DEV || MOCK
@@ -75,6 +81,28 @@ struct HomeView: View {
 					}
 				}
 			#endif
+		}
+	}
+
+	// MARK: - Views
+
+	private func progressSummary(total: Int) -> some View {
+		let completed = presenter.completedTaskCount
+		return VStack(alignment: .leading, spacing: 8) {
+			ScheduleProgressView(
+				completedTaskCount: completed,
+				total: total,
+				height: 12,
+				fillColor: completed == total ? .green : .accentColor
+			)
+			HStack(alignment: .firstTextBaseline) {
+				Text("\(completed) of \(total) completed")
+				Spacer(minLength: 8)
+				Text(Double(completed) / Double(total), format: .percent.precision(.fractionLength(0)))
+					.monospacedDigit()
+					.accessibilityHidden(true)
+			}
+			.font(.subheadline.weight(.medium))
 		}
 	}
 

@@ -8,6 +8,9 @@ struct ScheduleProgressView: View {
 
     let completedTaskCount: Int
     let total: Int
+    var height: CGFloat = 6
+    var fillColor: Color = .accentColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var progress: CGFloat {
         guard total > 0 else {
@@ -24,11 +27,11 @@ struct ScheduleProgressView: View {
             .fill(.secondary.opacity(0.2))
             .overlay(alignment: .leading) {
                 Capsule()
-                    .fill(.accent)
+                    .fill(fillColor)
                     .scaleEffect(x: progress, anchor: .leading)
-                    .animation(.smooth(duration: 0.35), value: progress)
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: progress)
             }
-            .frame(height: 6)
+            .frame(height: height)
             .accessibilityRepresentation {
                 ProgressView(value: Double(completedTaskCount), total: Double(total))
             }

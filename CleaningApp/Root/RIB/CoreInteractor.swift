@@ -8,7 +8,6 @@ struct CoreInteractor {
 
 	private let roomManager: RoomManager
 	private let roomTaskManager: RoomTaskManager
-	private let scheduledTaskManager: ScheduledTaskManager
 	private let completedTaskManager: CompletedTaskManager
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
@@ -37,7 +36,6 @@ struct CoreInteractor {
 	init(container: DependencyContainer) {
 		roomManager = container.resolve(RoomManager.self)!
 		roomTaskManager = container.resolve(RoomTaskManager.self)!
-		scheduledTaskManager = container.resolve(ScheduledTaskManager.self)!
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
@@ -105,16 +103,8 @@ struct CoreInteractor {
 
 	// MARK: - Schedule
 
-	func fetchAllScheduledTasks() throws -> [ScheduledTask] {
-		try scheduledTaskManager.fetchAll()
-	}
-
 	func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
 		try scheduleReadService.fetch(today: today, calendar: calendar)
-	}
-
-	func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
-		cleaningScheduleCoordinator.activeBacklogOccurrences(in: scheduledTasks, asOf: date)
 	}
 
 	func refreshSchedule(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
