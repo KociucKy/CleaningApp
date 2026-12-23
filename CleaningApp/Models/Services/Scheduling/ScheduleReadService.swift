@@ -139,6 +139,7 @@ final class ScheduleReadService {
         }
         return ScheduleReadSnapshot(
             entries: entries,
+            week: week,
             hasUpcomingPlannedTasks: hasUpcoming,
             hasConfiguredTasks: tasks.contains { roomsByID[$0.roomId] != nil }
         )

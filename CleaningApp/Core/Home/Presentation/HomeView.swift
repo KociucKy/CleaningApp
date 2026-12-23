@@ -56,6 +56,15 @@ struct HomeView: View {
 					}
 				}
 			}
+
+			Section("home.activity.title") {
+				if let stats = presenter.gamificationStats {
+					HomeActivityView(stats: stats)
+				} else {
+					Text("home.activity.unavailable")
+						.foregroundStyle(.secondary)
+				}
+			}
 		}
 		.navigationTitle("home.nav_title")
 		.toolbarTitleDisplayMode(.inlineLarge)

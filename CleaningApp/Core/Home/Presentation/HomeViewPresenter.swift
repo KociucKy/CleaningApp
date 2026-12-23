@@ -17,6 +17,7 @@ final class HomeViewPresenter {
 
 	private(set) var today: Date = .now
 	private(set) var todayScheduledTaskRows: [HomeScheduledTaskRow] = []
+	private(set) var gamificationStats: GamificationStats?
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 	private let calendar: Calendar
@@ -156,6 +157,9 @@ final class HomeViewPresenter {
 		}
 		today = date
 		hasConfiguredTasks = snapshot.hasConfiguredTasks
-		lastReadRevision = scheduleRevision
+		gamificationStats = (try? interactor.fetchAllCompletedTasks()).map {
+			GamificationService.makeStats(completions: $0, schedule: snapshot, now: date, calendar: calendar)
+		}
+		lastReadRevision = gamificationStats == nil ? nil : scheduleRevision
 	}
 }

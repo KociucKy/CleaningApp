@@ -165,6 +165,9 @@ struct ScheduleFreshnessTests {
         #expect(completed.isCompleted)
         #expect(presenter.emptyState == nil)
         #expect(presenter.completedTaskCount == 1)
+        #expect(presenter.gamificationStats?.currentStreak == 1)
+        #expect(presenter.gamificationStats?.tasksThisWeek == 1)
+        #expect(presenter.gamificationStats?.activityData[today] == 1)
         #expect(presenter.todayScheduledTaskRows.count == 1)
         #expect(presenter.todayEstimatedMinutes == 15)
         let history = try fixture.completed.fetchAll(linkedTo: occurrence.id)
@@ -177,6 +180,9 @@ struct ScheduleFreshnessTests {
 
         #expect(reloaded.todayScheduledTaskRows == [planned])
         #expect(reloaded.completedTaskCount == 0)
+        #expect(reloaded.gamificationStats?.currentStreak == 0)
+        #expect(reloaded.gamificationStats?.tasksThisWeek == 0)
+        #expect(reloaded.gamificationStats?.activityData[today] == 0)
         #expect(try fixture.completed.fetchAll(linkedTo: occurrence.id).isEmpty)
         #expect(router.messages.isEmpty)
     }
@@ -373,6 +379,7 @@ struct ScheduleFreshnessTests {
             try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
                                     completions: fixture.completed).fetch(today: today, calendar: calendar)
         }
+        func fetchAllCompletedTasks() throws -> [CompletedTask] { try fixture.completed.fetchAll() }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
             try fixture.coordinator.complete(scheduledTaskId: id, completedAt: completedAt, recordedAt: completedAt,
                                              measuredDuration: measuredDuration)
