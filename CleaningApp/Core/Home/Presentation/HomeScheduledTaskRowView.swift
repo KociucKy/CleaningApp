@@ -11,13 +11,17 @@ struct HomeScheduledTaskRowView: View {
     // MARK: - Body
 
     var body: some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 4) {
             Text(row.name)
-            Spacer()
+            if let roomName = row.roomName {
+                Text(roomName)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
             Text("\(row.duration) min")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(row.name), \(row.duration) minutes")
     }
 }

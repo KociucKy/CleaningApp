@@ -120,6 +120,31 @@ struct ScheduleFreshnessTests {
         #expect(router.messages.isEmpty)
     }
 
+    @Test func homeShowsOnlyTodaysTasksAndRefreshesWhenTheDayChanges() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let tomorrow = try fixture.date(21)
+        let afternoon = try #require(fixture.calendar.date(byAdding: .hour, value: 15, to: today))
+        let todaysTask = ScheduledTask(taskId: fixture.task.id, scheduledDate: afternoon)
+        let tomorrowsTask = ScheduledTask(taskId: fixture.task.id, scheduledDate: tomorrow)
+        try fixture.scheduled.save(todaysTask)
+        try fixture.scheduled.save(tomorrowsTask)
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter(), calendar: fixture.calendar
+        )
+
+        presenter.fetchAllRooms(today: today)
+
+        #expect(presenter.todayScheduledTaskRows.map(\.id) == [todaysTask.id])
+        #expect(presenter.todayScheduledTaskRows.first?.roomName == "Kitchen")
+        #expect(presenter.todayEstimatedMinutes == 15)
+
+        presenter.refreshIfScheduleChanged(today: tomorrow)
+
+        #expect(presenter.today == tomorrow)
+        #expect(presenter.todayScheduledTaskRows.map(\.id) == [tomorrowsTask.id])
+    }
+
     @Test(arguments: [false, true])
     func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)

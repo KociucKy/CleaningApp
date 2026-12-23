@@ -1082,6 +1082,16 @@
         }
       }
     },
+    "Estimated time: ~%lld min" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szacowany czas: ok. %lld min"
+          }
+        }
+      }
+    },
     "Every X days" : {
       "localizations" : {
         "pl" : {
@@ -1600,30 +1610,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home"
+            "value" : "Today"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dziś"
-          }
-        }
-      }
-    },
-    "home.rooms_count" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rooms count: %lld"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liczba pokojów: %lld"
           }
         }
       }
@@ -4108,7 +4101,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home"
+            "value" : "Today"
           }
         },
         "pl" : {
