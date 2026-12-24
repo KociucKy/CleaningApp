@@ -23,7 +23,7 @@ struct HomeView: View {
 	var body: some View {
 		List {
 			if !presenter.todayScheduledTaskRows.isEmpty {
-				Section {
+				Section("home.progress.title") {
 					VStack(alignment: .leading, spacing: 12) {
 						progressSummary(total: presenter.todayScheduledTaskRows.count)
 						Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
@@ -34,7 +34,7 @@ struct HomeView: View {
 				}
 			}
 
-			Section {
+			Section("home.tasks.title") {
 				if let emptyState = presenter.emptyState {
 					emptyStateView(emptyState)
 				}
