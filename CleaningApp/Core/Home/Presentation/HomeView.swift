@@ -60,9 +60,11 @@ struct HomeView: View {
 			Section("home.activity.title") {
 				if let stats = presenter.gamificationStats {
 					HomeActivityView(stats: stats)
-				} else {
+				} else if presenter.isActivityUnavailable {
 					Text("home.activity.unavailable")
 						.foregroundStyle(.secondary)
+				} else {
+					ProgressView()
 				}
 			}
 		}

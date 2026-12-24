@@ -23,6 +23,7 @@
       }
     },
     "%@, %lld minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -88,22 +89,22 @@
         }
       }
     },
-    "%lld of %lld completed" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wykonano %1$lld z %2$lld"
-          }
-        }
-      }
-    },
     "%lld minutes" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld completed" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonano %1$lld z %2$lld"
           }
         }
       }
@@ -469,6 +470,7 @@
       }
     },
     "Backlog" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -3462,7 +3464,6 @@
       }
     },
     "schedule.accessibility.task_label" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3511,7 +3512,6 @@
       }
     },
     "schedule.action.reschedule" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3528,7 +3528,6 @@
       }
     },
     "schedule.action.retry" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3545,7 +3544,6 @@
       }
     },
     "schedule.action.skip" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3578,7 +3576,6 @@
       }
     },
     "schedule.action.undo_reschedule" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3595,7 +3592,6 @@
       }
     },
     "schedule.empty.description" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3612,7 +3608,6 @@
       }
     },
     "schedule.empty.title" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3999,7 +3994,6 @@
       }
     },
     "schedule.reschedule.date" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4016,7 +4010,6 @@
       }
     },
     "schedule.reschedule.title" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4033,7 +4026,6 @@
       }
     },
     "schedule.status.backlog" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4050,7 +4042,6 @@
       }
     },
     "schedule.status.cancelled" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4067,7 +4058,6 @@
       }
     },
     "schedule.status.completed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4084,7 +4074,6 @@
       }
     },
     "schedule.status.planned" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4117,7 +4106,6 @@
       }
     },
     "schedule.status.skipped" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4134,7 +4122,6 @@
       }
     },
     "schedule.summary.completion" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4174,12 +4161,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zadanie"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -4190,6 +4171,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld zadań"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadanie"
                 }
               },
               "other" : {
@@ -4204,7 +4191,6 @@
       }
     },
     "schedule.summary.task_details" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4221,7 +4207,6 @@
       }
     },
     "schedule.task.detail" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4238,11 +4223,22 @@
       }
     },
     "Scheduled" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Zaplanowane"
+          }
+        }
+      }
+    },
+    "Set up your cleaning plan" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustaw plan sprzątania"
           }
         }
       }
@@ -4324,16 +4320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się zmienić dziennego limitu. Spróbuj ponownie."
-          }
-        }
-      }
-    },
-    "Set up your cleaning plan" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ustaw plan sprzątania"
           }
         }
       }
@@ -5174,6 +5160,7 @@
       }
     },
     "Tasks: %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -5235,22 +5222,22 @@
         }
       }
     },
-    "You have the day off!" : {
-      "localizations" : {
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dziś wolne!"
-          }
-        }
-      }
-    },
     "Yes" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tak"
+          }
+        }
+      }
+    },
+    "You have the day off!" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dziś wolne!"
           }
         }
       }

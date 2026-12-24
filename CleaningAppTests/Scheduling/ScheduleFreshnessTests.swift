@@ -240,6 +240,33 @@ struct ScheduleFreshnessTests {
         #expect(router.messages == [String(localized: "schedule.error.reschedule_duplicate")])
     }
 
+    @Test func homeKeepsTaskTodayWhenTomorrowIsFull() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let tomorrow = try fixture.date(21)
+        let original = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(original)
+        let blocker = RoomTask(name: "Blocker", roomId: fixture.task.roomId, frequency: .daily,
+                               estimatedDuration: .thirtyMinutes, createdAt: today)
+        try fixture.tasks.save(blocker)
+        let reservation = ScheduledTask(taskId: blocker.id, scheduledDate: tomorrow)
+        try fixture.scheduled.save(reservation)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let row = try #require(presenter.todayScheduledTaskRows.first { $0.id == original.id })
+
+        presenter.onMoveToTomorrowTapped(row, at: today)
+
+        #expect(presenter.todayScheduledTaskRows == [row])
+        #expect(try fixture.scheduled.fetchSingle(for: original.id) == original)
+        #expect(try fixture.scheduled.fetchSuccessors(for: original.id).isEmpty)
+        #expect(try fixture.scheduled.fetchSingle(for: reservation.id) == reservation)
+        #expect(router.messages == [String(localized: "schedule.error.reschedule_capacity")])
+    }
+
     @Test(arguments: [false, true])
     func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)

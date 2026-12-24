@@ -18,6 +18,7 @@ final class HomeViewPresenter {
 	private(set) var today: Date = .now
 	private(set) var todayScheduledTaskRows: [HomeScheduledTaskRow] = []
 	private(set) var gamificationStats: GamificationStats?
+	private(set) var isActivityUnavailable = false
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 	private let calendar: Calendar
@@ -66,6 +67,7 @@ final class HomeViewPresenter {
 			try interactor.ensureScheduleCurrent(today: today)
 			try loadToday(today)
 		} catch {
+			isActivityUnavailable = gamificationStats == nil
 			router.showError(message: String(localized: .init(
 				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
 			)))
@@ -160,6 +162,7 @@ final class HomeViewPresenter {
 		gamificationStats = (try? interactor.fetchAllCompletedTasks()).map {
 			GamificationService.makeStats(completions: $0, schedule: snapshot, now: date, calendar: calendar)
 		}
-		lastReadRevision = gamificationStats == nil ? nil : scheduleRevision
+		isActivityUnavailable = gamificationStats == nil
+		lastReadRevision = isActivityUnavailable ? nil : scheduleRevision
 	}
 }
