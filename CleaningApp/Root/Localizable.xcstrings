@@ -1830,23 +1830,6 @@
         }
       }
     },
-    "home.nav_title" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Today"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dziś"
-          }
-        }
-      }
-    },
     "Mark as completed" : {
       "localizations" : {
         "pl" : {

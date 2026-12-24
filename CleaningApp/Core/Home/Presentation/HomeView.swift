@@ -22,20 +22,16 @@ struct HomeView: View {
 
 	var body: some View {
 		List {
-			Section {
-				VStack(alignment: .leading, spacing: 4) {
-					Text(presenter.today, format: .dateTime.weekday(.wide).month(.wide).day())
-						.font(.title2.weight(.semibold))
-						.accessibilityAddTraits(.isHeader)
-					if !presenter.todayScheduledTaskRows.isEmpty {
+			if !presenter.todayScheduledTaskRows.isEmpty {
+				Section {
+					VStack(alignment: .leading, spacing: 12) {
+						progressSummary(total: presenter.todayScheduledTaskRows.count)
 						Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
 							.font(.subheadline)
 							.foregroundStyle(.secondary)
-						progressSummary(total: presenter.todayScheduledTaskRows.count)
-							.padding(.top, 12)
 					}
+					.padding(.vertical, 4)
 				}
-				.padding(.vertical, 4)
 			}
 
 			Section {
@@ -68,7 +64,7 @@ struct HomeView: View {
 				}
 			}
 		}
-		.navigationTitle("home.nav_title")
+		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
 		.onAppear { presenter.refreshToday() }
 		.onChange(of: scenePhase) { _, phase in
