@@ -84,6 +84,7 @@
 		440F01AE1640F6337CE30561 /* RoomPlanTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8DF2626FD38C90DF90CD592 /* RoomPlanTransactionRepository.swift */; };
 		442F73ECB0833D811B7A5A15 /* ScheduleDaySummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7169DE26CFCF523DD6FC96FA /* ScheduleDaySummary.swift */; };
 		45DA2D98E2CF3A4E8A312388 /* OnboardingCompletedPresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 828427DA84E9D68884D1B5FD /* OnboardingCompletedPresenterTests.swift */; };
+		47FD714382EED21ECA4EF0B5 /* HomeActivityCardColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A063FB93DCD4C6EEB906BD8 /* HomeActivityCardColors.swift */; };
 		48668AC67D4AEE75279DAB5E /* OnbTaskSelectionPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A9D6F8AF1F5A0B35F8B91EC /* OnbTaskSelectionPresenter.swift */; };
 		4973A324FCA1405DA7E6E8BE /* SchedulingAllocationResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6197EE2F99B046159A537F2 /* SchedulingAllocationResult.swift */; };
 		49F3A5D7C2C42CB99A4CAB91 /* SkippedTaskEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 145E6F8B4B46C24198BE2F9F /* SkippedTaskEntity.swift */; };
@@ -214,6 +215,7 @@
 		A716F4A26BAD2184EE0D8C52 /* OnboardingCompletedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5024B74EAB262E0E4AF46E24 /* OnboardingCompletedView.swift */; };
 		A7387D9C5744C9A7DC98F1CA /* ScheduleFreshStartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A837302FCB535268E83AAFB /* ScheduleFreshStartView.swift */; };
 		A742C422242C715055B8F275 /* DevSettingsInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7B16005425E2A6063DA54F3 /* DevSettingsInteractor.swift */; };
+		A97E602FE836201D59682214 /* HomeActivityCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34FB5E45B2B5EEA783FB0E2A /* HomeActivityCardView.swift */; };
 		A9AFC6D2867E1EA10D13EFAC /* ActivityLogListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C0FCD90787AF38F4060F8E /* ActivityLogListView.swift */; };
 		AD9AB5747C208F1ACC3CF8B6 /* ScheduleActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB6AF35D4E715368427DBAC /* ScheduleActivityStore.swift */; };
 		ADE59EC02EE2292323CE8358 /* SwiftDataCompletionTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3452A87E698B5C576FCE8026 /* SwiftDataCompletionTransactionRepository.swift */; };
@@ -425,6 +427,7 @@
 		3452A87E698B5C576FCE8026 /* SwiftDataCompletionTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataCompletionTransactionRepository.swift; sourceTree = "<group>"; };
 		3477905ECC33DABDD1AA5DFB /* ScheduleFreshStartInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleFreshStartInteractor.swift; sourceTree = "<group>"; };
 		34E6D2D949078A62C4C95E81 /* CleaningScheduleCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CleaningScheduleCoordinatorTests.swift; sourceTree = "<group>"; };
+		34FB5E45B2B5EEA783FB0E2A /* HomeActivityCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityCardView.swift; sourceTree = "<group>"; };
 		35BAF7A454D86C6A97F4BF15 /* HomeActivityHeatmapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityHeatmapView.swift; sourceTree = "<group>"; };
 		35D2DE791C56B734F6A4075E /* CoreBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreBuilder.swift; sourceTree = "<group>"; };
 		3639E46956DA8FCF36F4368D /* SchedulingCompletionLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingCompletionLoader.swift; sourceTree = "<group>"; };
@@ -520,6 +523,7 @@
 		78A6903602F76F483F09159F /* SchedulingServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingServiceTests.swift; sourceTree = "<group>"; };
 		78D8476AF41A889E1E0EA066 /* Tags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tags.swift; sourceTree = "<group>"; };
 		79ABC8C62B23EDC507697F22 /* MockRoomRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRoomRepositoryTests.swift; sourceTree = "<group>"; };
+		7A063FB93DCD4C6EEB906BD8 /* HomeActivityCardColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityCardColors.swift; sourceTree = "<group>"; };
 		7CB13E24CABC15BE2FF5F9EB /* ScheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleView.swift; sourceTree = "<group>"; };
 		7CB6AF35D4E715368427DBAC /* ScheduleActivityStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleActivityStore.swift; sourceTree = "<group>"; };
 		7D58988A90F58EA268DD61C2 /* RoomsDetailsTaskCompletionInteractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsTaskCompletionInteractor.swift; sourceTree = "<group>"; };
@@ -1696,6 +1700,8 @@
 		FD55E5D4A0BB408704BA6DD9 /* Presentation */ = {
 			isa = PBXGroup;
 			children = (
+				7A063FB93DCD4C6EEB906BD8 /* HomeActivityCardColors.swift */,
+				34FB5E45B2B5EEA783FB0E2A /* HomeActivityCardView.swift */,
 				593019B52FA9FE15974FBE0E /* HomeActivityGridLayout.swift */,
 				35BAF7A454D86C6A97F4BF15 /* HomeActivityHeatmapView.swift */,
 				12613E9889F8D4B4FD3D5F31 /* HomeActivityMetric.swift */,
@@ -2036,6 +2042,8 @@
 				34A82987A704275C5331ACA7 /* FrequencySelectorOption.swift in Sources */,
 				33AC1BD8DA66C134FB9D822D /* GamificationService.swift in Sources */,
 				32053C83250BA3EBA31E9CA3 /* GamificationStats.swift in Sources */,
+				47FD714382EED21ECA4EF0B5 /* HomeActivityCardColors.swift in Sources */,
+				A97E602FE836201D59682214 /* HomeActivityCardView.swift in Sources */,
 				CC73027CA6CB874D26AA8770 /* HomeActivityGridLayout.swift in Sources */,
 				EB945C5BB5D429B489D3537E /* HomeActivityHeatmapView.swift in Sources */,
 				01EA911AF84FF004141E90D1 /* HomeActivityMetric.swift in Sources */,

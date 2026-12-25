@@ -16,12 +16,23 @@ struct HomeActivityView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var chartHeight = 120.0
 
+    private var cardColors: HomeActivityCardColors {
+        HomeActivityCardColors(colorScheme: colorScheme, contrast: colorSchemeContrast)
+    }
+
     // MARK: - Body
 
     var body: some View {
         HomeActivityGridLayout(singleColumn: dynamicTypeSize >= .xxxLarge) {
             ForEach(HomeActivityMetric.allCases, id: \.self) { metric in
-                card(metric)
+                HomeActivityCardView(
+                    metric: metric,
+                    summary: summary(for: metric),
+                    isExpanded: expandedMetric == metric,
+                    colors: cardColors,
+                    onToggle: { toggle(metric) },
+                    details: { details(for: metric) }
+                )
                     .layoutValue(
                         key: HomeActivityGridLayout.FullWidth.self,
                         value: metric.isFullWidth || expandedMetric == metric
@@ -30,62 +41,6 @@ struct HomeActivityView: View {
             }
         }
         .padding(.vertical, 6)
-    }
-
-    // MARK: - Cards
-
-    private func card(_ metric: HomeActivityMetric) -> some View {
-        let appearance = metric.appearance
-        let foregroundAccent = accentInk(appearance.color)
-        let isExpanded = expandedMetric == metric
-        let shape = RoundedRectangle(cornerRadius: 14)
-        return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                toggle(metric)
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Image(systemName: appearance.icon)
-                            .foregroundStyle(foregroundAccent)
-                        Spacer()
-                        Image(systemName: "chevron.down")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(secondaryInk)
-                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    }
-                    .accessibilityHidden(true)
-                    Text(appearance.title)
-                        .font(.subheadline)
-                        .foregroundStyle(secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    summary(for: metric)
-                        .font(metric == .mostCompleted ? .headline : .title3.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(primaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(12)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityValue(isExpanded ? Text("home.activity.expanded") : Text("home.activity.collapsed"))
-
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 10) {
-                    Divider()
-                    details(for: metric)
-                }
-                .font(.subheadline)
-                .foregroundStyle(primaryInk, secondaryInk)
-                .padding([.horizontal, .bottom], 12)
-                .transition(.opacity)
-            }
-        }
-        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background { cardSurface(appearance.color) }
-        .clipShape(shape)
     }
 
     private func toggle(_ metric: HomeActivityMetric) {
@@ -181,7 +136,7 @@ struct HomeActivityView: View {
                     x: .value(String(localized: "home.activity.date_axis"), bucket.date, unit: unit),
                     y: .value(String(localized: "home.activity.completed_tasks"), bucket.completed)
                 )
-                .foregroundStyle(accentInk(unit == .month ? .indigo : .blue))
+                .foregroundStyle(cardColors.accentInk(unit == .month ? .indigo : .blue))
             }
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) {
@@ -232,33 +187,6 @@ struct HomeActivityView: View {
                 format: Date.IntervalFormatStyle(date: .abbreviated, time: .omitted)
             )
         }
-    }
-}
-
-// MARK: - Card Colors
-
-private extension HomeActivityView {
-    var secondaryInk: Color {
-        guard colorScheme == .light else { return Color(uiColor: .secondaryLabel) }
-        return .primary.opacity(colorSchemeContrast == .increased ? 0.94 : 0.64)
-    }
-
-    var primaryInk: Color {
-        guard colorScheme == .light, colorSchemeContrast != .increased else { return .primary }
-        return .primary.opacity(0.78)
-    }
-
-    func cardSurface(_ color: Color) -> some View {
-        let base = Color(uiColor: .secondarySystemGroupedBackground)
-        let surface = colorScheme == .light ? base.mix(with: Color(uiColor: .systemGray5), by: 0.55) : base
-        return surface
-            .overlay(color.opacity(colorScheme == .light ? 0.13 : 0.10))
-            .allowsHitTesting(false)
-    }
-
-    func accentInk(_ color: Color) -> Color {
-        guard colorScheme == .light else { return color }
-        return color.mix(with: .gray, by: 0.20).mix(with: .black, by: 0.28)
     }
 }
 
