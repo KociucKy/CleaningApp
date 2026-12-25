@@ -130,6 +130,23 @@ final class HomeViewPresenter {
 		refreshAfterSavedChange(today: date)
 	}
 
+	func onSkipTaskTapped(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+		guard calendar.isDate(today, inSameDayAs: date) else {
+			refreshToday(today: date)
+			return
+		}
+		guard !row.isCompleted, todayScheduledTaskRows.contains(row) else { return }
+
+		do {
+			_ = try interactor.skipScheduledTask(id: row.id, skippedAt: date, dailyLimit: interactor.dailyScheduleLimit())
+			refreshAfterSavedChange(today: date)
+		} catch CleaningScheduleCoordinatorError.inconsistentSkipHistory {
+			router.showError(message: String(localized: "schedule.error.inconsistent_skip"))
+		} catch {
+			router.showError(message: String(localized: "schedule.error.skip"))
+		}
+	}
+
 	// MARK: - Private
 
 	private func refreshAfterSavedChange(today: Date) {

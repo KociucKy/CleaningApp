@@ -268,6 +268,42 @@ struct ScheduleFreshnessTests {
     }
 
     @Test(arguments: [false, true])
+    func homeSkipFindsTheNextAvailableDayAndCanBeUndone(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let today = try fixture.date(20)
+        let tomorrow = try fixture.date(21)
+        let nextAvailableDay = try fixture.date(22)
+        let original = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(original)
+        let blocker = RoomTask(name: "Blocker", roomId: fixture.task.roomId, frequency: .daily,
+                               estimatedDuration: .thirtyMinutes, createdAt: today)
+        try fixture.tasks.save(blocker)
+        try fixture.scheduled.save(ScheduledTask(taskId: blocker.id, scheduledDate: tomorrow))
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let row = try #require(presenter.todayScheduledTaskRows.first { $0.id == original.id })
+
+        presenter.onSkipTaskTapped(row, at: today)
+
+        #expect(presenter.todayScheduledTaskRows.isEmpty)
+        #expect(presenter.completedTaskCount == 0)
+        #expect(presenter.todayEstimatedMinutes == 0)
+        #expect(try fixture.scheduled.fetchSingle(for: original.id)?.status == .skipped)
+        #expect(try fixture.scheduled.fetchSuccessors(for: original.id).map(\.scheduledDate) == [nextAvailableDay])
+        #expect(try fixture.skipped.fetchAll().map(\.scheduledTaskId) == [original.id])
+        #expect(router.messages.isEmpty)
+
+        try fixture.coordinator.undoSkip(scheduledTaskId: original.id, restoredAt: today)
+        presenter.refreshToday(today: today)
+
+        #expect(presenter.todayScheduledTaskRows.contains(row))
+        #expect(try fixture.scheduled.fetchSuccessors(for: original.id).map(\.status) == [.cancelled])
+    }
+
+    @Test(arguments: [false, true])
     func newWeekIsGeneratedOnHomeWithoutOpeningSchedule(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
         let sunday = try fixture.date(25)
@@ -418,6 +454,9 @@ struct ScheduleFreshnessTests {
         func rescheduleScheduledTask(id: UUID, for scheduledDate: Date, rescheduledAt: Date) throws {
             try fixture.coordinator.reschedule(scheduledTaskId: id, for: scheduledDate,
                                                rescheduledAt: rescheduledAt, dailyLimit: dailyScheduleLimit())
+        }
+        func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
+            try fixture.coordinator.skip(scheduledTaskId: id, skippedAt: skippedAt, dailyLimit: dailyLimit)
         }
         func dailyScheduleLimit() throws -> Int { 30 }
     }

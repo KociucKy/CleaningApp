@@ -49,6 +49,10 @@ struct HomeView: View {
 								presenter.onMoveToTomorrowTapped(row)
 							}
 							.tint(.accentColor)
+							Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
+								presenter.onSkipTaskTapped(row)
+							}
+							.tint(.orange)
 						}
 					}
 				}
