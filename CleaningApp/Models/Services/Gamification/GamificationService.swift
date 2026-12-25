@@ -15,40 +15,17 @@ enum GamificationService {
     ) -> GamificationStats {
         let today = calendar.startOfDay(for: now)
         let history = completions.filter { $0.completedAt <= now }
-        var completionsByDay: [Date: Int] = [:]
-        for completion in history {
-            completionsByDay[calendar.startOfDay(for: completion.completedAt), default: 0] += 1
-        }
-
+        let completionsByDay = completionCounts(in: history, calendar: calendar)
+        let remainingByDay = remainingCounts(in: schedule, calendar: calendar)
         let streaks = streaks(for: completionsByDay, today: today, calendar: calendar)
-        let remainingByDay = schedule.entries.reduce(into: [Date: Int]()) { counts, entry in
-            if entry.status == .planned {
-                counts[calendar.startOfDay(for: entry.date), default: 0] += 1
-            }
-        }
-        let week = (0 ..< 7).compactMap { offset -> GamificationStats.Weekday? in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: schedule.week.start),
-                  date < schedule.week.end else { return nil }
-            let day = calendar.startOfDay(for: date)
-            return GamificationStats.Weekday(
-                date: day, completed: completionsByDay[day, default: 0], remaining: remainingByDay[day, default: 0]
-            )
-        }
-        let activityStart = calendar.date(
-            byAdding: .weekOfYear, value: 1 - activityWeekCount, to: schedule.week.start
-        ) ?? schedule.week.start
-        var activityData: [Date: Int] = [:]
-        for offset in 0 ..< activityWeekCount * 7 {
-            guard let date = calendar.date(byAdding: .day, value: offset, to: activityStart) else { continue }
-            let day = calendar.startOfDay(for: date)
-            if day > today { break }
-            activityData[day] = completionsByDay[day, default: 0]
-        }
 
         return GamificationStats(
             activeStreak: streaks.current,
             recordStreak: streaks.longest,
-            week: week,
+            week: weekdays(
+                in: schedule.week, completionsByDay: completionsByDay,
+                remainingByDay: remainingByDay, calendar: calendar
+            ),
             month: period(
                 .month, groupedBy: .day, completionsByDay: completionsByDay, today: today, calendar: calendar
             ),
@@ -56,11 +33,56 @@ enum GamificationService {
                 .year, groupedBy: .month, completionsByDay: completionsByDay, today: today, calendar: calendar
             ),
             mostCompletedTasks: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID),
-            activityData: activityData
+            activityData: activityData(
+                weekStart: schedule.week.start, today: today, completionsByDay: completionsByDay, calendar: calendar
+            )
         )
     }
 
     // MARK: - Private
+
+    private static func completionCounts(in history: [CompletedTask], calendar: Calendar) -> [Date: Int] {
+        history.reduce(into: [:]) { counts, completion in
+            counts[calendar.startOfDay(for: completion.completedAt), default: 0] += 1
+        }
+    }
+
+    private static func remainingCounts(in schedule: ScheduleReadSnapshot, calendar: Calendar) -> [Date: Int] {
+        schedule.entries.reduce(into: [:]) { counts, entry in
+            if entry.status == .planned {
+                counts[calendar.startOfDay(for: entry.date), default: 0] += 1
+            }
+        }
+    }
+
+    private static func weekdays(
+        in week: DateInterval, completionsByDay: [Date: Int], remainingByDay: [Date: Int], calendar: Calendar
+    ) -> [GamificationStats.Weekday] {
+        (0 ..< 7).compactMap { offset -> GamificationStats.Weekday? in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: week.start),
+                  date < week.end else { return nil }
+            let day = calendar.startOfDay(for: date)
+            return GamificationStats.Weekday(
+                date: day, completed: completionsByDay[day, default: 0], remaining: remainingByDay[day, default: 0]
+            )
+        }
+    }
+
+    private static func activityData(
+        weekStart: Date, today: Date, completionsByDay: [Date: Int], calendar: Calendar
+    ) -> [Date: Int] {
+        let activityStart = calendar.date(
+            byAdding: .weekOfYear, value: 1 - activityWeekCount, to: weekStart
+        ) ?? weekStart
+        var data: [Date: Int] = [:]
+        for offset in 0 ..< activityWeekCount * 7 {
+            guard let date = calendar.date(byAdding: .day, value: offset, to: activityStart) else { continue }
+            let day = calendar.startOfDay(for: date)
+            if day > today { break }
+            data[day] = completionsByDay[day, default: 0]
+        }
+        return data
+    }
 
     private static func streaks(
         for counts: [Date: Int], today: Date, calendar: Calendar

@@ -73,8 +73,8 @@ struct HomeView: View {
 			if let stats = presenter.gamificationStats {
 				Section("home.activity.summary_title") {
 					HomeActivityView(stats: stats)
+						.removeListRowFormatting()
 				}
-				.removeListRowFormatting()
 			}
 		}
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
