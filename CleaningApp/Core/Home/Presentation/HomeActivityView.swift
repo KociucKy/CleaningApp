@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 import FulhamKit
 
@@ -14,7 +13,6 @@ struct HomeActivityView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .body) private var chartHeight = 120.0
 
     private var cardColors: HomeActivityCardColors {
         HomeActivityCardColors(colorScheme: colorScheme, contrast: colorSchemeContrast)
@@ -31,7 +29,7 @@ struct HomeActivityView: View {
                     isExpanded: expandedMetric == metric,
                     colors: cardColors,
                     onToggle: { toggle(metric) },
-                    details: { details(for: metric) }
+                    details: { HomeActivityDetailsView(metric: metric, stats: stats, colors: cardColors) }
                 )
                     .layoutValue(
                         key: HomeActivityGridLayout.FullWidth.self,
@@ -68,124 +66,7 @@ struct HomeActivityView: View {
         case .year:
             Text("\(stats.year.completed) completed")
         case .mostCompleted:
-            stats.mostCompletedTasks.first.map(taskName) ?? Text("home.activity.no_completions")
-        }
-    }
-
-    // MARK: - Details
-
-    @ViewBuilder
-    private func details(for metric: HomeActivityMetric) -> some View {
-        switch metric {
-        case .currentStreak:
-            streakDetails(stats.activeStreak, emptyMessage: "home.activity.start_streak")
-        case .longestStreak:
-            streakDetails(stats.recordStreak, emptyMessage: "home.activity.no_streak_record")
-        case .week:
-            weeklyDetails
-        case .month:
-            periodDetails(stats.month, unit: .day)
-        case .year:
-            periodDetails(stats.year, unit: .month)
-        case .mostCompleted:
-            rankedTasks
-        }
-    }
-
-    @ViewBuilder
-    private func streakDetails(_ streak: GamificationStats.Streak?, emptyMessage: LocalizedStringKey) -> some View {
-        if let streak {
-            dateRange(streak.dates)
-                .fontWeight(.medium)
-            LabeledContent("home.activity.completed_tasks", value: streak.completed.formatted())
-        } else {
-            Text(emptyMessage)
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var weeklyDetails: some View {
-        if let first = stats.week.first, let last = stats.week.last {
-            dateRange(first.date ... last.date)
-                .fontWeight(.medium)
-        }
-        if stats.totalTasksThisWeek > 0 {
-            LabeledContent("home.activity.remaining", value: stats.remainingTasksThisWeek.formatted())
-            ForEach(stats.week, id: \.date) { day in
-                LabeledContent {
-                    if day.total > 0 {
-                        Text("\(day.completed) of \(day.total) completed")
-                            .monospacedDigit()
-                    } else {
-                        Text("home.activity.no_weekly_tasks")
-                    }
-                } label: {
-                    Text(day.date, format: .dateTime.weekday(.abbreviated))
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func periodDetails(_ period: GamificationStats.Period, unit: Calendar.Component) -> some View {
-        if period.completed > 0 {
-            LabeledContent("home.activity.active_days", value: period.activeDays.formatted())
-            Chart(period.buckets, id: \.date) { bucket in
-                BarMark(
-                    x: .value(String(localized: "home.activity.date_axis"), bucket.date, unit: unit),
-                    y: .value(String(localized: "home.activity.completed_tasks"), bucket.completed)
-                )
-                .foregroundStyle(cardColors.accentInk(unit == .month ? .indigo : .blue))
-            }
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 5)) {
-                    AxisValueLabel(format: unit == .month ? .dateTime.month(.abbreviated) : .dateTime.day())
-                }
-            }
-            .frame(height: chartHeight)
-        } else {
-            Text("home.activity.no_period_completions")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    @ViewBuilder
-    private var rankedTasks: some View {
-        if let leader = stats.mostCompletedTasks.first {
-            Text("home.activity.all_time")
-                .fontWeight(.medium)
-            ForEach(stats.mostCompletedTasks, id: \.id) { task in
-                LabeledContent {
-                    Text(task.completed, format: .number)
-                        .monospacedDigit()
-                } label: {
-                    taskName(task)
-                }
-            }
-            LabeledContent {
-                Text(leader.lastCompletedAt, format: .dateTime.month(.abbreviated).day().year())
-            } label: {
-                Text("home.activity.last_completed")
-            }
-        } else {
-            Text("home.activity.no_period_completions")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func taskName(_ task: GamificationStats.RankedTask) -> Text {
-        task.name.map { Text(verbatim: $0) } ?? Text("home.activity.unknown_task")
-    }
-
-    private func dateRange(_ range: ClosedRange<Date>) -> Text {
-        if range.lowerBound == range.upperBound {
-            Text(range.lowerBound, format: .dateTime.month(.abbreviated).day().year())
-        } else {
-            Text(
-                range.lowerBound ..< range.upperBound,
-                format: Date.IntervalFormatStyle(date: .abbreviated, time: .omitted)
-            )
+            stats.mostCompletedTasks.first.map(HomeActivityText.taskName) ?? Text("home.activity.no_completions")
         }
     }
 }
