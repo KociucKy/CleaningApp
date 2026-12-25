@@ -24,6 +24,7 @@ struct HomeActivityGridLayout: Layout {
 
     // MARK: - Layout
 
+    // Layout requirements are nonisolated, even when the layout type is main-actor isolated.
     nonisolated func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache _: inout Void) -> CGSize {
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil }
             ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max()

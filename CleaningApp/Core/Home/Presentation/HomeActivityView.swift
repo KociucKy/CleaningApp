@@ -6,42 +6,10 @@ import FulhamKit
 
 @MainActor
 struct HomeActivityView: View {
-    // MARK: - Types
-
-    @MainActor
-    private enum Metric: CaseIterable {
-        case currentStreak
-        case longestStreak
-        case week
-        case month
-        case year
-        case mostCompleted
-
-        var appearance: Appearance {
-            switch self {
-            case .currentStreak: .init(title: "home.activity.current_streak", icon: "flame.fill", color: .orange)
-            case .longestStreak: .init(title: "home.activity.longest_streak", icon: "medal.fill", color: .teal)
-            case .week: .init(title: "home.activity.this_week", icon: "calendar", color: .accentColor)
-            case .month: .init(title: "home.activity.this_month", icon: "calendar", color: .blue)
-            case .year: .init(title: "home.activity.this_year", icon: "chart.bar.xaxis", color: .indigo)
-            case .mostCompleted: .init(title: "home.activity.most_completed", icon: "star.fill", color: .brown)
-            }
-        }
-
-        var isFullWidth: Bool { self == .week || self == .mostCompleted }
-    }
-
-    @MainActor
-    private struct Appearance {
-        let title: LocalizedStringKey
-        let icon: String
-        let color: Color
-    }
-
     // MARK: - Properties
 
     let stats: GamificationStats
-    @State private var expandedMetric: Metric?
+    @State private var expandedMetric: HomeActivityMetric?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
@@ -52,7 +20,7 @@ struct HomeActivityView: View {
 
     var body: some View {
         HomeActivityGridLayout(singleColumn: dynamicTypeSize >= .xxxLarge) {
-            ForEach(Metric.allCases, id: \.self) { metric in
+            ForEach(HomeActivityMetric.allCases, id: \.self) { metric in
                 card(metric)
                     .layoutValue(
                         key: HomeActivityGridLayout.FullWidth.self,
@@ -66,7 +34,7 @@ struct HomeActivityView: View {
 
     // MARK: - Cards
 
-    private func card(_ metric: Metric) -> some View {
+    private func card(_ metric: HomeActivityMetric) -> some View {
         let appearance = metric.appearance
         let foregroundAccent = accentInk(appearance.color)
         let isExpanded = expandedMetric == metric
@@ -120,7 +88,7 @@ struct HomeActivityView: View {
         .clipShape(shape)
     }
 
-    private func toggle(_ metric: Metric) {
+    private func toggle(_ metric: HomeActivityMetric) {
         var transaction = Transaction(animation: reduceMotion ? nil : .smooth(duration: 0.35))
         transaction.disablesAnimations = reduceMotion
         withTransaction(transaction) {
@@ -128,7 +96,7 @@ struct HomeActivityView: View {
         }
     }
 
-    private func summary(for metric: Metric) -> Text {
+    private func summary(for metric: HomeActivityMetric) -> Text {
         switch metric {
         case .currentStreak:
             Text("\(stats.currentStreak) days")
@@ -152,7 +120,7 @@ struct HomeActivityView: View {
     // MARK: - Details
 
     @ViewBuilder
-    private func details(for metric: Metric) -> some View {
+    private func details(for metric: HomeActivityMetric) -> some View {
         switch metric {
         case .currentStreak:
             streakDetails(stats.activeStreak, emptyMessage: "home.activity.start_streak")
