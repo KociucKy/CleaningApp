@@ -11,4 +11,5 @@ struct ScheduleReadSnapshot {
     let week: DateInterval
     let hasUpcomingPlannedTasks: Bool
     let hasConfiguredTasks: Bool
+    let taskNamesByID: [UUID: String]
 }

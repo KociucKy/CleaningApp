@@ -39,6 +39,16 @@
         }
       }
     },
+    "%lld completed" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonano %lld"
+          }
+        }
+      }
+    },
     "%lld days" : {
       "localizations" : {
         "en" : {
@@ -1686,6 +1696,70 @@
         }
       }
     },
+    "home.activity.active_days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active days"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywne dni"
+          }
+        }
+      }
+    },
+    "home.activity.all_time" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All-time completions"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonania od początku"
+          }
+        }
+      }
+    },
+    "home.activity.collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwinięte"
+          }
+        }
+      }
+    },
+    "home.activity.completed_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed tasks"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończone zadania"
+          }
+        }
+      }
+    },
     "home.activity.current_streak" : {
       "localizations" : {
         "en" : {
@@ -1698,6 +1772,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Obecna seria"
+          }
+        }
+      }
+    },
+    "home.activity.date_axis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
+    "home.activity.expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozwinięte"
+          }
+        }
+      }
+    },
+    "home.activity.last_completed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last completed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnie wykonanie"
           }
         }
       }
@@ -1766,6 +1888,70 @@
         }
       }
     },
+    "home.activity.most_completed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most completed task"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najczęściej wykonywane zadanie"
+          }
+        }
+      }
+    },
+    "home.activity.no_completions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No completions yet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wykonanych zadań"
+          }
+        }
+      }
+    },
+    "home.activity.no_period_completions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tasks completed in this period."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wykonanych zadań w tym okresie."
+          }
+        }
+      }
+    },
+    "home.activity.no_streak_record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first completed task will set a record."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsze wykonane zadanie ustanowi rekord."
+          }
+        }
+      }
+    },
     "home.activity.no_weekly_tasks" : {
       "localizations" : {
         "en" : {
@@ -1782,6 +1968,70 @@
         }
       }
     },
+    "home.activity.remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks left"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozostałe zadania"
+          }
+        }
+      }
+    },
+    "home.activity.start_streak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete a task today to start a streak."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonaj dziś zadanie, aby rozpocząć serię."
+          }
+        }
+      }
+    },
+    "home.activity.summary_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaks and stats"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie i statystyki"
+          }
+        }
+      }
+    },
+    "home.activity.this_month" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym miesiącu"
+          }
+        }
+      }
+    },
     "home.activity.this_week" : {
       "localizations" : {
         "en" : {
@@ -1794,6 +2044,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "W tym tygodniu"
+          }
+        }
+      }
+    },
+    "home.activity.this_year" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This year"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym roku"
           }
         }
       }
@@ -1826,6 +2092,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nie udało się wczytać aktywności."
+          }
+        }
+      }
+    },
+    "home.activity.unknown_task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown task"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznane zadanie"
           }
         }
       }

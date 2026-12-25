@@ -141,7 +141,8 @@ final class ScheduleReadService {
             entries: entries,
             week: week,
             hasUpcomingPlannedTasks: hasUpcoming,
-            hasConfiguredTasks: tasks.contains { roomsByID[$0.roomId] != nil }
+            hasConfiguredTasks: tasks.contains { roomsByID[$0.roomId] != nil },
+            taskNamesByID: tasksByID.mapValues(\.name)
         )
     }
 }

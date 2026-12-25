@@ -1,70 +1,264 @@
+import Charts
 import SwiftUI
 
 // MARK: - HomeActivityView
 
 @MainActor
 struct HomeActivityView: View {
+    // MARK: - Types
+
+    @MainActor
+    private enum Metric: CaseIterable {
+        case currentStreak
+        case longestStreak
+        case week
+        case month
+        case year
+        case mostCompleted
+
+        var appearance: Appearance {
+            switch self {
+            case .currentStreak: .init(title: "home.activity.current_streak", icon: "flame.fill", color: .orange)
+            case .longestStreak: .init(title: "home.activity.longest_streak", icon: "medal.fill", color: .teal)
+            case .week: .init(title: "home.activity.this_week", icon: "calendar", color: .accentColor)
+            case .month: .init(title: "home.activity.this_month", icon: "calendar", color: .blue)
+            case .year: .init(title: "home.activity.this_year", icon: "chart.bar.xaxis", color: .indigo)
+            case .mostCompleted: .init(title: "home.activity.most_completed", icon: "star.fill", color: .brown)
+            }
+        }
+
+        var isFullWidth: Bool { self == .week || self == .mostCompleted }
+    }
+
+    @MainActor
+    private struct Appearance {
+        let title: LocalizedStringKey
+        let icon: String
+        let color: Color
+    }
+
     // MARK: - Properties
 
     let stats: GamificationStats
+    @State private var expandedMetric: Metric?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var chartHeight = 120.0
 
     // MARK: - Body
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            streakSummary
-            Divider()
-            LabeledContent {
-                if stats.totalTasksThisWeek > 0 {
-                    Text("\(stats.tasksThisWeek) of \(stats.totalTasksThisWeek) completed")
-                        .monospacedDigit()
-                } else {
-                    Text("home.activity.no_weekly_tasks")
-                }
-            } label: {
-                Text("home.activity.this_week")
-                    .fontWeight(.medium)
+        HomeActivityGridLayout(singleColumn: dynamicTypeSize >= .xxxLarge) {
+            ForEach(Metric.allCases, id: \.self) { metric in
+                card(metric)
+                    .layoutValue(
+                        key: HomeActivityGridLayout.FullWidth.self,
+                        value: metric.isFullWidth || expandedMetric == metric
+                    )
+                    .zIndex(expandedMetric == metric ? 1 : 0)
             }
-            HomeActivityHeatmapView(activityData: stats.activityData)
         }
         .padding(.vertical, 6)
     }
 
-    // MARK: - Views
+    // MARK: - Cards
 
-    private var streakSummary: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-        return layout {
-            VStack(alignment: .leading, spacing: 4) {
-                Label {
-                    Text("home.activity.current_streak")
-                } icon: {
-                    Image(systemName: "flame.fill")
-                        .foregroundStyle(.orange)
+    private func card(_ metric: Metric) -> some View {
+        let appearance = metric.appearance
+        let isExpanded = expandedMetric == metric
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                toggle(metric)
+            } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Image(systemName: appearance.icon)
+                            .foregroundStyle(appearance.color)
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                    }
+                    .accessibilityHidden(true)
+                    Text(appearance.title)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    summary(for: metric)
+                        .font(metric == .mostCompleted ? .headline : .title3.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(12)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(isExpanded ? Text("home.activity.expanded") : Text("home.activity.collapsed"))
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    Divider()
+                    details(for: metric)
                 }
                 .font(.subheadline)
+                .padding([.horizontal, .bottom], 12)
+                .transition(.opacity)
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            Color(uiColor: .secondarySystemGroupedBackground).overlay(appearance.color.opacity(0.10))
+        }
+        .clipShape(.rect(cornerRadius: 14))
+    }
+
+    private func toggle(_ metric: Metric) {
+        var transaction = Transaction(animation: reduceMotion ? nil : .smooth(duration: 0.35))
+        transaction.disablesAnimations = reduceMotion
+        withTransaction(transaction) {
+            expandedMetric = expandedMetric == metric ? nil : metric
+        }
+    }
+
+    private func summary(for metric: Metric) -> Text {
+        switch metric {
+        case .currentStreak:
+            Text("\(stats.currentStreak) days")
+        case .longestStreak:
+            Text("\(stats.longestStreak) days")
+        case .week:
+            if stats.totalTasksThisWeek > 0 {
+                Text("\(stats.tasksThisWeek) of \(stats.totalTasksThisWeek) completed")
+            } else {
+                Text("home.activity.no_weekly_tasks")
+            }
+        case .month:
+            Text("\(stats.month.completed) completed")
+        case .year:
+            Text("\(stats.year.completed) completed")
+        case .mostCompleted:
+            stats.mostCompletedTasks.first.map(taskName) ?? Text("home.activity.no_completions")
+        }
+    }
+
+    // MARK: - Details
+
+    @ViewBuilder
+    private func details(for metric: Metric) -> some View {
+        switch metric {
+        case .currentStreak:
+            streakDetails(stats.activeStreak, emptyMessage: "home.activity.start_streak")
+        case .longestStreak:
+            streakDetails(stats.recordStreak, emptyMessage: "home.activity.no_streak_record")
+        case .week:
+            weeklyDetails
+        case .month:
+            periodDetails(stats.month, unit: .day)
+        case .year:
+            periodDetails(stats.year, unit: .month)
+        case .mostCompleted:
+            rankedTasks
+        }
+    }
+
+    @ViewBuilder
+    private func streakDetails(_ streak: GamificationStats.Streak?, emptyMessage: LocalizedStringKey) -> some View {
+        if let streak {
+            dateRange(streak.dates)
+                .fontWeight(.medium)
+            LabeledContent("home.activity.completed_tasks", value: streak.completed.formatted())
+        } else {
+            Text(emptyMessage)
                 .foregroundStyle(.secondary)
+        }
+    }
 
-                Text("\(stats.currentStreak) days")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
+    @ViewBuilder
+    private var weeklyDetails: some View {
+        if let first = stats.week.first, let last = stats.week.last {
+            dateRange(first.date ... last.date)
+                .fontWeight(.medium)
+        }
+        if stats.totalTasksThisWeek > 0 {
+            LabeledContent("home.activity.remaining", value: stats.remainingTasksThisWeek.formatted())
+            ForEach(stats.week, id: \.date) { day in
+                LabeledContent {
+                    if day.total > 0 {
+                        Text("\(day.completed) of \(day.total) completed")
+                            .monospacedDigit()
+                    } else {
+                        Text("home.activity.no_weekly_tasks")
+                    }
+                } label: {
+                    Text(day.date, format: .dateTime.weekday(.abbreviated))
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("home.activity.longest_streak")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Text("\(stats.longestStreak) days")
-                    .font(.title3.weight(.semibold))
-                    .monospacedDigit()
+    @ViewBuilder
+    private func periodDetails(_ period: GamificationStats.Period, unit: Calendar.Component) -> some View {
+        if period.completed > 0 {
+            LabeledContent("home.activity.active_days", value: period.activeDays.formatted())
+            Chart(period.buckets, id: \.date) { bucket in
+                BarMark(
+                    x: .value(String(localized: "home.activity.date_axis"), bucket.date, unit: unit),
+                    y: .value(String(localized: "home.activity.completed_tasks"), bucket.completed)
+                )
+                .foregroundStyle(unit == .month ? Color.indigo : Color.blue)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 5)) {
+                    AxisValueLabel(format: unit == .month ? .dateTime.month(.abbreviated) : .dateTime.day())
+                }
+            }
+            .frame(height: chartHeight)
+        } else {
+            Text("home.activity.no_period_completions")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder
+    private var rankedTasks: some View {
+        if let leader = stats.mostCompletedTasks.first {
+            Text("home.activity.all_time")
+                .fontWeight(.medium)
+            ForEach(stats.mostCompletedTasks, id: \.id) { task in
+                LabeledContent {
+                    Text(task.completed, format: .number)
+                        .monospacedDigit()
+                } label: {
+                    taskName(task)
+                }
+            }
+            LabeledContent {
+                Text(leader.lastCompletedAt, format: .dateTime.month(.abbreviated).day().year())
+            } label: {
+                Text("home.activity.last_completed")
+            }
+        } else {
+            Text("home.activity.no_period_completions")
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func taskName(_ task: GamificationStats.RankedTask) -> Text {
+        task.name.map { Text(verbatim: $0) } ?? Text("home.activity.unknown_task")
+    }
+
+    private func dateRange(_ range: ClosedRange<Date>) -> Text {
+        if range.lowerBound == range.upperBound {
+            Text(range.lowerBound, format: .dateTime.month(.abbreviated).day().year())
+        } else {
+            Text(
+                range.lowerBound ..< range.upperBound,
+                format: Date.IntervalFormatStyle(date: .abbreviated, time: .omitted)
+            )
         }
     }
 }
@@ -73,17 +267,33 @@ struct HomeActivityView: View {
 
 #Preview("Activity") {
     let calendar = Calendar.current
-    let today = calendar.startOfDay(for: .now)
-    let remainingDaysThisWeek = (8 - calendar.component(.weekday, from: today)) % 7
-    let activityData = Dictionary(uniqueKeysWithValues: (0 ..< (84 - remainingDaysThisWeek)).compactMap { offset in
-        calendar.date(byAdding: .day, value: -offset, to: today).map { ($0, offset % 5) }
-    })
+    let now = Date()
+    let today = calendar.startOfDay(for: now)
+    let room = Room(name: "Kitchen", kind: .kitchen)
+    let tasks = ["Wipe counters", "Sweep kitchen", "Clean sink"].map {
+        RoomTask(name: $0, roomId: room.id, frequency: .daily, estimatedDuration: .fiveMinutes)
+    }
+    let history = (0 ..< 365).compactMap { offset -> CompletedTask? in
+        guard offset < 5 || (15 ... 28).contains(offset) || offset.isMultiple(of: 3),
+              let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+        let task = tasks[offset % tasks.count]
+        return CompletedTask(taskId: task.id, taskName: task.name, completedAt: day)
+    }
+    let snapshot = try? ScheduleReadService.makeSnapshot(input: .init(
+        today: now, calendar: calendar, rooms: [room], tasks: tasks, occurrences: [], completions: history
+    ))
     return List {
-        Section("home.activity.title") {
-            HomeActivityView(stats: GamificationStats(
-                currentStreak: 5, longestStreak: 14, tasksThisWeek: 12, totalTasksThisWeek: 18,
-                activityData: activityData
-            ))
+        if let snapshot {
+            let stats = GamificationService.makeStats(
+                completions: history, schedule: snapshot, now: now, calendar: calendar
+            )
+            Section("home.activity.summary_title") {
+                HomeActivityView(stats: stats)
+            }
+            Section("home.activity.title") {
+                HomeActivityHeatmapView(activityData: stats.activityData)
+                    .padding(.vertical, 6)
+            }
         }
     }
 }

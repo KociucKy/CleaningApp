@@ -53,9 +53,15 @@ struct HomeView: View {
 				}
 			}
 
+			if let stats = presenter.gamificationStats {
+				Section("home.activity.summary_title") {
+					HomeActivityView(stats: stats)
+				}
+			}
 			Section("home.activity.title") {
 				if let stats = presenter.gamificationStats {
-					HomeActivityView(stats: stats)
+					HomeActivityHeatmapView(activityData: stats.activityData)
+						.padding(.vertical, 6)
 				} else if presenter.isActivityUnavailable {
 					Text("home.activity.unavailable")
 						.foregroundStyle(.secondary)
