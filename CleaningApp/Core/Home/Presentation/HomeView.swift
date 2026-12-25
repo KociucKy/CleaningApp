@@ -1,51 +1,107 @@
 import NavigationKit
 import SwiftUI
+import FulhamKit
 
+// MARK: - HomeView
+
+@MainActor
 struct HomeView: View {
 	// MARK: - Properties
 
-	@State var presenter: HomeViewPresenter
+	@State private var presenter: HomeViewPresenter
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.tabBarSelection) private var selectedTab
+	@Environment(\.tabBarSelectionBinding) private var tabBarSelectionBinding
+
+	// MARK: - Init
+
+	init(presenter: HomeViewPresenter) {
+		_presenter = State(initialValue: presenter)
+	}
 
 	// MARK: - Body
 
 	var body: some View {
 		List {
-			Section {
-				Text(String.localizedStringWithFormat(String(localized: "home.rooms_count"), Int64(presenter.rooms.count)))
-				Text("Tasks: \(presenter.tasks.count)")
-			}
-
-			Section("Scheduled") {
-				ForEach(presenter.plannedScheduledTaskRows) { row in
-					HomeScheduledTaskRowView(row: row)
+			if !presenter.todayScheduledTaskRows.isEmpty {
+				Section("home.progress.title") {
+					VStack(alignment: .leading, spacing: 12) {
+						progressSummary(total: presenter.todayScheduledTaskRows.count)
+						Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
+							.font(.subheadline)
+							.foregroundStyle(.secondary)
+					}
+					.padding(.vertical, 4)
 				}
 			}
 
-			Section("Backlog") {
-				ForEach(presenter.backlogScheduledTaskRows) { row in
-					HomeScheduledTaskRowView(row: row)
+			Section("home.tasks.title") {
+				if let emptyState = presenter.emptyState {
+					emptyStateView(emptyState)
+				}
+				ForEach(presenter.todayScheduledTaskRows) { row in
+					HomeScheduledTaskRowView(row: row) {
+						presenter.onCompletionToggled(row)
+					}
+					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+						if !row.isCompleted {
+							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
+								presenter.onMoveToTomorrowTapped(row)
+							}
+							.tint(.accentColor)
+							Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
+								presenter.onSkipTaskTapped(row)
+							}
+							.tint(.orange)
+						}
+					}
+				}
+			}
+
+			Section("home.activity.title") {
+				if let stats = presenter.gamificationStats {
+					HomeActivityHeatmapView(activityData: stats.activityData)
+						.padding(.vertical, 6)
+				} else if presenter.isActivityUnavailable {
+					Text("home.activity.unavailable")
+						.foregroundStyle(.secondary)
+				} else {
+					ProgressView()
+				}
+			}
+
+			if let stats = presenter.gamificationStats {
+				Section("home.activity.summary_title") {
+					HomeActivityView(stats: stats)
+						.removeListRowFormatting()
 				}
 			}
 		}
-		.navigationTitle("home.nav_title")
+		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
-		.onAppear { presenter.fetchAllRooms() }
+		.onAppear { presenter.refreshToday() }
 		.onChange(of: scenePhase) { _, phase in
-			if phase == .active, isSelectedTab { presenter.fetchAllRooms() }
+			if phase == .active, isSelectedTab {
+				presenter.refreshToday()
+			}
 		}
 		.onChange(of: presenter.scheduleRevision) { _, _ in
-			if scenePhase == .active, isSelectedTab { presenter.refreshIfScheduleChanged() }
+			if scenePhase == .active, isSelectedTab {
+				presenter.refreshIfScheduleChanged()
+			}
 		}
 		.onChange(of: selectedTab) { _, _ in
-			if scenePhase == .active, isSelectedTab { presenter.refreshIfScheduleChanged() }
+			if scenePhase == .active, isSelectedTab {
+				presenter.refreshIfScheduleChanged()
+			}
 		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-			if scenePhase == .active, isSelectedTab { presenter.fetchAllRooms() }
+			if scenePhase == .active, isSelectedTab {
+				presenter.refreshToday()
+			}
 		}
 		.onChange(of: presenter.onboardingCompletionToken) { _, _ in
-			presenter.fetchAllRooms()
+			presenter.refreshToday()
 		}
 		.toolbar {
 			#if DEV || MOCK
@@ -57,6 +113,53 @@ struct HomeView: View {
 					}
 				}
 			#endif
+		}
+	}
+
+	// MARK: - Views
+
+	@ViewBuilder
+	private func emptyStateView(_ state: HomeViewPresenter.EmptyState) -> some View {
+		switch state {
+		case .needsSetup:
+			ContentUnavailableView {
+				Label("Set up your cleaning plan", systemImage: "house")
+			} description: {
+				Text("Add rooms and cleaning tasks to get started.")
+			} actions: {
+				if let tabBarSelectionBinding {
+					Button("Open Rooms") {
+						tabBarSelectionBinding.wrappedValue = String(localized: "tab.rooms")
+					}
+					.buttonStyle(.borderedProminent)
+				}
+			}
+		case .restDay:
+			ContentUnavailableView {
+				Label("You have the day off!", systemImage: "sun.max")
+			} description: {
+				Text("Enjoy a well-earned rest.")
+			}
+		}
+	}
+
+	private func progressSummary(total: Int) -> some View {
+		let completed = presenter.completedTaskCount
+		return VStack(alignment: .leading, spacing: 8) {
+			ScheduleProgressView(
+				completedTaskCount: completed,
+				total: total,
+				height: 12,
+				fillColor: completed == total ? .green : .accentColor
+			)
+			HStack(alignment: .firstTextBaseline) {
+				Text("\(completed) of \(total) completed")
+				Spacer(minLength: 8)
+				Text(Double(completed) / Double(total), format: .percent.precision(.fractionLength(0)))
+					.monospacedDigit()
+					.accessibilityHidden(true)
+			}
+			.font(.subheadline.weight(.medium))
 		}
 	}
 
@@ -74,4 +177,13 @@ struct HomeView: View {
 	return RouterView { router in
 		builder.homeView(router: router)
 	}
+}
+
+#Preview("Setup needed") {
+	let preview = DevPreview(
+		roomRepository: MockRoomRepository(items: []),
+		taskRepository: MockRoomTaskRepository(items: [])
+	)
+	let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
+	return builder.tabBarView()
 }

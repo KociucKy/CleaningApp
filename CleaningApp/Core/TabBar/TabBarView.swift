@@ -4,6 +4,7 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var tabBarSelection: String?
+    @Entry var tabBarSelectionBinding: Binding<String?>?
 }
 
 // MARK: - TabBarScreen
@@ -60,6 +61,7 @@ struct TabBarView: View {
             }
         }
         .environment(\.tabBarSelection, selectedTabID)
+        .environment(\.tabBarSelectionBinding, $selectedTabID)
     }
 
     // MARK: - Views

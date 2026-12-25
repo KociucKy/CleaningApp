@@ -23,6 +23,7 @@
       }
     },
     "%@, %lld minutes" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -34,6 +35,56 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@, %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld completed" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonano %lld"
+          }
+        }
+      }
+    },
+    "%lld days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld days"
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dzień"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dni"
+                }
+              }
+            }
           }
         }
       }
@@ -54,6 +105,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%lld min"
+          }
+        }
+      }
+    },
+    "%lld of %lld completed" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonano %1$lld z %2$lld"
           }
         }
       }
@@ -381,6 +442,16 @@
         }
       }
     },
+    "Add rooms and cleaning tasks to get started." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj pokoje i zadania do wykonania, aby zacząć."
+          }
+        }
+      }
+    },
     "Add task" : {
       "localizations" : {
         "pl" : {
@@ -409,6 +480,7 @@
       }
     },
     "Backlog" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -830,6 +902,16 @@
         }
       }
     },
+    "Completed tasks: %lld" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończone zadania: %lld"
+          }
+        }
+      }
+    },
     "Completion range" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1072,12 +1154,32 @@
         }
       }
     },
+    "Enjoy a well-earned rest." : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czas na zasłużony odpoczynek."
+          }
+        }
+      }
+    },
     "Estimated time" : {
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Szacowany czas"
+          }
+        }
+      }
+    },
+    "Estimated time: ~%lld min" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szacowany czas: ok. %lld min"
           }
         }
       }
@@ -1594,36 +1696,450 @@
         }
       }
     },
-    "home.nav_title" : {
-      "extractionState" : "manual",
+    "home.activity.active_days" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home"
+            "value" : "Active days"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dziś"
+            "value" : "Aktywne dni"
           }
         }
       }
     },
-    "home.rooms_count" : {
-      "extractionState" : "manual",
+    "home.activity.all_time" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rooms count: %lld"
+            "value" : "All-time completions"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Liczba pokojów: %lld"
+            "value" : "Wykonania od początku"
+          }
+        }
+      }
+    },
+    "home.activity.collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwinięte"
+          }
+        }
+      }
+    },
+    "home.activity.completed_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed tasks"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończone zadania"
+          }
+        }
+      }
+    },
+    "home.activity.current_streak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current streak"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obecna seria"
+          }
+        }
+      }
+    },
+    "home.activity.date_axis" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        }
+      }
+    },
+    "home.activity.expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozwinięte"
+          }
+        }
+      }
+    },
+    "home.activity.last_completed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last completed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnie wykonanie"
+          }
+        }
+      }
+    },
+    "home.activity.last_twelve_weeks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last 12 weeks"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ostatnie 12 tygodni"
+          }
+        }
+      }
+    },
+    "home.activity.less" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Less"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mniej"
+          }
+        }
+      }
+    },
+    "home.activity.longest_streak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longest streak"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najdłuższa seria"
+          }
+        }
+      }
+    },
+    "home.activity.more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej"
+          }
+        }
+      }
+    },
+    "home.activity.most_completed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most completed task"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Najczęściej wykonywane zadanie"
+          }
+        }
+      }
+    },
+    "home.activity.no_completions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No completions yet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wykonanych zadań"
+          }
+        }
+      }
+    },
+    "home.activity.no_period_completions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tasks completed in this period."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak wykonanych zadań w tym okresie."
+          }
+        }
+      }
+    },
+    "home.activity.no_streak_record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your first completed task will set a record."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pierwsze wykonane zadanie ustanowi rekord."
+          }
+        }
+      }
+    },
+    "home.activity.no_weekly_tasks" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tasks"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brak zadań"
+          }
+        }
+      }
+    },
+    "home.activity.remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks left"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozostałe zadania"
+          }
+        }
+      }
+    },
+    "home.activity.start_streak" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete a task today to start a streak."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wykonaj dziś zadanie, aby rozpocząć serię."
+          }
+        }
+      }
+    },
+    "home.activity.summary_title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaks and stats"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie i statystyki"
+          }
+        }
+      }
+    },
+    "home.activity.this_month" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym miesiącu"
+          }
+        }
+      }
+    },
+    "home.activity.this_week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym tygodniu"
+          }
+        }
+      }
+    },
+    "home.activity.this_year" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This year"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym roku"
+          }
+        }
+      }
+    },
+    "home.activity.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywność"
+          }
+        }
+      }
+    },
+    "home.activity.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activity could not be loaded."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie udało się wczytać aktywności."
+          }
+        }
+      }
+    },
+    "home.activity.unknown_task" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown task"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznane zadanie"
+          }
+        }
+      }
+    },
+    "home.progress.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily progress"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Postęp dnia"
+          }
+        }
+      }
+    },
+    "home.tasks.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadania"
           }
         }
       }
@@ -1634,6 +2150,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Oznacz jako wykonane"
+          }
+        }
+      }
+    },
+    "Move to tomorrow" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś na jutro"
           }
         }
       }
@@ -2749,6 +3275,16 @@
         }
       }
     },
+    "Open Rooms" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do pokoi"
+          }
+        }
+      }
+    },
     "Paywall" : {
       "localizations" : {
         "pl" : {
@@ -3225,7 +3761,6 @@
       }
     },
     "schedule.accessibility.task_label" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3274,7 +3809,6 @@
       }
     },
     "schedule.action.reschedule" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3291,7 +3825,6 @@
       }
     },
     "schedule.action.retry" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3308,7 +3841,6 @@
       }
     },
     "schedule.action.skip" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3341,7 +3873,6 @@
       }
     },
     "schedule.action.undo_reschedule" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3358,7 +3889,6 @@
       }
     },
     "schedule.empty.description" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3375,7 +3905,6 @@
       }
     },
     "schedule.empty.title" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3762,7 +4291,6 @@
       }
     },
     "schedule.reschedule.date" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3779,7 +4307,6 @@
       }
     },
     "schedule.reschedule.title" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3796,7 +4323,6 @@
       }
     },
     "schedule.status.backlog" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3813,7 +4339,6 @@
       }
     },
     "schedule.status.cancelled" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3830,7 +4355,6 @@
       }
     },
     "schedule.status.completed" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3847,7 +4371,6 @@
       }
     },
     "schedule.status.planned" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3880,7 +4403,6 @@
       }
     },
     "schedule.status.skipped" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3897,7 +4419,6 @@
       }
     },
     "schedule.summary.completion" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3937,12 +4458,6 @@
         "pl" : {
           "variations" : {
             "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld zadanie"
-                }
-              },
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
@@ -3953,6 +4468,12 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld zadań"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld zadanie"
                 }
               },
               "other" : {
@@ -3967,7 +4488,6 @@
       }
     },
     "schedule.summary.task_details" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3984,7 +4504,6 @@
       }
     },
     "schedule.task.detail" : {
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4001,11 +4520,22 @@
       }
     },
     "Scheduled" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Zaplanowane"
+          }
+        }
+      }
+    },
+    "Set up your cleaning plan" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustaw plan sprzątania"
           }
         }
       }
@@ -4108,7 +4638,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Home"
+            "value" : "Today"
           }
         },
         "pl" : {
@@ -4927,11 +5457,22 @@
       }
     },
     "Tasks: %lld" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zadań: %lld"
+          }
+        }
+      }
+    },
+    "Undo completion" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cofnij wykonanie zadania"
           }
         }
       }
@@ -4984,6 +5525,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tak"
+          }
+        }
+      }
+    },
+    "You have the day off!" : {
+      "localizations" : {
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dziś wolne!"
           }
         }
       }

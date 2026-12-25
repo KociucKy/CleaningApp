@@ -1,0 +1,62 @@
+import Foundation
+
+// MARK: - GamificationStats
+
+@MainActor
+struct GamificationStats {
+    // MARK: - Types
+
+    @MainActor
+    struct Streak {
+        let days: Int
+        let dates: ClosedRange<Date>
+        let completed: Int
+    }
+
+    @MainActor
+    struct Weekday {
+        let date: Date
+        let completed: Int
+        let remaining: Int
+
+        var total: Int { completed + remaining }
+    }
+
+    @MainActor
+    struct Period {
+        let buckets: [Bucket]
+        let activeDays: Int
+
+        var completed: Int { buckets.reduce(0) { $0 + $1.completed } }
+    }
+
+    @MainActor
+    struct Bucket {
+        let date: Date
+        let completed: Int
+    }
+
+    @MainActor
+    struct RankedTask {
+        let id: UUID
+        let name: String?
+        let completed: Int
+        let lastCompletedAt: Date
+    }
+
+    // MARK: - Properties
+
+    let activeStreak: Streak?
+    let recordStreak: Streak?
+    let week: [Weekday]
+    let month: Period
+    let year: Period
+    let mostCompletedTasks: [RankedTask]
+    let activityData: [Date: Int]
+
+    var currentStreak: Int { activeStreak?.days ?? 0 }
+    var longestStreak: Int { recordStreak?.days ?? 0 }
+    var tasksThisWeek: Int { week.reduce(0) { $0 + $1.completed } }
+    var remainingTasksThisWeek: Int { week.reduce(0) { $0 + $1.remaining } }
+    var totalTasksThisWeek: Int { tasksThisWeek + remainingTasksThisWeek }
+}

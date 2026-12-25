@@ -276,9 +276,7 @@ Kluczowy cel onboardingu: **jak najszybciej doprowadzić użytkownika do stanu "
 
 ### 4.2 Home — Plan na dziś
 
-**Status implementacji:** ❌ STUB ONLY (tylko placeholder text z liczbą pokoi i tasków)
-
-**DO ZAIMPLEMENTOWANIA:**
+**Status implementacji:** ✅ Dzienny plan i sekcja aktywności są zaimplementowane.
 
 Główny ekran aplikacji.
 
@@ -296,7 +294,7 @@ Główny ekran aplikacji.
 **Lista zadań na dziś:**
 - Każde zadanie: nazwa, nazwa pokoju, szacowany czas, checkbox
 - Odhaczenie = zapisanie `CompletedTask` z `completedAt = now` + animacja paska postępu
-- Opcja "przesuń na jutro" (swipe action) — zadanie wraca do puli algorytmu i triggeruje przeplanowanie pozostałych dni
+- Opcja „Przenieś na jutro” (swipe action) przenosi niewykonane zadanie dokładnie na następny dzień kalendarzowy. Jeśli zadanie nie mieści się w jutrzejszym planie albo jest już na ten dzień zaplanowane lub oznaczone jako wykonane, pozostaje w planie na dziś, a aplikacja wyjaśnia przyczynę.
 
 **Stan pusty (brak zadań na dziś):**
 - Motywujący komunikat ("Dziś wolne! Zasłużony odpoczynek.")
@@ -324,7 +322,7 @@ struct GamificationStats {
 }
 ```
 
-`GamificationStats` wyliczany przez `GamificationService` ❌ (do zaimplementowania) na podstawie historii `CompletedTask`.
+`GamificationService` wylicza `GamificationStats` na podstawie historii `CompletedTask` i planu na bieżący tydzień.
 
 ### 4.3 Rooms — Pokoje i zadania
 
@@ -500,8 +498,8 @@ Pierwsza planowana funkcja po stabilizacji MVP:
 | **Persystencja (SwiftData)** | ✅ | 100% | Entities, repositories, managers kompletne |
 | **Onboarding flow** | ✅ | 95% | Production-ready (paywall placeholder) |
 | **Algorytm harmonogramowania** | ❌ | 0% | **Krytyczne — serce aplikacji** |
-| **Home view (dzienny plan)** | ❌ | 5% | Stub only |
-| **Gamification** | ❌ | 0% | Service + UI do implementacji |
+| **Home view (dzienny plan)** | ✅ | 100% | Plan na dziś, postęp, przenoszenie zadań na jutro i stany puste |
+| **Gamification** | ✅ | 100% | Serie, postęp tygodniowy i heatmapa aktywności |
 | **Rooms management** | ❌ | 5% | Stub only |
 | **Settings screen** | ❌ | 5% | Stub only (DevSettings ✅) |
 | **Notifications** | ⚠️ | 10% | LocalNotificationKit present, logic missing |
@@ -512,8 +510,6 @@ Pierwsza planowana funkcja po stabilizacji MVP:
 
 **Następne kroki (priorytet):**
 1. Implementacja `SchedulingService` + `ScheduledTask` model
-2. Home view z daily task list + completion logic
-3. `GamificationService` + UI components
-4. Settings screen z daily limit + notification time
-5. `NotificationScheduler` service
-6. Rooms management UI
+2. Settings screen z daily limit + notification time
+3. `NotificationScheduler` service
+4. Rooms management UI

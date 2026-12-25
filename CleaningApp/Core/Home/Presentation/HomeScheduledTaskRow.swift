@@ -8,6 +8,8 @@ struct HomeScheduledTaskRow: Identifiable, Equatable {
 
     let id: UUID
     let name: String
+    let roomName: String
     let duration: Int
-    let status: ScheduledTaskStatus
+    let isCompleted: Bool
+    let historyOnlyCompletionID: UUID?
 }
