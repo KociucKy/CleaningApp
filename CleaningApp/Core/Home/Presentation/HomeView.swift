@@ -1,5 +1,6 @@
 import NavigationKit
 import SwiftUI
+import FulhamKit
 
 // MARK: - HomeView
 
@@ -53,11 +54,6 @@ struct HomeView: View {
 				}
 			}
 
-			if let stats = presenter.gamificationStats {
-				Section("home.activity.summary_title") {
-					HomeActivityView(stats: stats)
-				}
-			}
 			Section("home.activity.title") {
 				if let stats = presenter.gamificationStats {
 					HomeActivityHeatmapView(activityData: stats.activityData)
@@ -68,6 +64,13 @@ struct HomeView: View {
 				} else {
 					ProgressView()
 				}
+			}
+
+			if let stats = presenter.gamificationStats {
+				Section("home.activity.summary_title") {
+					HomeActivityView(stats: stats)
+				}
+				.removeListRowFormatting()
 			}
 		}
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
