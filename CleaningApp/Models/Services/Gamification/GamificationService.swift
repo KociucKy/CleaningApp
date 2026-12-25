@@ -7,6 +7,7 @@ enum GamificationService {
     // MARK: - Properties
 
     private static let activityWeekCount = 12
+    private static let rankedTaskLimit = 3
 
     // MARK: - Methods
 
@@ -87,8 +88,18 @@ enum GamificationService {
     private static func streaks(
         for counts: [Date: Int], today: Date, calendar: Calendar
     ) -> (current: GamificationStats.Streak?, longest: GamificationStats.Streak?) {
+        guard let records = streakRecords(for: counts, calendar: calendar) else { return (nil, nil) }
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today).map { calendar.startOfDay(for: $0) }
+        let lastDay = records.latest.dates.upperBound
+        let current = lastDay == today || lastDay == yesterday ? records.latest : nil
+        return (current, records.longest)
+    }
+
+    private static func streakRecords(
+        for counts: [Date: Int], calendar: Calendar
+    ) -> (latest: GamificationStats.Streak, longest: GamificationStats.Streak)? {
         let days = counts.keys.sorted()
-        guard let firstDay = days.first else { return (nil, nil) }
+        guard let firstDay = days.first else { return nil }
         var start = firstDay
         var previousDay = firstDay
         var length = 1
@@ -109,12 +120,8 @@ enum GamificationService {
             previousDay = day
         }
 
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today).map { calendar.startOfDay(for: $0) }
-        let isCurrent = previousDay == today || previousDay == yesterday
-        let current = isCurrent
-            ? GamificationStats.Streak(days: length, dates: start ... previousDay, completed: completed)
-            : nil
-        return (current, longest)
+        let latest = GamificationStats.Streak(days: length, dates: start ... previousDay, completed: completed)
+        return (latest, longest)
     }
 
     private static func period(
@@ -124,6 +131,19 @@ enum GamificationService {
         guard let interval = calendar.dateInterval(of: unit, for: today) else {
             return GamificationStats.Period(buckets: [], activeDays: 0)
         }
+        let totals = periodCounts(
+            in: interval, groupedBy: bucketUnit, completionsByDay: completionsByDay, through: today, calendar: calendar
+        )
+        let buckets = periodBuckets(
+            in: interval, groupedBy: bucketUnit, counts: totals.counts, through: today, calendar: calendar
+        )
+        return GamificationStats.Period(buckets: buckets, activeDays: totals.activeDays)
+    }
+
+    private static func periodCounts(
+        in interval: DateInterval, groupedBy bucketUnit: Calendar.Component,
+        completionsByDay: [Date: Int], through today: Date, calendar: Calendar
+    ) -> (counts: [Date: Int], activeDays: Int) {
         var bucketCounts: [Date: Int] = [:]
         var activeDays = 0
         for (day, count) in completionsByDay where day >= interval.start && day <= today {
@@ -132,34 +152,48 @@ enum GamificationService {
                 activeDays += 1
             }
         }
+        return (bucketCounts, activeDays)
+    }
 
+    private static func periodBuckets(
+        in interval: DateInterval, groupedBy bucketUnit: Calendar.Component,
+        counts: [Date: Int], through today: Date, calendar: Calendar
+    ) -> [GamificationStats.Bucket] {
         var buckets: [GamificationStats.Bucket] = []
         var date = interval.start
         while date <= today {
-            buckets.append(GamificationStats.Bucket(date: date, completed: bucketCounts[date, default: 0]))
+            buckets.append(GamificationStats.Bucket(date: date, completed: counts[date, default: 0]))
             guard let next = calendar.dateInterval(of: bucketUnit, for: date)?.end, next > date else { break }
             date = next
         }
-        return GamificationStats.Period(buckets: buckets, activeDays: activeDays)
+        return buckets
     }
 
     private static func mostCompletedTasks(
         in history: [CompletedTask], namesByID: [UUID: String]
     ) -> [GamificationStats.RankedTask] {
         let grouped = Dictionary(grouping: history, by: \.taskId)
-        let rankings: [GamificationStats.RankedTask] = grouped.compactMap { id, records in
-            guard let last = records.max(by: { $0.completedAt < $1.completedAt }) else { return nil }
-            let lastNamed = records.lazy.filter { $0.taskName != nil }
-                .max(by: { $0.completedAt < $1.completedAt })
-            return GamificationStats.RankedTask(
-                id: id, name: namesByID[id] ?? lastNamed?.taskName,
-                completed: records.count, lastCompletedAt: last.completedAt
-            )
+        let rankings = grouped.compactMap { id, records in
+            rankedTask(id: id, records: records, currentName: namesByID[id])
         }
-        return Array(rankings.sorted { lhs, rhs in
-            if lhs.completed != rhs.completed { return lhs.completed > rhs.completed }
-            if lhs.lastCompletedAt != rhs.lastCompletedAt { return lhs.lastCompletedAt > rhs.lastCompletedAt }
-            return lhs.id.uuidString < rhs.id.uuidString
-        }.prefix(3))
+        return Array(rankings.sorted { ranksBefore($0, $1) }.prefix(rankedTaskLimit))
+    }
+
+    private static func rankedTask(
+        id: UUID, records: [CompletedTask], currentName: String?
+    ) -> GamificationStats.RankedTask? {
+        guard let last = records.max(by: { $0.completedAt < $1.completedAt }) else { return nil }
+        let lastNamed = records.lazy.filter { $0.taskName != nil }
+            .max(by: { $0.completedAt < $1.completedAt })
+        return GamificationStats.RankedTask(
+            id: id, name: currentName ?? lastNamed?.taskName,
+            completed: records.count, lastCompletedAt: last.completedAt
+        )
+    }
+
+    private static func ranksBefore(_ lhs: GamificationStats.RankedTask, _ rhs: GamificationStats.RankedTask) -> Bool {
+        if lhs.completed != rhs.completed { return lhs.completed > rhs.completed }
+        if lhs.lastCompletedAt != rhs.lastCompletedAt { return lhs.lastCompletedAt > rhs.lastCompletedAt }
+        return lhs.id.uuidString < rhs.id.uuidString
     }
 }

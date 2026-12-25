@@ -112,6 +112,46 @@ struct GamificationServiceTests {
         }
     }
 
+    @Test func equalLengthStreaksKeepTheFirstRecordAndTheLatestActiveStreak() throws {
+        let calendar = try warsawCalendar()
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let days = try [-5, -4, -1, -1, 0].map { try date($0, from: today, calendar: calendar) }
+        let completions = days.map { CompletedTask(taskId: UUID(), completedAt: $0) }
+        let schedule = try ScheduleReadService.makeSnapshot(input: .init(
+            today: today, calendar: calendar, rooms: [], tasks: [], occurrences: [], completions: completions
+        ))
+
+        let stats = GamificationService.makeStats(
+            completions: completions, schedule: schedule, now: today, calendar: calendar
+        )
+
+        #expect(stats.recordStreak?.dates == days[0] ... days[1])
+        #expect(stats.recordStreak?.completed == 2)
+        #expect(stats.activeStreak?.dates == days[2] ... today)
+        #expect(stats.activeStreak?.completed == 3)
+    }
+
+    @Test func taskRankingsBreakTiesByIDAndKeepOnlyTheTopThree() throws {
+        let calendar = try warsawCalendar()
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let ids = try (1 ... 4).map { index in
+            try #require(UUID(uuidString: "00000000-0000-0000-0000-00000000000\(index)"))
+        }
+        let completions = ids.reversed().map {
+            CompletedTask(taskId: $0, taskName: "Task \($0.uuidString)", completedAt: today)
+        }
+        let schedule = try ScheduleReadService.makeSnapshot(input: .init(
+            today: today, calendar: calendar, rooms: [], tasks: [], occurrences: [], completions: completions
+        ))
+
+        let stats = GamificationService.makeStats(
+            completions: completions, schedule: schedule, now: today, calendar: calendar
+        )
+
+        #expect(stats.mostCompletedTasks.map(\.id) == Array(ids.prefix(3)))
+        #expect(stats.mostCompletedTasks.first?.name == "Task \(ids[0].uuidString)")
+    }
+
     private func warsawCalendar() throws -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try #require(TimeZone(identifier: "Europe/Warsaw"))
