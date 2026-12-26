@@ -79,6 +79,7 @@ struct HomeView: View {
 		}
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
+		.scrollEdgeEffectStyle(.soft, for: .top)
 		.onAppear { presenter.refreshToday() }
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab {
