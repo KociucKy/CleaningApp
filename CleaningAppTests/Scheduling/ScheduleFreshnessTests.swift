@@ -190,6 +190,51 @@ struct ScheduleFreshnessTests {
         #expect(router.messages.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func reopeningHomeKeepsTodaysChecklistAndResumesBacklogTomorrow(useSwiftData: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let yesterday = try fixture.date(24)
+        let today = try fixture.date(25)
+        let tomorrow = try fixture.date(26)
+        let monthlyTask = RoomTask(name: "Monthly", roomId: fixture.task.roomId, frequency: .monthly,
+                                   estimatedDuration: .fifteenMinutes, createdAt: today)
+        let backlogTask = RoomTask(name: "Backlog", roomId: fixture.task.roomId, frequency: .daily,
+                                   estimatedDuration: .fifteenMinutes, createdAt: yesterday)
+        try fixture.tasks.save(monthlyTask)
+        try fixture.tasks.save(backlogTask)
+        let daily = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        let monthly = ScheduledTask(taskId: monthlyTask.id, scheduledDate: today)
+        let backlog = ScheduledTask(taskId: backlogTask.id, scheduledDate: yesterday, status: .postponed)
+        try fixture.scheduled.save(daily)
+        try fixture.scheduled.save(monthly)
+        try fixture.scheduled.save(backlog)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        presenter.refreshToday(today: today)
+        let dailyRow = try #require(presenter.todayScheduledTaskRows.first { $0.id == daily.id })
+        presenter.onCompletionToggled(dailyRow, at: today)
+
+        let reopened = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        reopened.refreshToday(today: today)
+        #expect(Set(reopened.todayScheduledTaskRows.map(\.id)) == [daily.id, monthly.id])
+        let monthlyRow = try #require(reopened.todayScheduledTaskRows.first { $0.id == monthly.id })
+        reopened.onCompletionToggled(monthlyRow, at: today)
+        #expect(reopened.completionCelebrationTrigger == 1)
+
+        let finished = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        finished.refreshToday(today: today)
+        #expect(Set(finished.todayScheduledTaskRows.map(\.id)) == [daily.id, monthly.id])
+        #expect(finished.completedTaskCount == 2)
+        #expect(try fixture.scheduled.fetchSuccessors(for: backlog.id).isEmpty)
+
+        finished.refreshToday(today: tomorrow)
+        let successor = try #require(try fixture.scheduled.fetchSuccessors(for: backlog.id).first)
+        #expect(successor.scheduledDate == tomorrow)
+        #expect(finished.todayScheduledTaskRows.contains { $0.id == successor.id })
+        #expect(router.messages.isEmpty)
+    }
+
     @Test func homeCelebratesOnlyTheFinalCheckmark() throws {
         let fixture = try Fixture(useSwiftData: false)
         let today = try fixture.date(20)
@@ -231,7 +276,13 @@ struct ScheduleFreshnessTests {
         let sunday = try fixture.date(25)
         let monday = try fixture.date(26)
         let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: sunday)
+        let saturday = try fixture.date(24)
+        let backlogTask = RoomTask(name: "Backlog", roomId: fixture.task.roomId, frequency: .daily,
+                                   estimatedDuration: .fifteenMinutes, createdAt: saturday)
+        let backlog = ScheduledTask(taskId: backlogTask.id, scheduledDate: saturday, status: .postponed)
+        try fixture.tasks.save(backlogTask)
         try fixture.scheduled.save(occurrence)
+        try fixture.scheduled.save(backlog)
         let router = HomeTestRouter()
         let presenter = HomeViewPresenter(
             interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
@@ -249,6 +300,11 @@ struct ScheduleFreshnessTests {
         #expect(successors.map(\.scheduledDate) == [monday])
         #expect(successors.map(\.status) == [.planned])
         #expect(router.messages.isEmpty)
+
+        presenter.refreshToday(today: sunday)
+
+        #expect(presenter.emptyState == .restDay)
+        #expect(try fixture.scheduled.fetchSuccessors(for: backlog.id).isEmpty)
 
         presenter.refreshIfScheduleChanged(today: monday)
 

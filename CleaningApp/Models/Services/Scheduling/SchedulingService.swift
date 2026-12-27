@@ -195,7 +195,7 @@ final class SchedulingService {
                                 occurrencesToUpdate: cancellations + generated.occurrencesToUpdate)
     }
 
-    func makeMutation(input: SchedulingInput) -> ScheduleMutation {
+    func makeMutation(input: SchedulingInput, excludingDay: Date? = nil) -> ScheduleMutation {
         logSkipHistoryIssues(input: input)
         let horizon = makeHorizon(today: input.today, calendar: input.calendar)
         let analysis = occurrenceAnalyzer.analyze(
@@ -215,7 +215,8 @@ final class SchedulingService {
         let planningAnalysis = recovered.isEmpty ? analysis : occurrenceAnalyzer.analyze(
             scheduledTasks: planningInput.scheduledTasks, horizon: horizon, calendar: input.calendar
         )
-        let initial = makeAllocation(input: planningInput, horizon: horizon, analysis: planningAnalysis)
+        let initial = makeAllocation(input: planningInput, horizon: horizon, analysis: planningAnalysis,
+                                     excludingDay: excludingDay)
         let backlogs = makeBacklogs(from: initial.unplacedCandidates, createdAt: input.today)
         let linkedReservations = linkBacklogsToReservations(backlogs, input: planningInput)
         let finalInput = inputByAddingBacklogs(backlogs, reservationLinks: linkedReservations, to: planningInput)
@@ -226,7 +227,8 @@ final class SchedulingService {
             let updatedAnalysis = occurrenceAnalyzer.analyze(
                 scheduledTasks: finalInput.scheduledTasks, horizon: horizon, calendar: input.calendar
             )
-            allocation = makeAllocation(input: finalInput, horizon: horizon, analysis: updatedAnalysis)
+            allocation = makeAllocation(input: finalInput, horizon: horizon, analysis: updatedAnalysis,
+                                        excludingDay: excludingDay)
         }
         return assembleMutation(
             input: finalInput, horizon: horizon, allocation: allocation,
@@ -259,7 +261,8 @@ final class SchedulingService {
     }
 
     private func makeAllocation(
-        input: SchedulingInput, horizon: SchedulingHorizon, analysis: SchedulingOccurrenceAnalysis
+        input: SchedulingInput, horizon: SchedulingHorizon, analysis: SchedulingOccurrenceAnalysis,
+        excludingDay: Date?
     ) -> SchedulingAllocationResult {
         let urgentCandidates = candidateGenerator.makeUrgentCandidates(
             tasks: input.tasks,
@@ -277,7 +280,7 @@ final class SchedulingService {
                 candidates: urgentCandidates, tasks: input.tasks, horizon: horizon,
                 preservedOccurrences: analysis.preservedOccurrences, completedTasks: input.completedTasks,
                 deferredOccurrences: input.deferredSources(after: horizon.endDate),
-                dailyLimit: input.dailyLimit, calendar: input.calendar
+                dailyLimit: input.dailyLimit, calendar: input.calendar, excludingDay: excludingDay
             ).allocations
         } else {
             urgentAllocations = []
@@ -298,7 +301,8 @@ final class SchedulingService {
             completedTasks: input.completedTasks,
             deferredOccurrences: input.deferredSources(after: horizon.endDate),
             dailyLimit: input.dailyLimit,
-            calendar: input.calendar
+            calendar: input.calendar,
+            excludingDay: excludingDay
         )
     }
 

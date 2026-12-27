@@ -14,10 +14,12 @@ final class SchedulingCandidateAllocator {
         completedTasks: [CompletedTask] = [],
         deferredOccurrences: [ScheduledTask] = [],
         dailyLimit: Int,
-        calendar: Calendar
+        calendar: Calendar,
+        excludingDay: Date? = nil
     ) -> SchedulingAllocationResult {
+        let days = horizon.days.filter { $0 != excludingDay }
         var dayStates = makeDayStates(
-            days: horizon.days,
+            days: days,
             preservedOccurrences: preservedOccurrences,
             completedTasks: completedTasks,
             deferredOccurrences: deferredOccurrences,
@@ -26,7 +28,7 @@ final class SchedulingCandidateAllocator {
             calendar: calendar
         )
         let sortedCandidates = candidates.map { candidate in
-            (candidate: candidate, eligibleDays: horizon.days.filter {
+            (candidate: candidate, eligibleDays: days.filter {
                 isEligible(candidate, for: $0, dailyLimit: dailyLimit, dayStates: dayStates, calendar: calendar)
             }.count)
         }.sorted {
@@ -46,7 +48,7 @@ final class SchedulingCandidateAllocator {
             let intervalAnchor = [lastAssignment, candidate.intervalAnchorDate].compactMap { $0 }.max()
             guard let date = preferredDate(
                 for: candidate,
-                horizon: horizon,
+                days: days,
                 dailyLimit: dailyLimit,
                 dayStates: dayStates,
                 calendar: calendar,
@@ -143,13 +145,13 @@ final class SchedulingCandidateAllocator {
 
     private func preferredDate(
         for candidate: SchedulingCandidate,
-        horizon: SchedulingHorizon,
+        days: [Date],
         dailyLimit: Int,
         dayStates: [DayState],
         calendar: Calendar,
         after previousAssignment: Date?
     ) -> Date? {
-        let eligibleDays = horizon.days.filter { day in
+        let eligibleDays = days.filter { day in
             (previousAssignment.map { day > $0 } ?? true) && isEligible(
                 candidate,
                 for: day,
