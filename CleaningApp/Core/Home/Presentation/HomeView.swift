@@ -104,7 +104,6 @@ struct HomeView: View {
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
 		.scrollEdgeEffectStyle(.soft, for: .top)
-		.tabBarMinimizeBehavior(.onScrollDown)
 		.onAppear {
 			if isSelectedTab {
 				startEntrance()
