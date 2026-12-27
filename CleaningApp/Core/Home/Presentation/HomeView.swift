@@ -51,7 +51,7 @@ struct HomeView: View {
 					scheduledTaskCard(row)
 					.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
 					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-						if !row.isCompleted {
+						if !row.isCompleted, presenter.areTaskActionsEnabled {
 							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
 								presenter.onMoveToTomorrowTapped(row)
 							}
@@ -63,6 +63,7 @@ struct HomeView: View {
 						}
 					}
 				}
+				.disabled(!presenter.areTaskActionsEnabled)
 			}
 
 			Section("home.activity.title") {

@@ -437,6 +437,149 @@ struct ScheduleFreshnessTests {
         #expect(router.messages.count == 1)
     }
 
+    @Test(arguments: [false, true], [false, true])
+    func homePreservesCompletionMovedToYesterday(useSwiftData: Bool, linked: Bool) throws {
+        let fixture = try Fixture(useSwiftData: useSwiftData)
+        let today = try fixture.date(20)
+        let yesterday = try fixture.date(19)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today, status: .completed)
+        if linked { try fixture.scheduled.save(occurrence) }
+        let completion = CompletedTask(taskId: fixture.task.id,
+                                       scheduledTaskId: linked ? occurrence.id : nil, completedAt: today)
+        try fixture.completed.save(completion)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let presenter = HomeViewPresenter(
+            interactor: interactor, router: HomeTestRouter(), calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let staleRow = try #require(presenter.todayScheduledTaskRows.first { $0.isCompleted })
+        let edited = CompletedTask(id: completion.id, taskId: completion.taskId,
+                                   scheduledTaskId: completion.scheduledTaskId, completedAt: yesterday)
+        try fixture.completed.update(edited)
+
+        presenter.onCompletionToggled(staleRow, at: today)
+
+        #expect(try fixture.completed.fetchSingle(for: completion.id)?.completedAt == yesterday)
+        #expect(interactor.mutationCallCount == 0)
+        #expect(!presenter.todayScheduledTaskRows.contains(staleRow))
+        #expect(presenter.completionCelebrationTrigger == 0)
+    }
+
+    @Test(arguments: [false, true])
+    func failedHomeRefreshDisablesTaskActionsUntilRecovery(failSnapshot: Bool) throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(occurrence)
+        let completion = CompletedTask(taskId: fixture.task.id, completedAt: today)
+        try fixture.completed.save(completion)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        presenter.refreshToday(today: today)
+        let plannedRow = try #require(presenter.todayScheduledTaskRows.first { !$0.isCompleted })
+        let completedRow = try #require(presenter.todayScheduledTaskRows.first { $0.isCompleted })
+        let edited = CompletedTask(id: completion.id, taskId: completion.taskId, completedAt: try fixture.date(19))
+        try fixture.completed.update(edited)
+        interactor.shouldFail = !failSnapshot
+        interactor.shouldFailSnapshotRead = failSnapshot
+
+        presenter.refreshToday(today: today)
+        presenter.onCompletionToggled(completedRow, at: today)
+        presenter.onCompletionToggled(plannedRow, at: today)
+        presenter.onMoveToTomorrowTapped(plannedRow, at: today)
+        presenter.onSkipTaskTapped(plannedRow, at: today)
+
+        #expect(!presenter.areTaskActionsEnabled)
+        #expect(interactor.mutationCallCount == 0)
+        #expect(try fixture.completed.fetchSingle(for: completion.id)?.completedAt == edited.completedAt)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(router.messages.count == 1)
+
+        interactor.shouldFail = false
+        interactor.shouldFailSnapshotRead = false
+        presenter.refreshIfScheduleChanged(today: today)
+
+        #expect(presenter.areTaskActionsEnabled)
+        #expect(!presenter.todayScheduledTaskRows.contains(completedRow))
+        presenter.onCompletionToggled(plannedRow, at: today)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .completed)
+    }
+
+    @Test(arguments: HomeTaskAction.allCases)
+    func homeRejectsTaskMovedBeforeAction(action: HomeTaskAction) throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(occurrence)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let presenter = HomeViewPresenter(
+            interactor: interactor, router: HomeTestRouter(), calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let staleRow = try #require(presenter.todayScheduledTaskRows.first)
+        let moved = ScheduledTask(id: occurrence.id, taskId: occurrence.taskId,
+                                  scheduledDate: try fixture.date(21), originalScheduledDate: today,
+                                  createdAt: occurrence.createdAt, updatedAt: today)
+        try fixture.scheduled.update(moved)
+
+        switch action {
+        case .complete: presenter.onCompletionToggled(staleRow, at: today)
+        case .moveToTomorrow: presenter.onMoveToTomorrowTapped(staleRow, at: today)
+        case .skip: presenter.onSkipTaskTapped(staleRow, at: today)
+        }
+
+        #expect(interactor.mutationCallCount == 0)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id) == moved)
+        #expect(presenter.todayScheduledTaskRows.isEmpty)
+    }
+
+    @Test func homeBlocksTaskActionsWhenValidationReadFails() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(occurrence)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        presenter.refreshToday(today: today)
+        let row = try #require(presenter.todayScheduledTaskRows.first)
+        interactor.shouldFailSnapshotRead = true
+
+        presenter.onCompletionToggled(row, at: today)
+
+        #expect(!presenter.areTaskActionsEnabled)
+        #expect(interactor.mutationCallCount == 0)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
+        #expect(try fixture.completed.fetchAll().isEmpty)
+        #expect(router.messages.count == 1)
+    }
+
+    @Test func homeBlocksRepeatedActionsWhenSavedChangeCannotBeReloaded() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: today)
+        try fixture.scheduled.save(occurrence)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        presenter.refreshToday(today: today)
+        let row = try #require(presenter.todayScheduledTaskRows.first)
+        interactor.failSnapshotAfterCompletion = true
+
+        presenter.onCompletionToggled(row, at: today)
+        presenter.onCompletionToggled(row, at: today)
+        presenter.onMoveToTomorrowTapped(row, at: today)
+        presenter.onSkipTaskTapped(row, at: today)
+
+        #expect(!presenter.areTaskActionsEnabled)
+        #expect(interactor.mutationCallCount == 1)
+        #expect(try fixture.completed.fetchAll(linkedTo: occurrence.id).count == 1)
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .completed)
+        #expect(presenter.completionCelebrationTrigger == 0)
+        #expect(router.messages.count == 1)
+    }
+
     @Test func failedRolloverLeavesPlanUntouchedAndCanBeRetried() throws {
         let fixture = try Fixture(useSwiftData: false)
         let repository = FailingScheduledRepository()
@@ -492,6 +635,13 @@ struct ScheduleFreshnessTests {
 
     private enum TestError: Error { case failed }
 
+    @MainActor
+    enum HomeTaskAction: CaseIterable {
+        case complete
+        case moveToTomorrow
+        case skip
+    }
+
     private final class FailingScheduledRepository: ScheduledTaskRepository {
         let base = MockScheduledTaskRepository()
         var shouldFail = true
@@ -524,6 +674,9 @@ struct ScheduleFreshnessTests {
     private final class HomeTestInteractor: HomeInteractor {
         let fixture: Fixture
         var shouldFail = false
+        var shouldFailSnapshotRead = false
+        var failSnapshotAfterCompletion = false
+        private(set) var mutationCallCount = 0
         var onboardingCompletionToken: Int { 0 }
         var scheduleRevision: Int { 0 }
         init(fixture: Fixture) { self.fixture = fixture }
@@ -532,24 +685,30 @@ struct ScheduleFreshnessTests {
             try fixture.coordinator.ensureCurrent(today: today, dailyLimit: 30)
         }
         func fetchScheduleSnapshot(today: Date, calendar: Calendar) throws -> ScheduleReadSnapshot {
-            try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
-                                    completions: fixture.completed).fetch(today: today, calendar: calendar)
+            if shouldFailSnapshotRead { throw TestError.failed }
+            return try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
+                                           completions: fixture.completed).fetch(today: today, calendar: calendar)
         }
         func fetchAllCompletedTasks() throws -> [CompletedTask] { try fixture.completed.fetchAll() }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
+            mutationCallCount += 1
             try fixture.coordinator.complete(scheduledTaskId: id, completedAt: completedAt, recordedAt: completedAt,
                                              measuredDuration: measuredDuration)
+            if failSnapshotAfterCompletion { shouldFailSnapshotRead = true }
         }
         func undoCompletion(id: UUID, historyOnlyCompletionID: UUID?, undoneAt: Date, dailyLimit: Int) throws {
+            mutationCallCount += 1
             try fixture.coordinator.undoCompletion(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
                                                    undoneAt: undoneAt, dailyLimit: dailyLimit)
         }
         func rescheduleScheduledTask(id: UUID, for scheduledDate: Date, rescheduledAt: Date) throws {
+            mutationCallCount += 1
             try fixture.coordinator.reschedule(scheduledTaskId: id, for: scheduledDate,
                                                rescheduledAt: rescheduledAt, dailyLimit: dailyScheduleLimit())
         }
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
-            try fixture.coordinator.skip(scheduledTaskId: id, skippedAt: skippedAt, dailyLimit: dailyLimit)
+            mutationCallCount += 1
+            return try fixture.coordinator.skip(scheduledTaskId: id, skippedAt: skippedAt, dailyLimit: dailyLimit)
         }
         func dailyScheduleLimit() throws -> Int { 30 }
     }

@@ -19,6 +19,7 @@ final class HomeViewPresenter {
 	private(set) var todayScheduledTaskRows: [ScheduleTaskRow] = []
 	private(set) var gamificationStats: GamificationStats?
 	private(set) var isActivityUnavailable = false
+	private(set) var areTaskActionsEnabled = false
 	private(set) var completionCelebrationTrigger = 0
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
@@ -68,26 +69,20 @@ final class HomeViewPresenter {
 			try interactor.ensureScheduleCurrent(today: today)
 			try loadToday(today)
 		} catch {
-			isActivityUnavailable = gamificationStats == nil
-			router.showError(message: String(localized: .init(
-				"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
-			)))
+			handleRefreshFailure()
 		}
 	}
 
 	func refreshIfScheduleChanged(today: Date = .now) {
-		guard lastReadRevision != scheduleRevision || !calendar.isDate(self.today, inSameDayAs: today) else { return }
+		guard !areTaskActionsEnabled || lastReadRevision != scheduleRevision
+			|| !calendar.isDate(self.today, inSameDayAs: today) else { return }
 		refreshToday(today: today)
 	}
 
 	// MARK: - Actions
 
 	func onCompletionToggled(_ row: ScheduleTaskRow, at date: Date = .now) {
-		guard calendar.isDate(today, inSameDayAs: date) else {
-			refreshToday(today: date)
-			return
-		}
-		guard todayScheduledTaskRows.contains(row) else { return }
+		guard canPerformTaskAction(row, at: date) else { return }
 
 		do {
 			if row.isCompleted {
@@ -117,11 +112,7 @@ final class HomeViewPresenter {
 	}
 
 	func onMoveToTomorrowTapped(_ row: ScheduleTaskRow, at date: Date = .now) {
-		guard calendar.isDate(today, inSameDayAs: date) else {
-			refreshToday(today: date)
-			return
-		}
-		guard !row.isCompleted, todayScheduledTaskRows.contains(row) else { return }
+		guard !row.isCompleted, canPerformTaskAction(row, at: date) else { return }
 
 		do {
 			guard let tomorrow = calendar.dateInterval(of: .day, for: date)?.end else {
@@ -137,11 +128,7 @@ final class HomeViewPresenter {
 	}
 
 	func onSkipTaskTapped(_ row: ScheduleTaskRow, at date: Date = .now) {
-		guard calendar.isDate(today, inSameDayAs: date) else {
-			refreshToday(today: date)
-			return
-		}
-		guard !row.isCompleted, todayScheduledTaskRows.contains(row) else { return }
+		guard !row.isCompleted, canPerformTaskAction(row, at: date) else { return }
 
 		do {
 			_ = try interactor.skipScheduledTask(id: row.id, skippedAt: date, dailyLimit: interactor.dailyScheduleLimit())
@@ -155,10 +142,43 @@ final class HomeViewPresenter {
 
 	// MARK: - Private
 
+	private func canPerformTaskAction(_ row: ScheduleTaskRow, at date: Date) -> Bool {
+		guard calendar.isDate(today, inSameDayAs: date) else {
+			refreshToday(today: date)
+			return false
+		}
+		guard areTaskActionsEnabled, todayScheduledTaskRows.contains(row) else { return false }
+
+		do {
+			// Validate persisted data before writing, including changes awaiting a revision-driven refresh.
+			// The read and action run synchronously on MainActor, so app mutations cannot interleave.
+			let snapshot = try interactor.fetchScheduleSnapshot(today: date, calendar: calendar)
+			guard snapshot.entries.contains(where: {
+				calendar.isDate($0.date, inSameDayAs: date) && ScheduleTaskRow(entry: $0) == row
+			}) else {
+				refreshToday(today: date)
+				return false
+			}
+			return true
+		} catch {
+			handleRefreshFailure()
+			return false
+		}
+	}
+
+	private func handleRefreshFailure() {
+		areTaskActionsEnabled = false
+		isActivityUnavailable = gamificationStats == nil
+		router.showError(message: String(localized: .init(
+			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
+		)))
+	}
+
 	private func refreshAfterSavedChange(today: Date) {
 		do {
 			try loadToday(today)
 		} catch {
+			areTaskActionsEnabled = false
 			router.showError(message: String(localized: .init(
 				"schedule.error.saved_refresh_failed",
 				defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
@@ -180,5 +200,6 @@ final class HomeViewPresenter {
 		}
 		isActivityUnavailable = gamificationStats == nil
 		lastReadRevision = isActivityUnavailable ? nil : scheduleRevision
+		areTaskActionsEnabled = true
 	}
 }
