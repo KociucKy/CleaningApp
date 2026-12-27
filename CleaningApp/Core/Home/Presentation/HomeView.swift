@@ -48,9 +48,7 @@ struct HomeView: View {
 					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
 				}
 				ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
-					HomeScheduledTaskRowView(row: row) {
-						presenter.onCompletionToggled(row)
-					}
+					scheduledTaskCard(row)
 					.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
 					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 						if !row.isCompleted {
@@ -160,6 +158,20 @@ struct HomeView: View {
 	}
 
 	// MARK: - Views
+
+	private func scheduledTaskCard(_ task: ScheduleTaskRow) -> some View {
+		Button {
+			presenter.onCompletionToggled(task)
+		} label: {
+			ScheduleTaskCardView(task: task)
+				.frame(minHeight: 44)
+				.contentShape(.rect)
+		}
+		.buttonStyle(.plain)
+		.accessibilityLabel(task.accessibilityLabel)
+		.accessibilityValue(task.statusDescription)
+		.accessibilityHint(task.isCompleted ? Text("Undo completion") : Text("Mark as completed"))
+	}
 
 	private nonisolated static func scrollScale(frame: CGRect, viewport: CGRect) -> CGFloat {
 		guard viewport.height > 0, frame.height > 0 else { return 1 }

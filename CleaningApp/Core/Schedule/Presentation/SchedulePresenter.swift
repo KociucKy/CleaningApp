@@ -36,13 +36,7 @@ final class SchedulePresenter {
 			currentWeekday = ScheduleWeekday(date: calendar.startOfDay(for: today), calendar: calendar)
 			tasksByWeekday = snapshot.entries.reduce(into: [:]) { result, entry in
 				let day = ScheduleWeekday(date: entry.date, calendar: calendar)
-				result[day, default: []].append(ScheduleTaskRow(
-					id: entry.id, name: entry.task.name, roomName: entry.room.name, scheduledDate: entry.date,
-					duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
-					symbolName: entry.room.customIcon ?? entry.room.kind.symbolName, status: entry.status,
-					canUndoReschedule: entry.canUndoReschedule, isBacklog: entry.isBacklog,
-					historyOnlyCompletionID: entry.historyOnlyCompletionID
-				))
+					result[day, default: []].append(ScheduleTaskRow(entry: entry))
 			}
 			scheduleLoadError = nil
 			lastReadRevision = interactor.scheduleRevision
