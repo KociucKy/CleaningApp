@@ -103,6 +103,7 @@ struct CoreBuilder: Builder {
 				)
 			]
 		)
+		.modifier(HomeCompletionCelebrationModifier())
 	}
 
 	// MARK: - Tab Views

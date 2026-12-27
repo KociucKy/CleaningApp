@@ -12,6 +12,7 @@ struct HomeView: View {
 	@State private var scrollViewport: CGRect = .zero
 	@State private var entranceStartedAt: Date?
 	@State private var isEntranceActive = false
+	@Environment(\.homeCompletionConfettiTrigger) private var homeCompletionConfettiTrigger
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.tabBarSelection) private var selectedTab
@@ -95,6 +96,10 @@ struct HomeView: View {
 						.removeListRowFormatting()
 				}
 			}
+		}
+		.sensoryFeedback(.success, trigger: presenter.completionCelebrationTrigger)
+		.onChange(of: presenter.completionCelebrationTrigger) {
+			homeCompletionConfettiTrigger?.wrappedValue += 1
 		}
 		.onGeometryChange(for: CGRect.self) { geometry in
 			geometry.frame(in: .global)
@@ -228,6 +233,7 @@ struct HomeView: View {
 	return RouterView { router in
 		builder.homeView(router: router)
 	}
+	.modifier(HomeCompletionCelebrationModifier())
 }
 
 #Preview("Setup needed") {

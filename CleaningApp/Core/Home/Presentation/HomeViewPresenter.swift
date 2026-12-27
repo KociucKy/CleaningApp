@@ -19,6 +19,7 @@ final class HomeViewPresenter {
 	private(set) var todayScheduledTaskRows: [HomeScheduledTaskRow] = []
 	private(set) var gamificationStats: GamificationStats?
 	private(set) var isActivityUnavailable = false
+	private(set) var completionCelebrationTrigger = 0
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 	private let calendar: Calendar
@@ -108,6 +109,11 @@ final class HomeViewPresenter {
 		}
 
 		refreshAfterSavedChange(today: date)
+		if !row.isCompleted,
+		   todayScheduledTaskRows.contains(where: { $0.id == row.id }),
+		   todayScheduledTaskRows.allSatisfy(\.isCompleted) {
+			completionCelebrationTrigger += 1
+		}
 	}
 
 	func onMoveToTomorrowTapped(_ row: HomeScheduledTaskRow, at date: Date = .now) {

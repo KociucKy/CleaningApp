@@ -165,6 +165,7 @@ struct ScheduleFreshnessTests {
         #expect(completed.isCompleted)
         #expect(presenter.emptyState == nil)
         #expect(presenter.completedTaskCount == 1)
+        #expect(presenter.completionCelebrationTrigger == 1)
         #expect(presenter.gamificationStats?.currentStreak == 1)
         #expect(presenter.gamificationStats?.tasksThisWeek == 1)
         #expect(presenter.gamificationStats?.activityData[today] == 1)
@@ -176,15 +177,51 @@ struct ScheduleFreshnessTests {
         let reloaded = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
         reloaded.refreshToday(today: today)
         #expect(reloaded.todayScheduledTaskRows == [completed])
+        #expect(reloaded.completionCelebrationTrigger == 0)
         reloaded.onCompletionToggled(completed, at: completedAt)
 
         #expect(reloaded.todayScheduledTaskRows == [planned])
         #expect(reloaded.completedTaskCount == 0)
+        #expect(reloaded.completionCelebrationTrigger == 0)
         #expect(reloaded.gamificationStats?.currentStreak == 0)
         #expect(reloaded.gamificationStats?.tasksThisWeek == 0)
         #expect(reloaded.gamificationStats?.activityData[today] == 0)
         #expect(try fixture.completed.fetchAll(linkedTo: occurrence.id).isEmpty)
         #expect(router.messages.isEmpty)
+    }
+
+    @Test func homeCelebratesOnlyTheFinalCheckmark() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let otherTask = RoomTask(name: "Other task", roomId: fixture.task.roomId, frequency: .daily,
+                                 estimatedDuration: .fifteenMinutes, createdAt: fixture.task.createdAt)
+        try fixture.tasks.save(otherTask)
+        try fixture.scheduled.save(ScheduledTask(taskId: fixture.task.id, scheduledDate: today))
+        try fixture.scheduled.save(ScheduledTask(taskId: otherTask.id, scheduledDate: today))
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter(), calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let first = try #require(presenter.todayScheduledTaskRows.first)
+
+        presenter.onCompletionToggled(first, at: today)
+
+        #expect(presenter.completedTaskCount == 1)
+        #expect(presenter.completionCelebrationTrigger == 0)
+        let last = try #require(presenter.todayScheduledTaskRows.first { !$0.isCompleted })
+
+        presenter.onCompletionToggled(last, at: today)
+
+        #expect(presenter.completedTaskCount == 2)
+        #expect(presenter.completionCelebrationTrigger == 1)
+
+        let completed = try #require(presenter.todayScheduledTaskRows.first { $0.id == last.id })
+        presenter.onCompletionToggled(completed, at: today)
+        presenter.onMoveToTomorrowTapped(last, at: today)
+
+        #expect(presenter.todayScheduledTaskRows.count == 1)
+        #expect(presenter.completedTaskCount == 1)
+        #expect(presenter.completionCelebrationTrigger == 1)
     }
 
     @Test(arguments: [false, true])
