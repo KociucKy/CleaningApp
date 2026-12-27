@@ -10,6 +10,8 @@ struct HomeView: View {
 
 	@State private var presenter: HomeViewPresenter
 	@State private var scrollViewport: CGRect = .zero
+	@State private var entranceStartedAt: Date?
+	@State private var isEntranceActive = false
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.tabBarSelection) private var selectedTab
@@ -24,6 +26,7 @@ struct HomeView: View {
 	// MARK: - Body
 
 	var body: some View {
+		// Because of the animation I'll be moving on from List here to my custom solution that'll be implemented in FulhamKit
 		List {
 			if !presenter.todayScheduledTaskRows.isEmpty {
 				Section("home.progress.title") {
@@ -34,17 +37,20 @@ struct HomeView: View {
 							.foregroundStyle(.secondary)
 					}
 					.padding(.vertical, 4)
+					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
 				}
 			}
 
 			Section("home.tasks.title") {
 				if let emptyState = presenter.emptyState {
 					emptyStateView(emptyState)
+					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
 				}
-				ForEach(presenter.todayScheduledTaskRows) { row in
+				ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
 					HomeScheduledTaskRowView(row: row) {
 						presenter.onCompletionToggled(row)
 					}
+					.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
 					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 						if !row.isCompleted {
 							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
@@ -68,6 +74,7 @@ struct HomeView: View {
 							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
 							return content.scaleEffect(reduceMotion ? 1 : scale)
 						}
+						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 1, startedAt: entranceStartedAt))
 				} else if presenter.isActivityUnavailable {
 					Text("home.activity.unavailable")
 						.foregroundStyle(.secondary)
@@ -83,6 +90,7 @@ struct HomeView: View {
 							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
 							return content.scaleEffect(reduceMotion ? 1 : scale)
 						}
+						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
 						.removeListRowFormatting()
 				}
 			}
@@ -95,7 +103,15 @@ struct HomeView: View {
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
 		.scrollEdgeEffectStyle(.soft, for: .top)
-		.onAppear { presenter.refreshToday() }
+		.onAppear {
+			if isSelectedTab {
+				startEntrance()
+			}
+			presenter.refreshToday()
+		}
+		.onDisappear {
+			isEntranceActive = false
+		}
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab {
 				presenter.refreshToday()
@@ -107,8 +123,13 @@ struct HomeView: View {
 			}
 		}
 		.onChange(of: selectedTab) { _, _ in
-			if scenePhase == .active, isSelectedTab {
-				presenter.refreshIfScheduleChanged()
+			if isSelectedTab {
+				startEntrance()
+				if scenePhase == .active {
+					presenter.refreshIfScheduleChanged()
+				}
+			} else {
+				isEntranceActive = false
 			}
 		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
@@ -188,6 +209,12 @@ struct HomeView: View {
 
 	private var isSelectedTab: Bool {
 		selectedTab.map { $0 == String(localized: "tab.home") } ?? true
+	}
+
+	private func startEntrance() {
+		guard !isEntranceActive else { return }
+		isEntranceActive = true
+		entranceStartedAt = .now
 	}
 }
 

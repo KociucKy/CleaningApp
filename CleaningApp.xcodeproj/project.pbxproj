@@ -287,6 +287,7 @@
 		DBB6DE06B1F2E991B2B4AA2C /* CharacterLimitModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3613D74373BED31C0373A6C /* CharacterLimitModifier.swift */; };
 		DBF6C960D713E5C6D5B5BA28 /* CompletionReconciliationPersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A091B241802C65A40E21140C /* CompletionReconciliationPersistenceTests.swift */; };
 		DC02F98566436257122AF3F5 /* UserDefaultsKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45089A8A7E444365B6CE1BD7 /* UserDefaultsKeys.swift */; };
+		DC6C04B74CC1DC3FE7C5C1BB /* HomeListEntranceModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CCB6EEBB27C13FB2021C5A3 /* HomeListEntranceModifier.swift */; };
 		DDBADE5D694A2976DC1E3E44 /* test_notificationView_loadingState.1.png in Resources */ = {isa = PBXBuildFile; fileRef = 41F248ACFF734B1E30DDD6F2 /* test_notificationView_loadingState.1.png */; };
 		DDBDF724222253F0F1C0F848 /* SchedulePreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBC7DA54BD8938907B5382F8 /* SchedulePreviewData.swift */; };
 		DDF112E4FA71A45ECDEF8E37 /* ScheduledTaskRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E8EA471BB6EADB15C33C68B /* ScheduledTaskRepository.swift */; };
@@ -560,6 +561,7 @@
 		8A9D6F8AF1F5A0B35F8B91EC /* OnbTaskSelectionPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbTaskSelectionPresenter.swift; sourceTree = "<group>"; };
 		8AACDE4460229A04827AC787 /* ScheduleTaskRescheduleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleTaskRescheduleView.swift; sourceTree = "<group>"; };
 		8AFB2660AFC1015011F40E05 /* OnbWelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbWelcomeView.swift; sourceTree = "<group>"; };
+		8CCB6EEBB27C13FB2021C5A3 /* HomeListEntranceModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeListEntranceModifier.swift; sourceTree = "<group>"; };
 		8CDC38077D72E353A1AB861D /* SchedulingService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchedulingService.swift; sourceTree = "<group>"; };
 		8D1AE6FF976AA587FA194082 /* ScheduleWeekday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleWeekday.swift; sourceTree = "<group>"; };
 		8D545ADCE72D97A5C1DA5951 /* OnboardingRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingRouter.swift; sourceTree = "<group>"; };
@@ -1725,6 +1727,7 @@
 				644E73EC85FF4475311F1FC2 /* HomeActivityText.swift */,
 				F061F8401B85AF0A66F37CED /* HomeActivityView.swift */,
 				0A9D39A977D47C2B2974324C /* HomeActivityWeekDetailsView.swift */,
+				8CCB6EEBB27C13FB2021C5A3 /* HomeListEntranceModifier.swift */,
 				33A0965BD82841971CF689A6 /* HomeScheduledTaskRow.swift */,
 				3BB6C34C01CCEADC3ECF6BF0 /* HomeScheduledTaskRowView.swift */,
 				412CB179AA27D706A4C3A4A3 /* HomeView.swift */,
@@ -2074,6 +2077,7 @@
 				F22F52DE555A7B48BD411AF6 /* HomeActivityView.swift in Sources */,
 				4FA9AA3E42F1725C4D87A4F3 /* HomeActivityWeekDetailsView.swift in Sources */,
 				5E303E39EEC1FBD73AB1FCA5 /* HomeInteractor.swift in Sources */,
+				DC6C04B74CC1DC3FE7C5C1BB /* HomeListEntranceModifier.swift in Sources */,
 				238A0C206F55340CB3AA64AE /* HomeRouter.swift in Sources */,
 				20629AA64FF5824105BFF07A /* HomeScheduledTaskRow.swift in Sources */,
 				712B547B230B627D4BBBCB1D /* HomeScheduledTaskRowView.swift in Sources */,
