@@ -9,7 +9,9 @@ struct HomeView: View {
 	// MARK: - Properties
 
 	@State private var presenter: HomeViewPresenter
+	@State private var scrollViewport: CGRect = .zero
 	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.tabBarSelection) private var selectedTab
 	@Environment(\.tabBarSelectionBinding) private var tabBarSelectionBinding
 
@@ -62,6 +64,10 @@ struct HomeView: View {
 				if let stats = presenter.gamificationStats {
 					HomeActivityHeatmapView(activityData: stats.activityData)
 						.padding(.vertical, 6)
+						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+							return content.scaleEffect(reduceMotion ? 1 : scale)
+						}
 				} else if presenter.isActivityUnavailable {
 					Text("home.activity.unavailable")
 						.foregroundStyle(.secondary)
@@ -73,9 +79,18 @@ struct HomeView: View {
 			if let stats = presenter.gamificationStats {
 				Section("home.activity.summary_title") {
 					HomeActivityView(stats: stats)
+						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+							return content.scaleEffect(reduceMotion ? 1 : scale)
+						}
 						.removeListRowFormatting()
 				}
 			}
+		}
+		.onGeometryChange(for: CGRect.self) { geometry in
+			geometry.frame(in: .global)
+		} action: { viewport in
+			scrollViewport = viewport
 		}
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
@@ -118,6 +133,13 @@ struct HomeView: View {
 	}
 
 	// MARK: - Views
+
+	private nonisolated static func scrollScale(frame: CGRect, viewport: CGRect) -> CGFloat {
+		guard viewport.height > 0, frame.height > 0 else { return 1 }
+		let visibleHeight = max(0, min(frame.maxY, viewport.maxY) - max(frame.minY, viewport.minY))
+		let visibility = min(1, visibleHeight / min(frame.height, 160))
+		return 0.88 + 0.12 * visibility
+	}
 
 	@ViewBuilder
 	private func emptyStateView(_ state: HomeViewPresenter.EmptyState) -> some View {
