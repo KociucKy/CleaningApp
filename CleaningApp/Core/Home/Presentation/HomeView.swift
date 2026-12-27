@@ -28,7 +28,7 @@ struct HomeView: View {
 	var body: some View {
 		// Because of the animation I'll be moving on from List here to my custom solution that'll be implemented in FulhamKit
 		List {
-			if !presenter.todayScheduledTaskRows.isEmpty {
+			if presenter.todayScheduledTaskRows.isNotEmpty {
 				Section("home.progress.title") {
 					VStack(alignment: .leading, spacing: 12) {
 						progressSummary(total: presenter.todayScheduledTaskRows.count)
@@ -91,6 +91,7 @@ struct HomeView: View {
 							return content.scaleEffect(reduceMotion ? 1 : scale)
 						}
 						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
+						.padding(2)
 						.removeListRowFormatting()
 				}
 			}
@@ -103,6 +104,7 @@ struct HomeView: View {
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
 		.scrollEdgeEffectStyle(.soft, for: .top)
+		.tabBarMinimizeBehavior(.onScrollDown)
 		.onAppear {
 			if isSelectedTab {
 				startEntrance()
