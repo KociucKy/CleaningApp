@@ -8,9 +8,8 @@ struct ScheduleTaskCardView: View {
 	// MARK: - Properties
 	
 	let task: ScheduleTaskRow
-	let isReadOnly: Bool
-	let onRetryButtonTapped: (ScheduleTaskRow) -> Void
-	let onUndoRescheduleButtonTapped: (ScheduleTaskRow) -> Void
+	var onRetryButtonTapped: ((ScheduleTaskRow) -> Void)?
+	var onUndoRescheduleButtonTapped: ((ScheduleTaskRow) -> Void)?
 	
 	// MARK: - Body
 	
@@ -73,20 +72,20 @@ struct ScheduleTaskCardView: View {
 	private var trailingAction: some View {
 		ZStack {
 			if task.status == .skipped {
-					if !isReadOnly {
-						Button {
-							onRetryButtonTapped(task)
-						} label: {
-							Image(systemName: "arrow.clockwise")
-						}
-						.buttonStyle(.borderless)
-						.accessibilityLabel(String(localized: .init(
-							"schedule.accessibility.retry_task",
-							defaultValue: "Retry \(task.name)"
-						)))
-						.transition(.scale.combined(with: .opacity))
+				if let onRetryButtonTapped {
+					Button {
+						onRetryButtonTapped(task)
+					} label: {
+						Image(systemName: "arrow.clockwise")
 					}
-			} else if task.canUndoReschedule, !isReadOnly {
+					.buttonStyle(.borderless)
+					.accessibilityLabel(String(localized: .init(
+						"schedule.accessibility.retry_task",
+						defaultValue: "Retry \(task.name)"
+					)))
+					.transition(.scale.combined(with: .opacity))
+				}
+			} else if task.canUndoReschedule, let onUndoRescheduleButtonTapped {
 				Button {
 					onUndoRescheduleButtonTapped(task)
 				} label: {
@@ -114,17 +113,14 @@ struct ScheduleTaskCardView: View {
 // MARK: - Preview
 
 #Preview("Planned") {
-	ScheduleTaskCardView(
-		task: SchedulePreviewData.row(), isReadOnly: false,
-		onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
-	)
-	.padding()
+	ScheduleTaskCardView(task: SchedulePreviewData.row())
+		.padding()
 }
 
 #Preview("Task statuses and actions") {
 	List(SchedulePreviewData.statusRows) { task in
 		ScheduleTaskCardView(
-			task: task, isReadOnly: false,
+			task: task,
 			onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
 		)
 	}
@@ -132,10 +128,7 @@ struct ScheduleTaskCardView: View {
 
 #Preview("Read-only task statuses") {
 	List(SchedulePreviewData.statusRows) { task in
-		ScheduleTaskCardView(
-			task: task, isReadOnly: true,
-			onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
-		)
+		ScheduleTaskCardView(task: task)
 	}
 }
 
@@ -144,9 +137,7 @@ struct ScheduleTaskCardView: View {
 		task: SchedulePreviewData.row(
 			name: "Clean the window frames and the windowsill",
 			room: "Upstairs living room", duration: 45
-		),
-		isReadOnly: false,
-		onRetryButtonTapped: { _ in }, onUndoRescheduleButtonTapped: { _ in }
+		)
 	)
 	.padding()
 	.dynamicTypeSize(.accessibility1)

@@ -16,9 +16,10 @@ final class HomeViewPresenter {
 	// MARK: - Properties
 
 	private(set) var today: Date = .now
-	private(set) var todayScheduledTaskRows: [HomeScheduledTaskRow] = []
+	private(set) var todayScheduledTaskRows: [ScheduleTaskRow] = []
 	private(set) var gamificationStats: GamificationStats?
 	private(set) var isActivityUnavailable = false
+	private(set) var completionCelebrationTrigger = 0
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
 	private let calendar: Calendar
@@ -81,7 +82,7 @@ final class HomeViewPresenter {
 
 	// MARK: - Actions
 
-	func onCompletionToggled(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+	func onCompletionToggled(_ row: ScheduleTaskRow, at date: Date = .now) {
 		guard calendar.isDate(today, inSameDayAs: date) else {
 			refreshToday(today: date)
 			return
@@ -108,9 +109,14 @@ final class HomeViewPresenter {
 		}
 
 		refreshAfterSavedChange(today: date)
+		if !row.isCompleted,
+		   todayScheduledTaskRows.contains(where: { $0.id == row.id }),
+		   todayScheduledTaskRows.allSatisfy(\.isCompleted) {
+			completionCelebrationTrigger += 1
+		}
 	}
 
-	func onMoveToTomorrowTapped(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+	func onMoveToTomorrowTapped(_ row: ScheduleTaskRow, at date: Date = .now) {
 		guard calendar.isDate(today, inSameDayAs: date) else {
 			refreshToday(today: date)
 			return
@@ -130,7 +136,7 @@ final class HomeViewPresenter {
 		refreshAfterSavedChange(today: date)
 	}
 
-	func onSkipTaskTapped(_ row: HomeScheduledTaskRow, at date: Date = .now) {
+	func onSkipTaskTapped(_ row: ScheduleTaskRow, at date: Date = .now) {
 		guard calendar.isDate(today, inSameDayAs: date) else {
 			refreshToday(today: date)
 			return
@@ -165,14 +171,7 @@ final class HomeViewPresenter {
 		todayScheduledTaskRows = snapshot.entries.compactMap { entry in
 			guard calendar.isDate(entry.date, inSameDayAs: date),
 			      entry.status == .planned || entry.status == .completed else { return nil }
-			return HomeScheduledTaskRow(
-				id: entry.id,
-				name: entry.task.name,
-				roomName: entry.room.name,
-				duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
-				isCompleted: entry.status == .completed,
-				historyOnlyCompletionID: entry.historyOnlyCompletionID
-			)
+			return ScheduleTaskRow(entry: entry)
 		}
 		today = date
 		hasConfiguredTasks = snapshot.hasConfiguredTasks

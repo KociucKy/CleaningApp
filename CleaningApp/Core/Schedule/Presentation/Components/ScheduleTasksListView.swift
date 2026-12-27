@@ -158,9 +158,8 @@ struct ScheduleTasksListView: View {
 	private func taskCardContent(_ task: ScheduleTaskRow) -> some View {
 		ScheduleTaskCardView(
 			task: task,
-			isReadOnly: isReadOnly,
-			onRetryButtonTapped: onRetry,
-			onUndoRescheduleButtonTapped: onUndoReschedule
+			onRetryButtonTapped: isReadOnly ? nil : onRetry,
+			onUndoRescheduleButtonTapped: isReadOnly ? nil : onUndoReschedule
 		)
 	}
 }

@@ -75,9 +75,13 @@ final class CleaningScheduleCoordinator {
 
     @discardableResult
     func refresh(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
-        let mutation = try schedulingService.makeMutation(input: planningInput(today: today, dailyLimit: dailyLimit))
+        let mutation = makeRefreshMutation(input: try planningInput(today: today, dailyLimit: dailyLimit))
         try scheduledTaskManager.apply(mutation)
         return mutation
+    }
+
+    private func makeRefreshMutation(input: SchedulingInput) -> ScheduleMutation {
+        schedulingService.makeMutation(input: input, excludingDay: SchedulingFreshnessPlanner.protectedDay(in: input))
     }
 
     func makeReplanMutation(today: Date, dailyLimit: Int) throws -> ScheduleMutation {
@@ -288,7 +292,7 @@ final class CleaningScheduleCoordinator {
         let updatesByID = Dictionary(incompleteOccurrences.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let tasks = try roomTaskManager.fetchAll()
         let revisedOccurrences = allOccurrences.map { updatesByID[$0.id] ?? $0 }
-        let mutation = schedulingService.makeMutation(input: SchedulingInput(
+        let mutation = makeRefreshMutation(input: SchedulingInput(
             tasks: tasks,
             scheduledTasks: revisedOccurrences,
             completedTasks: try completionLoader.load(tasks: tasks, occurrences: revisedOccurrences,
