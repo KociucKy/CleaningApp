@@ -9,7 +9,11 @@ struct HomeView: View {
 	// MARK: - Properties
 
 	@State private var presenter: HomeViewPresenter
+	@State private var scrollViewport: CGRect = .zero
+	@State private var entranceStartedAt: Date?
+	@State private var isEntranceActive = false
 	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.tabBarSelection) private var selectedTab
 	@Environment(\.tabBarSelectionBinding) private var tabBarSelectionBinding
 
@@ -22,8 +26,9 @@ struct HomeView: View {
 	// MARK: - Body
 
 	var body: some View {
+		// Because of the animation I'll be moving on from List here to my custom solution that'll be implemented in FulhamKit
 		List {
-			if !presenter.todayScheduledTaskRows.isEmpty {
+			if presenter.todayScheduledTaskRows.isNotEmpty {
 				Section("home.progress.title") {
 					VStack(alignment: .leading, spacing: 12) {
 						progressSummary(total: presenter.todayScheduledTaskRows.count)
@@ -32,17 +37,20 @@ struct HomeView: View {
 							.foregroundStyle(.secondary)
 					}
 					.padding(.vertical, 4)
+					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
 				}
 			}
 
 			Section("home.tasks.title") {
 				if let emptyState = presenter.emptyState {
 					emptyStateView(emptyState)
+					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
 				}
-				ForEach(presenter.todayScheduledTaskRows) { row in
+				ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
 					HomeScheduledTaskRowView(row: row) {
 						presenter.onCompletionToggled(row)
 					}
+					.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
 					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 						if !row.isCompleted {
 							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
@@ -62,6 +70,11 @@ struct HomeView: View {
 				if let stats = presenter.gamificationStats {
 					HomeActivityHeatmapView(activityData: stats.activityData)
 						.padding(.vertical, 6)
+						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+							return content.scaleEffect(reduceMotion ? 1 : scale)
+						}
+						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 1, startedAt: entranceStartedAt))
 				} else if presenter.isActivityUnavailable {
 					Text("home.activity.unavailable")
 						.foregroundStyle(.secondary)
@@ -73,13 +86,33 @@ struct HomeView: View {
 			if let stats = presenter.gamificationStats {
 				Section("home.activity.summary_title") {
 					HomeActivityView(stats: stats)
+						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+							return content.scaleEffect(reduceMotion ? 1 : scale)
+						}
+						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
+						.padding(2)
 						.removeListRowFormatting()
 				}
 			}
 		}
+		.onGeometryChange(for: CGRect.self) { geometry in
+			geometry.frame(in: .global)
+		} action: { viewport in
+			scrollViewport = viewport
+		}
 		.navigationTitle(Text(presenter.today, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day()))
 		.toolbarTitleDisplayMode(.inlineLarge)
-		.onAppear { presenter.refreshToday() }
+		.scrollEdgeEffectStyle(.soft, for: .top)
+		.onAppear {
+			if isSelectedTab {
+				startEntrance()
+			}
+			presenter.refreshToday()
+		}
+		.onDisappear {
+			isEntranceActive = false
+		}
 		.onChange(of: scenePhase) { _, phase in
 			if phase == .active, isSelectedTab {
 				presenter.refreshToday()
@@ -91,8 +124,13 @@ struct HomeView: View {
 			}
 		}
 		.onChange(of: selectedTab) { _, _ in
-			if scenePhase == .active, isSelectedTab {
-				presenter.refreshIfScheduleChanged()
+			if isSelectedTab {
+				startEntrance()
+				if scenePhase == .active {
+					presenter.refreshIfScheduleChanged()
+				}
+			} else {
+				isEntranceActive = false
 			}
 		}
 		.onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
@@ -117,6 +155,13 @@ struct HomeView: View {
 	}
 
 	// MARK: - Views
+
+	private nonisolated static func scrollScale(frame: CGRect, viewport: CGRect) -> CGFloat {
+		guard viewport.height > 0, frame.height > 0 else { return 1 }
+		let visibleHeight = max(0, min(frame.maxY, viewport.maxY) - max(frame.minY, viewport.minY))
+		let visibility = min(1, visibleHeight / min(frame.height, 160))
+		return 0.88 + 0.12 * visibility
+	}
 
 	@ViewBuilder
 	private func emptyStateView(_ state: HomeViewPresenter.EmptyState) -> some View {
@@ -165,6 +210,12 @@ struct HomeView: View {
 
 	private var isSelectedTab: Bool {
 		selectedTab.map { $0 == String(localized: "tab.home") } ?? true
+	}
+
+	private func startEntrance() {
+		guard !isEntranceActive else { return }
+		isEntranceActive = true
+		entranceStartedAt = .now
 	}
 }
 

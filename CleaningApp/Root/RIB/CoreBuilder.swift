@@ -63,6 +63,7 @@ struct CoreBuilder: Builder {
 				TabBarScreen(
 					title: String(localized: "tab.home"),
 					systemImage: "square.grid.2x2.fill",
+					minimizeBehavior: .onScrollDown,
 					screen: {
 						RouterView { router in
 							homeView(router: router)
