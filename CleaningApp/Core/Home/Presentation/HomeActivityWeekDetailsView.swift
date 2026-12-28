@@ -17,6 +17,9 @@ struct HomeActivityWeekDetailsView: View {
         }
         if stats.totalTasksThisWeek > 0 {
             LabeledContent("home.activity.remaining", value: stats.remainingTasksThisWeek.formatted())
+            if stats.skippedTasksThisWeek > 0 {
+                LabeledContent("schedule.status.skipped", value: stats.skippedTasksThisWeek.formatted())
+            }
             ForEach(stats.week, id: \.date) { day in
                 LabeledContent {
                     if day.total > 0 {
