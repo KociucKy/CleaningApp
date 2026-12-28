@@ -20,6 +20,7 @@
 		07A42F5D1C458C48C22E4658 /* OnbLabelRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F78DF47D03FC2C5F91144DDF /* OnbLabelRowView.swift */; };
 		080E78F504DE55069EB2D429 /* ScheduleSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B95138BBD6439FF8B61E380F /* ScheduleSettings.swift */; };
 		08FD7D4444B82C30EBEBA5BD /* AddCustomTaskSheetRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8506A8E59D58AC8B684090D9 /* AddCustomTaskSheetRouter.swift */; };
+		0B375D1F3C7C4E4AEA47F7E7 /* TabBarSelection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01536D2AC52EA53177EA648 /* TabBarSelection.swift */; };
 		0CEB42B7599149CBEAD8775C /* RoomsDetailsRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0129E8A435A68DF8A1A81AE1 /* RoomsDetailsRouter.swift */; };
 		0D94CC2D911CCFC26B314439 /* ScheduleFreshStartModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B8E85FE425BE0ED7EA3CEE0 /* ScheduleFreshStartModifier.swift */; };
 		0E5E88F2040BC6562B24EB82 /* ScheduleTaskRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA4E3EDB0A7B3AC99FC7D8A7 /* ScheduleTaskRow.swift */; };
@@ -661,6 +662,7 @@
 		DCC155750B7014F0A41C2CBE /* OnbNotificationPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbNotificationPresenter.swift; sourceTree = "<group>"; };
 		DD9E2DAC505EC8F1FB6CB854 /* MockRoomTaskRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockRoomTaskRepository.swift; sourceTree = "<group>"; };
 		DED4EC946A82C37F45705E2D /* CompletionTrendRange.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionTrendRange.swift; sourceTree = "<group>"; };
+		E01536D2AC52EA53177EA648 /* TabBarSelection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabBarSelection.swift; sourceTree = "<group>"; };
 		E060D9609EBEE13E5F77E166 /* ScheduleReadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleReadService.swift; sourceTree = "<group>"; };
 		E13C25CA079738AEED5D459E /* HomeCompletionConfettiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeCompletionConfettiView.swift; sourceTree = "<group>"; };
 		E32453515633DA4C73E5D7CD /* CompletionHistoryReadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionHistoryReadService.swift; sourceTree = "<group>"; };
@@ -1313,6 +1315,7 @@
 		B742D65009F4DDA564FC9FBE /* TabBar */ = {
 			isa = PBXGroup;
 			children = (
+				E01536D2AC52EA53177EA648 /* TabBarSelection.swift */,
 				32392E1421A41F17385F5113 /* TabBarView.swift */,
 			);
 			path = TabBar;
@@ -2243,6 +2246,7 @@
 				BBB8C41EA30DF8E302C2F59C /* SwiftDataRoomPlanTransactionRepository.swift in Sources */,
 				7FE579A4A7C97D62ABA090C9 /* SwiftDataSkipTransactionRepository.swift in Sources */,
 				7DF4494FE1AED74A3410F30D /* SwiftDataTaskPlanTransactionRepository.swift in Sources */,
+				0B375D1F3C7C4E4AEA47F7E7 /* TabBarSelection.swift in Sources */,
 				D51191FEAE209E4EE95EF76E /* TabBarView.swift in Sources */,
 				AFD89361F952EA57A94F3D38 /* TaskDuration.swift in Sources */,
 				95607A506EEABBF14468B0A1 /* TaskDurationStepperView.swift in Sources */,

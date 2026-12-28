@@ -7,6 +7,7 @@ import NavigationKit
 protocol HomeRouter {
 	func dismissScreen()
 	func presentDevSettings()
+	func showRooms()
 	func showError(message: String)
 }
 

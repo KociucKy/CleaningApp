@@ -4,7 +4,6 @@ import SwiftUI
 
 extension EnvironmentValues {
     @Entry var tabBarSelection: String?
-    @Entry var tabBarSelectionBinding: Binding<String?>?
 }
 
 // MARK: - TabBarScreen
@@ -44,13 +43,13 @@ struct TabBarScreen: Identifiable {
 struct TabBarView: View {
     // MARK: - Properties
 
-    var tabs: [TabBarScreen]
-    @State private var selectedTabID: String?
+	@Bindable var selection: TabBarSelection
+	var tabs: [TabBarScreen]
 
     // MARK: - Body
 
     var body: some View {
-        TabView(selection: $selectedTabID) {
+		TabView(selection: $selection.selectedTabID) {
             ForEach(tabs) { tab in
                 if let role = tab.role {
                     Tab(value: tab.id, role: role) {
@@ -64,10 +63,10 @@ struct TabBarView: View {
             }
         }
         .tabBarMinimizeBehavior(
-            tabs.first(where: { $0.id == selectedTabID })?.minimizeBehavior ?? tabs.first?.minimizeBehavior ?? .automatic
+            tabs.first(where: { $0.id == selection.selectedTabID })?.minimizeBehavior
+                ?? tabs.first?.minimizeBehavior ?? .automatic
         )
-        .environment(\.tabBarSelection, selectedTabID)
-        .environment(\.tabBarSelectionBinding, $selectedTabID)
+		.environment(\.tabBarSelection, selection.selectedTabID)
     }
 
     // MARK: - Views

@@ -149,6 +149,7 @@ struct ScheduleCrossFeatureRefreshTests {
         func showError(message: String) {}
         func dismissScreen() {}
         func presentDevSettings() {}
+        func showRooms() {}
         func presentScheduleTaskRescheduleSheet(task: ScheduleTaskRow, onReschedule: @escaping (Date) -> String?) {}
     }
 }

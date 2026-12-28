@@ -511,6 +511,16 @@ struct ScheduleFreshnessTests {
         #expect(!presenter.todayScheduledTaskRows.isEmpty)
     }
 
+    @Test func homeSetupActionRoutesToRooms() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: router)
+
+        presenter.onOpenRoomsTapped()
+
+        #expect(router.roomsRequests == 1)
+    }
+
     @Test func homeActivityReadCanBeRetriedWithoutDisablingTasks() throws {
         let fixture = try Fixture(useSwiftData: false)
         let interactor = HomeTestInteractor(fixture: fixture)
@@ -799,9 +809,13 @@ struct ScheduleFreshnessTests {
             return try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
                                            completions: fixture.completed).fetch(today: today, calendar: calendar)
         }
-        func fetchAllCompletedTasks() throws -> [CompletedTask] {
+        func fetchHomeActivityStats(
+            schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar
+        ) throws -> GamificationStats {
             if shouldFailHistoryRead { throw TestError.failed }
-            return try fixture.completed.fetchAll()
+            return GamificationService.makeStats(
+                completions: try fixture.completed.fetchAll(), schedule: schedule, now: now, calendar: calendar
+            )
         }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
             mutationCallCount += 1
@@ -827,8 +841,10 @@ struct ScheduleFreshnessTests {
 
     private final class HomeTestRouter: HomeRouter {
         var messages: [String] = []
+        private(set) var roomsRequests = 0
         func dismissScreen() {}
         func presentDevSettings() {}
+        func showRooms() { roomsRequests += 1 }
         func showError(message: String) { messages.append(message) }
     }
 

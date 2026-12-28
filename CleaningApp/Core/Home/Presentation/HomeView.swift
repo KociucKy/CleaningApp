@@ -16,7 +16,6 @@ struct HomeView: View {
 	@Environment(\.scenePhase) private var scenePhase
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.tabBarSelection) private var selectedTab
-	@Environment(\.tabBarSelectionBinding) private var tabBarSelectionBinding
 
 	// MARK: - Init
 
@@ -213,12 +212,10 @@ struct HomeView: View {
 			} description: {
 				Text("Add rooms and cleaning tasks to get started.")
 			} actions: {
-				if let tabBarSelectionBinding {
-					Button("Open Rooms") {
-						tabBarSelectionBinding.wrappedValue = String(localized: "tab.rooms")
-					}
-					.buttonStyle(.borderedProminent)
+				Button("Open Rooms") {
+					presenter.onOpenRoomsTapped()
 				}
+				.buttonStyle(.borderedProminent)
 			}
 		case .restDay:
 			ContentUnavailableView {

@@ -15,11 +15,13 @@ struct CoreBuilder: Builder {
 	// MARK: - Properties
 
 	private let interactor: CoreInteractor
+	let tabBarSelection: TabBarSelection
 
 	// MARK: - Init
 
 	init(interactor: CoreInteractor) {
 		self.interactor = interactor
+		tabBarSelection = TabBarSelection()
 	}
 
 	// MARK: - Builder
@@ -59,6 +61,7 @@ struct CoreBuilder: Builder {
 
 	func tabBarView() -> some View {
 		TabBarView(
+			selection: tabBarSelection,
 			tabs: [
 				TabBarScreen(
 					title: String(localized: "tab.home"),

@@ -82,6 +82,10 @@ final class HomeViewPresenter {
 
 	// MARK: - Actions
 
+	func onOpenRoomsTapped() {
+		router.showRooms()
+	}
+
 	func onCompletionToggled(_ row: ScheduleTaskRow, at date: Date = .now) {
 		guard canPerformTaskAction(row, at: date) else { return }
 
@@ -195,9 +199,7 @@ final class HomeViewPresenter {
 		}
 		today = date
 		hasConfiguredTasks = snapshot.hasConfiguredTasks
-		gamificationStats = (try? interactor.fetchAllCompletedTasks()).map {
-			GamificationService.makeStats(completions: $0, schedule: snapshot, now: date, calendar: calendar)
-		}
+		gamificationStats = try? interactor.fetchHomeActivityStats(schedule: snapshot, now: date, calendar: calendar)
 		isActivityUnavailable = gamificationStats == nil
 		lastReadRevision = isActivityUnavailable ? nil : scheduleRevision
 		scheduleLoadError = nil

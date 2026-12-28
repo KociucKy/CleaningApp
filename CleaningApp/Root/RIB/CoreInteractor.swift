@@ -260,6 +260,16 @@ struct CoreInteractor {
 		try cleaningScheduleCoordinator.deleteCompletion(item, deletedAt: Date(), dailyLimit: dailyScheduleLimit())
 	}
 
+	// MARK: - Home Activity
+
+	func fetchHomeActivityStats(
+		schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar
+	) throws -> GamificationStats {
+		GamificationService.makeStats(
+			completions: try completedTaskManager.fetchAll(), schedule: schedule, now: now, calendar: calendar
+		)
+	}
+
 	// MARK: - Completion Trend Service
 
 	func makeCompletionTrend(
