@@ -24,5 +24,7 @@ enum HomeActivityMetric: CaseIterable {
         }
     }
 
-    var isFullWidth: Bool { self == .week || self == .mostCompleted }
+    var isFullWidth: Bool {
+        self == .week || self == .mostCompleted
+    }
 }

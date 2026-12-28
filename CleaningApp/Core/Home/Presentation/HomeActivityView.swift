@@ -1,5 +1,4 @@
 import SwiftUI
-import FulhamKit
 
 // MARK: - HomeActivityView
 
@@ -31,11 +30,11 @@ struct HomeActivityView: View {
                     onToggle: { toggle(metric) },
                     details: { HomeActivityDetailsView(metric: metric, stats: stats, colors: cardColors) }
                 )
-                    .layoutValue(
-                        key: HomeActivityGridLayout.FullWidth.self,
-                        value: metric.isFullWidth || expandedMetric == metric
-                    )
-                    .zIndex(expandedMetric == metric ? 1 : 0)
+                .layoutValue(
+                    key: HomeActivityGridLayout.FullWidth.self,
+                    value: metric.isFullWidth || expandedMetric == metric
+                )
+                .zIndex(expandedMetric == metric ? 1 : 0)
             }
         }
         .padding(.vertical, 6)
