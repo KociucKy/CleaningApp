@@ -27,7 +27,7 @@ final class CleaningScheduleCoordinator {
         skipTransaction: SkipTransactionManager,
         schedulingService: SchedulingService = SchedulingService(),
         recurrenceCalculator: any SchedulingRecurrenceRuleProviding = SchedulingRecurrenceCalculator(),
-        calendar: Calendar = .current
+        calendar: Calendar = .autoupdatingCurrent
     ) {
         self.roomTaskManager = roomTaskManager
         self.scheduledTaskManager = scheduledTaskManager
@@ -314,6 +314,13 @@ final class CleaningScheduleCoordinator {
 // MARK: - Rescheduling
 
 extension CleaningScheduleCoordinator {
+    func moveToTomorrow(scheduledTaskId: UUID, at date: Date, dailyLimit: Int) throws {
+        guard let tomorrow = calendar.dateInterval(of: .day, for: date)?.end else {
+            throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
+        }
+        try reschedule(scheduledTaskId: scheduledTaskId, for: tomorrow, rescheduledAt: date, dailyLimit: dailyLimit)
+    }
+
     func reschedule(
         scheduledTaskId: UUID,
         for scheduledDate: Date,

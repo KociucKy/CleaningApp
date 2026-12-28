@@ -18,8 +18,9 @@ struct GamificationStats {
         let date: Date
         let completed: Int
         let remaining: Int
+        let skipped: Int
 
-        var total: Int { completed + remaining }
+        var total: Int { completed + remaining + skipped }
     }
 
     @MainActor
@@ -58,5 +59,6 @@ struct GamificationStats {
     var longestStreak: Int { recordStreak?.days ?? 0 }
     var tasksThisWeek: Int { week.reduce(0) { $0 + $1.completed } }
     var remainingTasksThisWeek: Int { week.reduce(0) { $0 + $1.remaining } }
-    var totalTasksThisWeek: Int { tasksThisWeek + remainingTasksThisWeek }
+    var skippedTasksThisWeek: Int { week.reduce(0) { $0 + $1.skipped } }
+    var totalTasksThisWeek: Int { tasksThisWeek + remainingTasksThisWeek + skippedTasksThisWeek }
 }

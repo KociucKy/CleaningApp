@@ -35,13 +35,13 @@ struct GamificationServiceTests {
         #expect(stats.recordStreak?.dates.lowerBound == (try date(-98, from: monday, calendar: calendar)))
         #expect(stats.recordStreak?.dates.upperBound == (try date(-95, from: monday, calendar: calendar)))
         #expect(stats.recordStreak?.completed == 4)
-        #expect(stats.tasksThisWeek == 1)
-        #expect(stats.totalTasksThisWeek == 2)
+        #expect(stats.tasksThisWeek == 0)
+        #expect(stats.totalTasksThisWeek == 1)
         #expect(stats.remainingTasksThisWeek == 1)
         #expect(stats.week.count == 7)
         #expect(stats.week.first?.date == monday)
         #expect(stats.week.last?.date == (try date(6, from: monday, calendar: calendar)))
-        #expect(stats.week.map(\.completed) == [1, 0, 0, 0, 0, 0, 0])
+        #expect(stats.week.map(\.completed) == [0, 0, 0, 0, 0, 0, 0])
         #expect(stats.week.map(\.remaining) == [0, 1, 0, 0, 0, 0, 0])
         #expect(stats.activityData.count == 78)
         #expect(stats.activityData.keys.min() == (try date(-77, from: monday, calendar: calendar)))
@@ -55,6 +55,64 @@ struct GamificationServiceTests {
         #expect(stats.year.completed == 4)
         #expect(stats.year.buckets.map(\.completed) == [0, 0, 4])
         #expect(stats.mostCompletedTasks.first?.completed == 8)
+    }
+
+    @Test func weeklyProgressCountsScheduledWorkAndTracksSkippedSeparately() throws {
+        let calendar = try warsawCalendar()
+        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let today = try date(2, from: monday, calendar: calendar)
+        let tomorrow = try date(3, from: monday, calendar: calendar)
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .daily, estimatedDuration: .fiveMinutes)
+        let completed = ScheduledTask(taskId: task.id, scheduledDate: monday, status: .completed)
+        let skipped = ScheduledTask(taskId: task.id, scheduledDate: today, status: .skipped)
+        let postponed = ScheduledTask(taskId: task.id, scheduledDate: today, status: .postponed)
+        let successor = ScheduledTask(taskId: task.id, scheduledDate: tomorrow, sourceOccurrenceId: postponed.id)
+        let planned = ScheduledTask(taskId: task.id, scheduledDate: tomorrow)
+        let completions = [
+            CompletedTask(taskId: task.id, scheduledTaskId: completed.id, completedAt: today),
+            CompletedTask(taskId: task.id, completedAt: today)
+        ]
+        let schedule = try ScheduleReadService.makeSnapshot(input: .init(
+            today: today, calendar: calendar, rooms: [room], tasks: [task],
+            occurrences: [completed, skipped, postponed, successor, planned], completions: completions
+        ))
+
+        let stats = GamificationService.makeStats(
+            completions: completions, schedule: schedule, now: today, calendar: calendar
+        )
+
+        #expect(stats.tasksThisWeek == 1)
+        #expect(stats.remainingTasksThisWeek == 2)
+        #expect(stats.skippedTasksThisWeek == 1)
+        #expect(stats.totalTasksThisWeek == 4)
+        #expect(stats.week[2].completed == 1)
+        #expect(stats.week[2].skipped == 1)
+        #expect(stats.week[2].total == 2)
+        #expect(stats.activityData[today] == 2)
+    }
+
+    @Test func manualCompletionDoesNotHideSkippedWorkInWeeklyProgress() throws {
+        let calendar = try warsawCalendar()
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .daily, estimatedDuration: .fiveMinutes)
+        let skipped = ScheduledTask(taskId: task.id, scheduledDate: today, status: .skipped)
+        let completions = [CompletedTask(taskId: task.id, completedAt: today)]
+        let schedule = try ScheduleReadService.makeSnapshot(input: .init(
+            today: today, calendar: calendar, rooms: [room], tasks: [task],
+            occurrences: [skipped], completions: completions
+        ))
+
+        let stats = GamificationService.makeStats(
+            completions: completions, schedule: schedule, now: today, calendar: calendar
+        )
+
+        #expect(stats.tasksThisWeek == 0)
+        #expect(stats.remainingTasksThisWeek == 0)
+        #expect(stats.skippedTasksThisWeek == 1)
+        #expect(stats.totalTasksThisWeek == 1)
+        #expect(stats.activityData[today] == 1)
     }
 
     @Test func periodTotalsAndTaskRankingsUseHistoryAcrossTheNewYear() throws {

@@ -9,6 +9,7 @@ struct CoreInteractor {
 	private let roomManager: RoomManager
 	private let roomTaskManager: RoomTaskManager
 	private let completedTaskManager: CompletedTaskManager
+	private let activityHistory: GamificationHistoryStore
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	private let dailyScheduleLimitService: DailyScheduleLimitService
@@ -37,6 +38,7 @@ struct CoreInteractor {
 		roomManager = container.resolve(RoomManager.self)!
 		roomTaskManager = container.resolve(RoomTaskManager.self)!
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
+		activityHistory = container.resolve(GamificationHistoryStore.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
 		dailyScheduleLimitService = container.resolve(DailyScheduleLimitService.self)!
@@ -188,6 +190,12 @@ struct CoreInteractor {
 		)
 	}
 
+	func moveScheduledTaskToTomorrow(id: UUID, at date: Date) throws {
+		try cleaningScheduleCoordinator.moveToTomorrow(
+			scheduledTaskId: id, at: date, dailyLimit: dailyScheduleLimit()
+		)
+	}
+
 	func rescheduleScheduledTask(
 		id: UUID,
 		for scheduledDate: Date,
@@ -252,6 +260,16 @@ struct CoreInteractor {
 
 	func deleteCompletedTask(_ item: CompletedTask) throws {
 		try cleaningScheduleCoordinator.deleteCompletion(item, deletedAt: Date(), dailyLimit: dailyScheduleLimit())
+	}
+
+	// MARK: - Home Activity
+
+	func fetchHomeActivityStats(
+		schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar
+	) throws -> GamificationStats {
+		try activityHistory.makeStats(schedule: schedule, now: now, calendar: calendar) {
+			try completedTaskManager.fetchAll()
+		}
 	}
 
 	// MARK: - Completion Trend Service

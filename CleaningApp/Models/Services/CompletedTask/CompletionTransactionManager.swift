@@ -8,12 +8,15 @@ final class CompletionTransactionManager {
 
     private let repository: any CompletionTransactionRepository
     private let changes: ScheduleChangeTracker?
+    private let activityHistory: GamificationHistoryStore?
 
     // MARK: - Init
 
-    init(repository: any CompletionTransactionRepository, changes: ScheduleChangeTracker? = nil) {
+    init(repository: any CompletionTransactionRepository, changes: ScheduleChangeTracker? = nil,
+         activityHistory: GamificationHistoryStore? = nil) {
         self.repository = repository
         self.changes = changes
+        self.activityHistory = activityHistory
     }
 
     // MARK: - Methods
@@ -21,6 +24,7 @@ final class CompletionTransactionManager {
     func apply(schedule: ScheduleMutation, inserting: CompletedTask?, deleting: CompletedTask?,
                updating: CompletedTask? = nil) throws {
         try repository.apply(schedule: schedule, inserting: inserting, deleting: deleting, updating: updating)
+        activityHistory?.apply(inserting: inserting, deleting: deleting, updating: updating)
         changes?.didChange()
     }
 }

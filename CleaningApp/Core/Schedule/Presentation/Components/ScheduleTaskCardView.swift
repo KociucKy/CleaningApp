@@ -10,6 +10,7 @@ struct ScheduleTaskCardView: View {
 	let task: ScheduleTaskRow
 	var onRetryButtonTapped: ((ScheduleTaskRow) -> Void)?
 	var onUndoRescheduleButtonTapped: ((ScheduleTaskRow) -> Void)?
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	
 	// MARK: - Body
 	
@@ -51,18 +52,25 @@ struct ScheduleTaskCardView: View {
 				Text(task.statusDescription)
 					.font(FKTypography.secondaryLabel)
 					.foregroundStyle(.secondary)
-					.transition(.opacity)
+					.transition(reduceMotion ? .identity : .opacity)
 					.accessibilityHidden(true)
 			}
 			trailingAction
 		}
 		.frame(maxWidth: .infinity)
-		.animation(.snappy, value: task.status)
-		.keyframeAnimator(initialValue: 1.0, trigger: task.status) { content, scale in
-			content.scaleEffect(scale)
+		.animation(reduceMotion ? nil : .snappy, value: task.status)
+		.keyframeAnimator(initialValue: 1.0, trigger: reduceMotion ? nil : task.status) { content, scale in
+			content.scaleEffect(reduceMotion ? 1 : scale)
 		} keyframes: { _ in
 			CubicKeyframe(0.96, duration: 0.08)
 			SpringKeyframe(1.0, duration: 0.32, spring: .bouncy)
+		}
+		.symbolEffectsRemoved(reduceMotion)
+		.transaction { transaction in
+			if reduceMotion {
+				transaction.animation = nil
+				transaction.disablesAnimations = true
+			}
 		}
 	}
 	
@@ -83,7 +91,7 @@ struct ScheduleTaskCardView: View {
 						"schedule.accessibility.retry_task",
 						defaultValue: "Retry \(task.name)"
 					)))
-					.transition(.scale.combined(with: .opacity))
+					.transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
 				}
 			} else if task.canUndoReschedule, let onUndoRescheduleButtonTapped {
 				Button {
@@ -96,14 +104,14 @@ struct ScheduleTaskCardView: View {
 					"schedule.accessibility.undo_reschedule_task",
 					defaultValue: "Undo reschedule for \(task.name)"
 				)))
-				.transition(.scale.combined(with: .opacity))
+				.transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
 			} else {
 				Image(systemName: task.status == .completed ? "checkmark" : "circle")
 					.font(FKTypography.sectionHeader)
 					.foregroundStyle(task.status == .completed ? AnyShapeStyle(.accent.gradient) : AnyShapeStyle(.tertiary))
-					.contentTransition(.symbolEffect(.replace, options: .speed(2)))
+					.contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .speed(2)))
 					.symbolEffect(.bounce, options: .speed(2), value: task.status)
-					.transition(.scale.combined(with: .opacity))
+					.transition(reduceMotion ? .identity : .scale.combined(with: .opacity))
 					.accessibilityHidden(true)
 			}
 		}
@@ -115,6 +123,17 @@ struct ScheduleTaskCardView: View {
 #Preview("Planned") {
 	ScheduleTaskCardView(task: SchedulePreviewData.row())
 		.padding()
+}
+
+#Preview("Toggle completion") {
+	@Previewable @State var isCompleted = false
+	VStack(spacing: 20) {
+		ScheduleTaskCardView(task: SchedulePreviewData.row(status: isCompleted ? .completed : .planned))
+		Button("Toggle completion") {
+			withAnimation(.snappy) { isCompleted.toggle() }
+		}
+	}
+	.padding()
 }
 
 #Preview("Task statuses and actions") {

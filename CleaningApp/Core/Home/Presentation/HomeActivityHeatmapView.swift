@@ -32,7 +32,8 @@ struct HomeActivityHeatmapView: View {
 
                 ScrollView(.horizontal) {
                     LazyHGrid(rows: Array(repeating: GridItem(.fixed(tileSize), spacing: spacing), count: 7),
-                              spacing: spacing) {
+                              spacing: spacing)
+                    {
                         ForEach(days, id: \.self) { date in
                             activityTile(for: date)
                         }
