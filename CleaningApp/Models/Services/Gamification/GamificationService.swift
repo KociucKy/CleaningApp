@@ -4,6 +4,16 @@ import Foundation
 
 @MainActor
 enum GamificationService {
+    // MARK: - Types
+
+    @MainActor
+    struct History {
+        let completionsByDay: [Date: Int]
+        let currentStreak: GamificationStats.Streak?
+        let longestStreak: GamificationStats.Streak?
+        let rankings: [GamificationStats.RankedTask]
+    }
+
     // MARK: - Properties
 
     private static let activityWeekCount = 12
@@ -19,19 +29,32 @@ enum GamificationService {
         let completionsByDay = completionCounts(in: history, calendar: calendar)
         let streaks = streaks(for: completionsByDay, today: today, calendar: calendar)
 
+        let summary = History(
+            completionsByDay: completionsByDay, currentStreak: streaks.current, longestStreak: streaks.longest,
+            rankings: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID)
+        )
+        return makeStats(schedule: schedule, now: now, calendar: calendar, history: summary)
+    }
+
+    static func makeStats(
+        schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar, history: History
+    ) -> GamificationStats {
+        let today = calendar.startOfDay(for: now)
+
         return GamificationStats(
-            activeStreak: streaks.current,
-            recordStreak: streaks.longest,
+            activeStreak: history.currentStreak,
+            recordStreak: history.longestStreak,
             week: weekdays(in: schedule, calendar: calendar),
             month: period(
-                .month, groupedBy: .day, completionsByDay: completionsByDay, today: today, calendar: calendar
+                .month, groupedBy: .day, completionsByDay: history.completionsByDay, today: today, calendar: calendar
             ),
             year: period(
-                .year, groupedBy: .month, completionsByDay: completionsByDay, today: today, calendar: calendar
+                .year, groupedBy: .month, completionsByDay: history.completionsByDay, today: today, calendar: calendar
             ),
-            mostCompletedTasks: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID),
+            mostCompletedTasks: history.rankings,
             activityData: activityData(
-                weekStart: schedule.week.start, today: today, completionsByDay: completionsByDay, calendar: calendar
+                weekStart: schedule.week.start, today: today,
+                completionsByDay: history.completionsByDay, calendar: calendar
             )
         )
     }
@@ -140,11 +163,15 @@ enum GamificationService {
     ) -> (counts: [Date: Int], activeDays: Int) {
         var bucketCounts: [Date: Int] = [:]
         var activeDays = 0
-        for (day, count) in completionsByDay where day >= interval.start && day <= today {
-            if let bucket = calendar.dateInterval(of: bucketUnit, for: day)?.start {
+        var day = interval.start
+        while day <= today && day < interval.end {
+            let count = completionsByDay[day, default: 0]
+            if count > 0, let bucket = calendar.dateInterval(of: bucketUnit, for: day)?.start {
                 bucketCounts[bucket, default: 0] += count
                 activeDays += 1
             }
+            guard let next = calendar.dateInterval(of: .day, for: day)?.end, next > day else { break }
+            day = next
         }
         return (bucketCounts, activeDays)
     }
@@ -170,15 +197,24 @@ enum GamificationService {
         let rankings = grouped.compactMap { id, records in
             rankedTask(id: id, records: records, currentName: namesByID[id])
         }
-        return Array(rankings.sorted { ranksBefore($0, $1) }.prefix(rankedTaskLimit))
+        return rankedTasks(rankings)
+    }
+
+    static func rankedTasks(_ tasks: [GamificationStats.RankedTask]) -> [GamificationStats.RankedTask] {
+        Array(tasks.sorted { ranksBefore($0, $1) }.prefix(rankedTaskLimit))
+    }
+
+    private static func completionPrecedes(_ lhs: CompletedTask, _ rhs: CompletedTask) -> Bool {
+        if lhs.completedAt != rhs.completedAt { return lhs.completedAt < rhs.completedAt }
+        return lhs.id.uuidString < rhs.id.uuidString
     }
 
     private static func rankedTask(
         id: UUID, records: [CompletedTask], currentName: String?
     ) -> GamificationStats.RankedTask? {
-        guard let last = records.max(by: { $0.completedAt < $1.completedAt }) else { return nil }
+        guard let last = records.max(by: completionPrecedes) else { return nil }
         let lastNamed = records.lazy.filter { $0.taskName != nil }
-            .max(by: { $0.completedAt < $1.completedAt })
+            .max(by: completionPrecedes)
         return GamificationStats.RankedTask(
             id: id, name: currentName ?? lastNamed?.taskName,
             completed: records.count, lastCompletedAt: last.completedAt

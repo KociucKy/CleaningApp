@@ -10,15 +10,18 @@ final class CompletedTaskManager {
 
 	private let repository: any CompletedTaskRepository
 	private let mapper: CompletedTaskMapper
+	private let activityHistory: GamificationHistoryStore?
 
 	// MARK: - Init
 
 	init(
 		repository: any CompletedTaskRepository,
-		mapper: CompletedTaskMapper = CompletedTaskMapper()
+		mapper: CompletedTaskMapper = CompletedTaskMapper(),
+		activityHistory: GamificationHistoryStore? = nil
 	) {
 		self.repository = repository
 		self.mapper = mapper
+		self.activityHistory = activityHistory
 	}
 
 	// MARK: - Methods
@@ -91,16 +94,19 @@ final class CompletedTaskManager {
 	func save(_ item: CompletedTask) throws {
 		let entity = mapper.toEntity(item)
 		try repository.save(entity)
+		activityHistory?.invalidate()
 	}
 
 	func update(_ item: CompletedTask) throws {
 		let entity = mapper.toEntity(item)
 		try repository.update(entity)
+		activityHistory?.invalidate()
 	}
 
 	func delete(_ item: CompletedTask) throws {
 		let entity = mapper.toEntity(item)
 		try repository.delete(entity)
+		activityHistory?.invalidate()
 	}
 
 	// MARK: - Private

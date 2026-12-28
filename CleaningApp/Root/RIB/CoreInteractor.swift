@@ -9,6 +9,7 @@ struct CoreInteractor {
 	private let roomManager: RoomManager
 	private let roomTaskManager: RoomTaskManager
 	private let completedTaskManager: CompletedTaskManager
+	private let activityHistory: GamificationHistoryStore
 	private let skippedTaskManager: SkippedTaskManager
 	private let cleaningScheduleCoordinator: CleaningScheduleCoordinator
 	private let dailyScheduleLimitService: DailyScheduleLimitService
@@ -37,6 +38,7 @@ struct CoreInteractor {
 		roomManager = container.resolve(RoomManager.self)!
 		roomTaskManager = container.resolve(RoomTaskManager.self)!
 		completedTaskManager = container.resolve(CompletedTaskManager.self)!
+		activityHistory = container.resolve(GamificationHistoryStore.self)!
 		skippedTaskManager = container.resolve(SkippedTaskManager.self)!
 		cleaningScheduleCoordinator = container.resolve(CleaningScheduleCoordinator.self)!
 		dailyScheduleLimitService = container.resolve(DailyScheduleLimitService.self)!
@@ -265,9 +267,9 @@ struct CoreInteractor {
 	func fetchHomeActivityStats(
 		schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar
 	) throws -> GamificationStats {
-		GamificationService.makeStats(
-			completions: try completedTaskManager.fetchAll(), schedule: schedule, now: now, calendar: calendar
-		)
+		try activityHistory.makeStats(schedule: schedule, now: now, calendar: calendar) {
+			try completedTaskManager.fetchAll()
+		}
 	}
 
 	// MARK: - Completion Trend Service
