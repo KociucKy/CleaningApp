@@ -311,6 +311,53 @@ struct ScheduleFreshnessTests {
         #expect(presenter.todayScheduledTaskRows.map(\.id) == successors.map(\.id))
     }
 
+    @Test func homeMoveUsesTheSchedulerCalendarWhenThePresenterCalendarDiffers() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        var presenterCalendar = fixture.calendar
+        presenterCalendar.timeZone = try #require(TimeZone(secondsFromGMT: 7200))
+        let start = try fixture.date(20)
+        let now = try #require(fixture.calendar.date(byAdding: .hour, value: 12, to: start))
+        let tomorrow = try fixture.date(21)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: start)
+        try fixture.scheduled.save(occurrence)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: presenterCalendar
+        )
+        presenter.refreshToday(today: now)
+        let row = try #require(presenter.todayScheduledTaskRows.first { $0.id == occurrence.id })
+
+        presenter.onMoveToTomorrowTapped(row, at: now)
+
+        #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .postponed)
+        #expect(try fixture.scheduled.fetchSuccessors(for: occurrence.id).map(\.scheduledDate) == [tomorrow])
+        #expect(router.messages.isEmpty)
+    }
+
+    @Test(arguments: [3, 10])
+    func homeMoveUsesTheNextCalendarDayAcrossDaylightSavingChanges(month: Int) throws {
+        let zone = try #require(TimeZone(identifier: "Europe/Warsaw"))
+        let fixture = try Fixture(useSwiftData: true, timeZone: zone)
+        let day = month == 3 ? 28 : 31
+        let start = try #require(fixture.calendar.date(from: DateComponents(year: 2027, month: month, day: day)))
+        let now = try #require(fixture.calendar.date(byAdding: .hour, value: 12, to: start))
+        let tomorrow = try #require(fixture.calendar.dateInterval(of: .day, for: now)?.end)
+        let occurrence = ScheduledTask(taskId: fixture.task.id, scheduledDate: start)
+        try fixture.scheduled.save(occurrence)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: router, calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: now)
+        let row = try #require(presenter.todayScheduledTaskRows.first { $0.id == occurrence.id })
+
+        presenter.onMoveToTomorrowTapped(row, at: now)
+
+        #expect(tomorrow.timeIntervalSince(start) == (month == 3 ? 23 : 25) * 3600)
+        #expect(try fixture.scheduled.fetchSuccessors(for: occurrence.id).map(\.scheduledDate) == [tomorrow])
+        #expect(router.messages.isEmpty)
+    }
+
     @Test func homeKeepsTaskWhenTomorrowAlreadyHasTheSameTask() throws {
         let fixture = try Fixture(useSwiftData: false)
         let today = try fixture.date(20)
@@ -767,10 +814,9 @@ struct ScheduleFreshnessTests {
             try fixture.coordinator.undoCompletion(id: id, historyOnlyCompletionID: historyOnlyCompletionID,
                                                    undoneAt: undoneAt, dailyLimit: dailyLimit)
         }
-        func rescheduleScheduledTask(id: UUID, for scheduledDate: Date, rescheduledAt: Date) throws {
+        func moveScheduledTaskToTomorrow(id: UUID, at date: Date) throws {
             mutationCallCount += 1
-            try fixture.coordinator.reschedule(scheduledTaskId: id, for: scheduledDate,
-                                               rescheduledAt: rescheduledAt, dailyLimit: dailyScheduleLimit())
+            try fixture.coordinator.moveToTomorrow(scheduledTaskId: id, at: date, dailyLimit: dailyScheduleLimit())
         }
         func skipScheduledTask(id: UUID, skippedAt: Date, dailyLimit: Int) throws -> ScheduleMutation {
             mutationCallCount += 1

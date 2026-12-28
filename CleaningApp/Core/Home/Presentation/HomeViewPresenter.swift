@@ -116,10 +116,7 @@ final class HomeViewPresenter {
 		guard !row.isCompleted, canPerformTaskAction(row, at: date) else { return }
 
 		do {
-			guard let tomorrow = calendar.dateInterval(of: .day, for: date)?.end else {
-				throw CleaningScheduleCoordinatorError.couldNotCalculateSuccessorDate
-			}
-			try interactor.rescheduleScheduledTask(id: row.id, for: tomorrow, rescheduledAt: date)
+			try interactor.moveScheduledTaskToTomorrow(id: row.id, at: date)
 		} catch {
 			router.showError(message: CleaningScheduleCoordinatorError.rescheduleMessage(for: error))
 			return

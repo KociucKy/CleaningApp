@@ -188,6 +188,12 @@ struct CoreInteractor {
 		)
 	}
 
+	func moveScheduledTaskToTomorrow(id: UUID, at date: Date) throws {
+		try cleaningScheduleCoordinator.moveToTomorrow(
+			scheduledTaskId: id, at: date, dailyLimit: dailyScheduleLimit()
+		)
+	}
+
 	func rescheduleScheduledTask(
 		id: UUID,
 		for scheduledDate: Date,
