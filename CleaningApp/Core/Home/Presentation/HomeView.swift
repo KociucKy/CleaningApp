@@ -29,7 +29,7 @@ struct HomeView: View {
 	var body: some View {
 		// Because of the animation I'll be moving on from List here to my custom solution that'll be implemented in FulhamKit
 		List {
-			if presenter.todayScheduledTaskRows.isNotEmpty {
+			if presenter.scheduleLoadError == nil, presenter.todayScheduledTaskRows.isNotEmpty {
 				Section("home.progress.title") {
 					VStack(alignment: .leading, spacing: 12) {
 						progressSummary(total: presenter.todayScheduledTaskRows.count)
@@ -43,56 +43,54 @@ struct HomeView: View {
 			}
 
 			Section("home.tasks.title") {
-				if let emptyState = presenter.emptyState {
-					emptyStateView(emptyState)
-					.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
-				}
-				ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
-					scheduledTaskCard(row)
-					.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
-					.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-						if !row.isCompleted, presenter.areTaskActionsEnabled {
-							Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
-								presenter.onMoveToTomorrowTapped(row)
-							}
-							.tint(.accentColor)
-							Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
-								presenter.onSkipTaskTapped(row)
-							}
-							.tint(.orange)
+				if let message = presenter.scheduleLoadError {
+					ContentUnavailableView {
+						Label("schedule.error.load_title", systemImage: "exclamationmark.triangle")
+					} description: {
+						Text(message)
+					} actions: {
+						Button("schedule.action.try_again", systemImage: "arrow.clockwise") {
+							presenter.refreshToday()
 						}
+						.buttonStyle(.borderedProminent)
+					}
+				} else {
+					taskRows
+				}
+			}
+
+			if presenter.scheduleLoadError == nil {
+				Section("home.activity.title") {
+					if let stats = presenter.gamificationStats {
+						HomeActivityHeatmapView(activityData: stats.activityData)
+							.padding(.vertical, 6)
+							.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+								let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+								return content.scaleEffect(reduceMotion ? 1 : scale)
+							}
+							.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 1, startedAt: entranceStartedAt))
+					} else if presenter.isActivityUnavailable {
+						Text("home.activity.unavailable")
+							.foregroundStyle(.secondary)
+						Button("schedule.action.try_again", systemImage: "arrow.clockwise") {
+							presenter.refreshToday()
+						}
+					} else {
+						ProgressView()
 					}
 				}
-				.disabled(!presenter.areTaskActionsEnabled)
-			}
 
-			Section("home.activity.title") {
 				if let stats = presenter.gamificationStats {
-					HomeActivityHeatmapView(activityData: stats.activityData)
-						.padding(.vertical, 6)
-						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
-							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
-							return content.scaleEffect(reduceMotion ? 1 : scale)
-						}
-						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 1, startedAt: entranceStartedAt))
-				} else if presenter.isActivityUnavailable {
-					Text("home.activity.unavailable")
-						.foregroundStyle(.secondary)
-				} else {
-					ProgressView()
-				}
-			}
-
-			if let stats = presenter.gamificationStats {
-				Section("home.activity.summary_title") {
-					HomeActivityView(stats: stats)
-						.visualEffect { [scrollViewport, reduceMotion] content, geometry in
-							let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
-							return content.scaleEffect(reduceMotion ? 1 : scale)
-						}
-						.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
-						.padding(2)
-						.removeListRowFormatting()
+					Section("home.activity.summary_title") {
+						HomeActivityView(stats: stats)
+							.visualEffect { [scrollViewport, reduceMotion] content, geometry in
+								let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
+								return content.scaleEffect(reduceMotion ? 1 : scale)
+							}
+							.modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
+							.padding(2)
+							.removeListRowFormatting()
+					}
 				}
 			}
 		}
@@ -159,6 +157,31 @@ struct HomeView: View {
 	}
 
 	// MARK: - Views
+
+	@ViewBuilder
+	private var taskRows: some View {
+		if let emptyState = presenter.emptyState {
+			emptyStateView(emptyState)
+				.modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
+		}
+		ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
+			scheduledTaskCard(row)
+				.modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
+				.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+					if !row.isCompleted, presenter.areTaskActionsEnabled {
+						Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
+							presenter.onMoveToTomorrowTapped(row)
+						}
+						.tint(.accentColor)
+						Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
+							presenter.onSkipTaskTapped(row)
+						}
+						.tint(.orange)
+					}
+				}
+		}
+		.disabled(!presenter.areTaskActionsEnabled)
+	}
 
 	private func scheduledTaskCard(_ task: ScheduleTaskRow) -> some View {
 		Button {

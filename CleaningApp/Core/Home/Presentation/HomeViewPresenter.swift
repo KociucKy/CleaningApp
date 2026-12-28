@@ -20,6 +20,7 @@ final class HomeViewPresenter {
 	private(set) var gamificationStats: GamificationStats?
 	private(set) var isActivityUnavailable = false
 	private(set) var areTaskActionsEnabled = false
+	private(set) var scheduleLoadError: String?
 	private(set) var completionCelebrationTrigger = 0
 	private let interactor: any HomeInteractor
 	private let router: any HomeRouter
@@ -104,7 +105,7 @@ final class HomeViewPresenter {
 		}
 
 		refreshAfterSavedChange(today: date)
-		if !row.isCompleted,
+		if areTaskActionsEnabled, !row.isCompleted,
 		   todayScheduledTaskRows.contains(where: { $0.id == row.id }),
 		   todayScheduledTaskRows.allSatisfy(\.isCompleted) {
 			completionCelebrationTrigger += 1
@@ -168,10 +169,11 @@ final class HomeViewPresenter {
 
 	private func handleRefreshFailure() {
 		areTaskActionsEnabled = false
+		lastReadRevision = nil
 		isActivityUnavailable = gamificationStats == nil
-		router.showError(message: String(localized: .init(
+		scheduleLoadError = String(localized: .init(
 			"schedule.error.refresh", defaultValue: "Could not load or update your schedule. Please try again."
-		)))
+		))
 	}
 
 	private func refreshAfterSavedChange(today: Date) {
@@ -179,10 +181,11 @@ final class HomeViewPresenter {
 			try loadToday(today)
 		} catch {
 			areTaskActionsEnabled = false
-			router.showError(message: String(localized: .init(
+			lastReadRevision = nil
+			scheduleLoadError = String(localized: .init(
 				"schedule.error.saved_refresh_failed",
 				defaultValue: "Your change was saved, but the schedule could not be refreshed. Please try again."
-			)))
+			))
 		}
 	}
 
@@ -200,6 +203,7 @@ final class HomeViewPresenter {
 		}
 		isActivityUnavailable = gamificationStats == nil
 		lastReadRevision = isActivityUnavailable ? nil : scheduleRevision
+		scheduleLoadError = nil
 		areTaskActionsEnabled = true
 	}
 }

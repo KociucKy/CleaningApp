@@ -422,7 +422,7 @@ struct ScheduleFreshnessTests {
         #expect(try fixture.scheduled.fetchAll().contains { $0.taskId == fixture.task.id && $0.status == .planned })
     }
 
-    @Test func failedHomeRefreshKeepsPreviousVisibleDataAndShowsError() throws {
+    @Test func failedHomeRefreshKeepsPreviousDataAndExposesRetry() throws {
         let fixture = try Fixture(useSwiftData: false)
         let interactor = HomeTestInteractor(fixture: fixture)
         let router = HomeTestRouter()
@@ -434,7 +434,57 @@ struct ScheduleFreshnessTests {
         presenter.refreshToday(today: try fixture.date(20))
 
         #expect(presenter.todayScheduledTaskRows == previousRows)
-        #expect(router.messages.count == 1)
+        #expect(presenter.scheduleLoadError != nil)
+        #expect(!presenter.areTaskActionsEnabled)
+        #expect(router.messages.isEmpty)
+    }
+
+    @Test func firstHomeLoadCanBeRetriedAfterFailure() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: interactor, router: router, calendar: fixture.calendar)
+        let today = try fixture.date(20)
+        interactor.shouldFail = true
+
+        presenter.refreshToday(today: today)
+
+        #expect(presenter.scheduleLoadError != nil)
+        #expect(!presenter.areTaskActionsEnabled)
+        #expect(presenter.todayScheduledTaskRows.isEmpty)
+        #expect(router.messages.isEmpty)
+
+        presenter.refreshToday(today: today)
+        #expect(presenter.scheduleLoadError != nil)
+        interactor.shouldFail = false
+        presenter.refreshToday(today: today)
+
+        #expect(presenter.scheduleLoadError == nil)
+        #expect(presenter.areTaskActionsEnabled)
+        #expect(!presenter.todayScheduledTaskRows.isEmpty)
+    }
+
+    @Test func homeActivityReadCanBeRetriedWithoutDisablingTasks() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let interactor = HomeTestInteractor(fixture: fixture)
+        let presenter = HomeViewPresenter(
+            interactor: interactor, router: HomeTestRouter(), calendar: fixture.calendar
+        )
+        let today = try fixture.date(20)
+        interactor.shouldFailHistoryRead = true
+
+        presenter.refreshToday(today: today)
+
+        #expect(presenter.isActivityUnavailable)
+        #expect(presenter.scheduleLoadError == nil)
+        #expect(presenter.areTaskActionsEnabled)
+
+        interactor.shouldFailHistoryRead = false
+        presenter.refreshToday(today: today)
+
+        #expect(!presenter.isActivityUnavailable)
+        #expect(presenter.gamificationStats != nil)
+        #expect(presenter.areTaskActionsEnabled)
     }
 
     @Test(arguments: [false, true], [false, true])
@@ -494,13 +544,15 @@ struct ScheduleFreshnessTests {
         #expect(interactor.mutationCallCount == 0)
         #expect(try fixture.completed.fetchSingle(for: completion.id)?.completedAt == edited.completedAt)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
-        #expect(router.messages.count == 1)
+        #expect(presenter.scheduleLoadError != nil)
+        #expect(router.messages.isEmpty)
 
         interactor.shouldFail = false
         interactor.shouldFailSnapshotRead = false
         presenter.refreshIfScheduleChanged(today: today)
 
         #expect(presenter.areTaskActionsEnabled)
+        #expect(presenter.scheduleLoadError == nil)
         #expect(!presenter.todayScheduledTaskRows.contains(completedRow))
         presenter.onCompletionToggled(plannedRow, at: today)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .completed)
@@ -552,7 +604,8 @@ struct ScheduleFreshnessTests {
         #expect(interactor.mutationCallCount == 0)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .planned)
         #expect(try fixture.completed.fetchAll().isEmpty)
-        #expect(router.messages.count == 1)
+        #expect(presenter.scheduleLoadError != nil)
+        #expect(router.messages.isEmpty)
     }
 
     @Test func homeBlocksRepeatedActionsWhenSavedChangeCannotBeReloaded() throws {
@@ -577,7 +630,16 @@ struct ScheduleFreshnessTests {
         #expect(try fixture.completed.fetchAll(linkedTo: occurrence.id).count == 1)
         #expect(try fixture.scheduled.fetchSingle(for: occurrence.id)?.status == .completed)
         #expect(presenter.completionCelebrationTrigger == 0)
-        #expect(router.messages.count == 1)
+        #expect(presenter.scheduleLoadError == String(localized: "schedule.error.saved_refresh_failed"))
+        #expect(router.messages.isEmpty)
+
+        interactor.failSnapshotAfterCompletion = false
+        interactor.shouldFailSnapshotRead = false
+        presenter.refreshIfScheduleChanged(today: today)
+        #expect(presenter.scheduleLoadError == nil)
+        #expect(presenter.areTaskActionsEnabled)
+        #expect(presenter.todayScheduledTaskRows.first { $0.id == occurrence.id }?.isCompleted == true)
+        #expect(interactor.mutationCallCount == 1)
     }
 
     @Test func failedRolloverLeavesPlanUntouchedAndCanBeRetried() throws {
@@ -675,6 +737,7 @@ struct ScheduleFreshnessTests {
         let fixture: Fixture
         var shouldFail = false
         var shouldFailSnapshotRead = false
+        var shouldFailHistoryRead = false
         var failSnapshotAfterCompletion = false
         private(set) var mutationCallCount = 0
         var onboardingCompletionToken: Int { 0 }
@@ -689,7 +752,10 @@ struct ScheduleFreshnessTests {
             return try ScheduleReadService(rooms: fixture.rooms, tasks: fixture.tasks, scheduled: fixture.scheduled,
                                            completions: fixture.completed).fetch(today: today, calendar: calendar)
         }
-        func fetchAllCompletedTasks() throws -> [CompletedTask] { try fixture.completed.fetchAll() }
+        func fetchAllCompletedTasks() throws -> [CompletedTask] {
+            if shouldFailHistoryRead { throw TestError.failed }
+            return try fixture.completed.fetchAll()
+        }
         func completeScheduledTask(id: UUID, completedAt: Date, measuredDuration: Int?) throws {
             mutationCallCount += 1
             try fixture.coordinator.complete(scheduledTaskId: id, completedAt: completedAt, recordedAt: completedAt,
