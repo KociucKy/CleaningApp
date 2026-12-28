@@ -1728,6 +1728,86 @@
         }
       }
     },
+    "home.activity.charts.by_day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily completions"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończone zadania według dni"
+          }
+        }
+      }
+    },
+    "home.activity.charts.by_room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed by room"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończone zadania według pomieszczeń"
+          }
+        }
+      }
+    },
+    "home.activity.charts.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No tasks completed this week yet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W tym tygodniu nie ukończono jeszcze żadnych zadań."
+          }
+        }
+      }
+    },
+    "home.activity.charts.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week’s completions"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadania ukończone w tym tygodniu"
+          }
+        }
+      }
+    },
+    "home.activity.charts.unknown_room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown room"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieznane pomieszczenie"
+          }
+        }
+      }
+    },
     "home.activity.collapsed" : {
       "localizations" : {
         "en" : {

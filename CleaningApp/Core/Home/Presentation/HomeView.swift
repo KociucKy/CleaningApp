@@ -93,6 +93,8 @@ struct HomeView: View {
                             .padding(2)
                             .removeListRowFormatting()
                     }
+
+                    HomeActivityChartsView(rooms: stats.weeklyRoomCompletions, days: stats.dailyCompletionsThisWeek)
                 }
             }
         }

@@ -38,6 +38,19 @@ struct GamificationStats {
     }
 
     @MainActor
+    struct RoomCompletionID: Hashable {
+        let roomID: UUID?
+        let recordedName: String?
+    }
+
+    @MainActor
+    struct RoomCompletions: Identifiable, Equatable {
+        let id: RoomCompletionID
+        let name: String?
+        let completed: Int
+    }
+
+    @MainActor
     struct RankedTask {
         let id: UUID
         let name: String?
@@ -54,6 +67,7 @@ struct GamificationStats {
     let year: Period
     let mostCompletedTasks: [RankedTask]
     let activityData: [Date: Int]
+    let weeklyRoomCompletions: [RoomCompletions]
 
     var currentStreak: Int { activeStreak?.days ?? 0 }
     var longestStreak: Int { recordStreak?.days ?? 0 }
@@ -61,4 +75,8 @@ struct GamificationStats {
     var remainingTasksThisWeek: Int { week.reduce(0) { $0 + $1.remaining } }
     var skippedTasksThisWeek: Int { week.reduce(0) { $0 + $1.skipped } }
     var totalTasksThisWeek: Int { tasksThisWeek + remainingTasksThisWeek + skippedTasksThisWeek }
+
+    var dailyCompletionsThisWeek: [Bucket] {
+        week.map { Bucket(date: $0.date, completed: activityData[$0.date, default: 0]) }
+    }
 }

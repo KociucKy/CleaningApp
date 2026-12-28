@@ -86,9 +86,15 @@ final class GamificationHistoryIndex {
         }
         let streaks: (current: GamificationStats.Streak?, longest: GamificationStats.Streak?) =
             streakIndex?.streaks(today: self.calendar.startOfDay(for: now)) ?? (nil, nil)
+        let weeklyCompletions = tasks.values.lazy.flatMap { history in
+            history.completions.reversed()
+                .lazy.prefix { $0.completedAt >= schedule.week.start }
+                .filter { $0.completedAt < schedule.week.end }
+        }
         let history = GamificationService.History(
             completionsByDay: counts, currentStreak: streaks.current, longestStreak: streaks.longest,
-            rankings: GamificationService.rankedTasks(rankings)
+            rankings: GamificationService.rankedTasks(rankings),
+            weeklyRoomCompletions: GamificationService.roomCompletions(in: weeklyCompletions, schedule: schedule)
         )
         return GamificationService.makeStats(schedule: schedule, now: now, calendar: calendar, history: history)
     }

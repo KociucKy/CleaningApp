@@ -12,6 +12,7 @@ enum GamificationService {
         let currentStreak: GamificationStats.Streak?
         let longestStreak: GamificationStats.Streak?
         let rankings: [GamificationStats.RankedTask]
+        let weeklyRoomCompletions: [GamificationStats.RoomCompletions]
     }
 
     // MARK: - Properties
@@ -31,7 +32,11 @@ enum GamificationService {
 
         let summary = History(
             completionsByDay: completionsByDay, currentStreak: streaks.current, longestStreak: streaks.longest,
-            rankings: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID)
+            rankings: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID),
+            weeklyRoomCompletions: roomCompletions(
+                in: history.lazy.filter { $0.completedAt >= schedule.week.start && $0.completedAt < schedule.week.end },
+                schedule: schedule
+            )
         )
         return makeStats(schedule: schedule, now: now, calendar: calendar, history: summary)
     }
@@ -55,8 +60,32 @@ enum GamificationService {
             activityData: activityData(
                 weekStart: schedule.week.start, today: today,
                 completionsByDay: history.completionsByDay, calendar: calendar
-            )
+            ),
+            weeklyRoomCompletions: history.weeklyRoomCompletions
         )
+    }
+
+    static func roomCompletions(
+        in completions: some Sequence<CompletedTask>, schedule: ScheduleReadSnapshot
+    ) -> [GamificationStats.RoomCompletions] {
+        let grouped = Dictionary(grouping: completions) { completion in
+            // Older records lack a room ID. Resolve it from the task when it still exists.
+            let roomID = completion.roomId ?? schedule.taskRoomIDsByID[completion.taskId]
+            return GamificationStats.RoomCompletionID(
+                roomID: roomID, recordedName: roomID == nil ? completion.roomName : nil
+            )
+        }
+        return grouped.map { id, records in
+            let currentName = id.roomID.flatMap { schedule.roomNamesByID[$0] }
+            let name = currentName ?? records.lazy.filter { $0.roomName != nil }.max(by: completionPrecedes)?.roomName
+            return GamificationStats.RoomCompletions(id: id, name: name, completed: records.count)
+        }.sorted { lhs, rhs in
+            if lhs.completed != rhs.completed { return lhs.completed > rhs.completed }
+            let leftName = lhs.name ?? ""
+            let rightName = rhs.name ?? ""
+            if leftName != rightName { return leftName < rightName }
+            return (lhs.id.roomID?.uuidString ?? "") < (rhs.id.roomID?.uuidString ?? "")
+        }
     }
 
     // MARK: - Private

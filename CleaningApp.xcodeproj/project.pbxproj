@@ -225,6 +225,7 @@
 		A8988D409BB209C1179CC1DF /* GamificationHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B28A385D89EF6A281CD42046 /* GamificationHistoryStore.swift */; };
 		A97E602FE836201D59682214 /* HomeActivityCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34FB5E45B2B5EEA783FB0E2A /* HomeActivityCardView.swift */; };
 		A9AFC6D2867E1EA10D13EFAC /* ActivityLogListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69C0FCD90787AF38F4060F8E /* ActivityLogListView.swift */; };
+		ACF5FBC8F738BB6E2C354A60 /* HomeActivityChartsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C5ACEEA28436170A758A46E /* HomeActivityChartsView.swift */; };
 		AD9AB5747C208F1ACC3CF8B6 /* ScheduleActivityStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7CB6AF35D4E715368427DBAC /* ScheduleActivityStore.swift */; };
 		ADE59EC02EE2292323CE8358 /* SwiftDataCompletionTransactionRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3452A87E698B5C576FCE8026 /* SwiftDataCompletionTransactionRepository.swift */; };
 		ADFB02F71345BA9CF174B950 /* RoomTaskMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2956C8757BA68B8BF8415B51 /* RoomTaskMapper.swift */; };
@@ -518,6 +519,7 @@
 		634F435D9F7E04DA254CFC26 /* DailyScheduleLimitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyScheduleLimitService.swift; sourceTree = "<group>"; };
 		63EEF6FC08A387BA14E5B0EA /* ActivityLogRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLogRouter.swift; sourceTree = "<group>"; };
 		63F77748F45540E3AD3AE1C2 /* RoomsDetailsTaskCompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsTaskCompletionView.swift; sourceTree = "<group>"; };
+		641F062847ABD855661EB18A /* .swiftformat */ = {isa = PBXFileReference; path = .swiftformat; sourceTree = "<group>"; };
 		6436FDACB6DF5492119B6B52 /* SkippedTaskMapperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkippedTaskMapperTests.swift; sourceTree = "<group>"; };
 		644E73EC85FF4475311F1FC2 /* HomeActivityText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityText.swift; sourceTree = "<group>"; };
 		6659749A775BE740EE83556A /* OnboardingFlowState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowState.swift; sourceTree = "<group>"; };
@@ -589,6 +591,7 @@
 		9B49FB6E0B3330FBA163BD59 /* CompletionReconciliationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionReconciliationTests.swift; sourceTree = "<group>"; };
 		9BE954167DC229FDECAA376A /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		9BF4CDCFB9913569B8260D02 /* Builder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Builder.swift; sourceTree = "<group>"; };
+		9C5ACEEA28436170A758A46E /* HomeActivityChartsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityChartsView.swift; sourceTree = "<group>"; };
 		9CB982D3CDB247F6711E3C78 /* CompletionChartDataPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionChartDataPoint.swift; sourceTree = "<group>"; };
 		9D77A6E35C1DA9086C231D97 /* ScheduleFreshStartPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleFreshStartPresenter.swift; sourceTree = "<group>"; };
 		9DD41CE017780950246736C1 /* GamificationHistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamificationHistoryStoreTests.swift; sourceTree = "<group>"; };
@@ -1024,6 +1027,7 @@
 		5B6B6BF327E774FE52091B59 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				641F062847ABD855661EB18A /* .swiftformat */,
 				FD55E5D4A0BB408704BA6DD9 /* Presentation */,
 				EA088CFBF597E6D474C633BB /* RIB */,
 			);
@@ -1731,6 +1735,7 @@
 			children = (
 				7A063FB93DCD4C6EEB906BD8 /* HomeActivityCardColors.swift */,
 				34FB5E45B2B5EEA783FB0E2A /* HomeActivityCardView.swift */,
+				9C5ACEEA28436170A758A46E /* HomeActivityChartsView.swift */,
 				362DC6D0991B32E93F03ACC9 /* HomeActivityDetailsView.swift */,
 				593019B52FA9FE15974FBE0E /* HomeActivityGridLayout.swift */,
 				35BAF7A454D86C6A97F4BF15 /* HomeActivityHeatmapView.swift */,
@@ -2084,6 +2089,7 @@
 				32053C83250BA3EBA31E9CA3 /* GamificationStats.swift in Sources */,
 				47FD714382EED21ECA4EF0B5 /* HomeActivityCardColors.swift in Sources */,
 				A97E602FE836201D59682214 /* HomeActivityCardView.swift in Sources */,
+				ACF5FBC8F738BB6E2C354A60 /* HomeActivityChartsView.swift in Sources */,
 				B3447BE973C93362893F62F8 /* HomeActivityDetailsView.swift in Sources */,
 				CC73027CA6CB874D26AA8770 /* HomeActivityGridLayout.swift in Sources */,
 				EB945C5BB5D429B489D3537E /* HomeActivityHeatmapView.swift in Sources */,
