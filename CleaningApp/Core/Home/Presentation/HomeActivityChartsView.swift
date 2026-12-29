@@ -101,9 +101,10 @@ struct HomeActivityChartsView: View {
             }
             .padding(16)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
-            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+        .listSectionMargins(.horizontal, 16)
         .onChange(of: thisWeek.days.first?.date) {
             clearSelections()
         }
