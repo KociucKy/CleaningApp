@@ -90,7 +90,13 @@ final class GamificationHistoryIndex {
             completionsByDay: counts, currentStreak: streaks.current, longestStreak: streaks.longest,
             rankings: GamificationService.rankedTasks(rankings)
         )
-        return GamificationService.makeStats(schedule: schedule, now: now, calendar: calendar, history: history)
+        return GamificationService.makeStats(
+            schedule: schedule, now: now, calendar: calendar, history: history
+        ) { start in
+            tasks.values.flatMap { task in
+                task.completions.reversed().lazy.prefix { $0.completedAt >= start }
+            }
+        }
     }
 
     // MARK: - Private

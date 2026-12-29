@@ -55,9 +55,10 @@ struct GamificationHistoryStoreTests {
         let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 4, day: 2, hour: 12)))
         let firstTask = UUID()
         let secondTask = UUID()
+        let roomID = UUID()
         func completion(_ offset: Int, task: UUID, name: String) throws -> CompletedTask {
             let date = try #require(calendar.date(byAdding: .day, value: offset, to: today))
-            return CompletedTask(taskId: task, taskName: name, completedAt: date)
+            return CompletedTask(taskId: task, roomId: roomID, roomName: "Kitchen", taskName: name, completedAt: date)
         }
 
         let first = try completion(-4, task: firstTask, name: "Counters")
@@ -93,7 +94,7 @@ struct GamificationHistoryStoreTests {
 
         let edited = CompletedTask(
             id: next.id, taskId: secondTask, taskName: "Floor",
-            completedAt: try #require(calendar.date(byAdding: .day, value: -3, to: today))
+            completedAt: try #require(calendar.date(byAdding: .day, value: -4, to: today))
         )
         store.apply(inserting: nil, deleting: nil, updating: edited)
         history.removeAll { $0.id == edited.id }
@@ -103,8 +104,7 @@ struct GamificationHistoryStoreTests {
         history.append(added)
         try verify(now: today, calendar: calendar)
 
-        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: today))
-        try verify(now: tomorrow, calendar: calendar)
+        try verify(now: #require(calendar.date(byAdding: .day, value: 1, to: today)), calendar: calendar)
         try verify(now: today, calendar: calendar)
         try verify(now: today, calendar: makeCalendar("America/New_York"))
         #expect(loads == 1)
@@ -180,6 +180,8 @@ struct GamificationHistoryStoreTests {
 
     private func compare(_ actual: GamificationStats, _ expected: GamificationStats) {
         #expect(actual.activityData == expected.activityData)
+        #expect(actual.thisWeekCompletions == expected.thisWeekCompletions)
+        #expect(actual.lastWeekCompletions == expected.lastWeekCompletions)
         #expect(actual.currentStreak == expected.currentStreak)
         #expect(actual.longestStreak == expected.longestStreak)
         #expect(actual.activeStreak?.dates == expected.activeStreak?.dates)

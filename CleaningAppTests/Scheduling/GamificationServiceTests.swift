@@ -115,6 +115,49 @@ struct GamificationServiceTests {
         #expect(stats.activityData[today] == 1)
     }
 
+    @Test func weeklyChartsSeparateBothWeeksAndKeepRoomIdentityAcrossDaylightSaving() throws {
+        let calendar = try warsawCalendar()
+        let monday = try #require(calendar.date(from: DateComponents(year: 2026, month: 3, day: 30)))
+        let now = try date(2, from: monday, calendar: calendar)
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let secondRoom = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Counters", roomId: room.id, frequency: .daily, estimatedDuration: .fiveMinutes)
+        let deletedRoomID = UUID()
+        let deletedTaskID = UUID()
+        let completions = [
+            CompletedTask(taskId: task.id, roomId: room.id, roomName: "Old name", completedAt: monday),
+            CompletedTask(taskId: task.id, completedAt: now),
+            CompletedTask(taskId: UUID(), roomId: secondRoom.id, completedAt: now),
+            CompletedTask(taskId: deletedTaskID, roomId: deletedRoomID, roomName: "Porch", completedAt: now),
+            CompletedTask(taskId: deletedTaskID, completedAt: now),
+            CompletedTask(taskId: task.id, completedAt: try date(-1, from: monday, calendar: calendar)),
+            CompletedTask(taskId: deletedTaskID, roomId: deletedRoomID, roomName: "Porch",
+                          completedAt: try date(-7, from: monday, calendar: calendar)),
+            CompletedTask(taskId: task.id, completedAt: try date(-8, from: monday, calendar: calendar)),
+            CompletedTask(taskId: task.id, completedAt: now.addingTimeInterval(3600))
+        ]
+        let schedule = try ScheduleReadService.makeSnapshot(input: .init(
+            today: now, calendar: calendar, rooms: [room, secondRoom], tasks: [task],
+            occurrences: [], completions: completions
+        ))
+
+        let stats = GamificationService.makeStats(
+            completions: completions, schedule: schedule, now: now, calendar: calendar
+        )
+
+        let thisWeek = stats.thisWeekCompletions
+        #expect(thisWeek.rooms.map(\.id.roomID) == [room.id, nil, secondRoom.id, deletedRoomID])
+        #expect(thisWeek.rooms.map(\.name) == ["Kitchen", nil, "Kitchen", "Porch"])
+        #expect(thisWeek.rooms.map(\.completed) == [2, 1, 1, 1])
+        #expect(thisWeek.days.map(\.completed) == [1, 0, 4, 0, 0, 0, 0])
+        let lastWeek = stats.lastWeekCompletions
+        #expect(lastWeek.rooms.map(\.name) == ["Kitchen", "Porch"])
+        #expect(lastWeek.rooms.map(\.completed) == [1, 1])
+        #expect(lastWeek.days.map(\.completed) == [1, 0, 0, 0, 0, 0, 1])
+        #expect(lastWeek.days.first?.date == (try date(-7, from: monday, calendar: calendar)))
+        #expect(stats.tasksThisWeek == 0)
+    }
+
     @Test func periodTotalsAndTaskRankingsUseHistoryAcrossTheNewYear() throws {
         let calendar = try warsawCalendar()
         let january = try #require(calendar.date(from: DateComponents(year: 2026, month: 1, day: 1)))

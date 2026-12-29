@@ -32,9 +32,28 @@ struct GamificationStats {
     }
 
     @MainActor
-    struct Bucket {
+    struct Bucket: Equatable {
         let date: Date
         let completed: Int
+    }
+
+    @MainActor
+    struct RoomCompletionID: Hashable {
+        let roomID: UUID?
+        let recordedName: String?
+    }
+
+    @MainActor
+    struct RoomCompletions: Identifiable, Equatable {
+        let id: RoomCompletionID
+        let name: String?
+        let completed: Int
+    }
+
+    @MainActor
+    struct WeeklyCompletions: Equatable {
+        let rooms: [RoomCompletions]
+        let days: [Bucket]
     }
 
     @MainActor
@@ -54,6 +73,8 @@ struct GamificationStats {
     let year: Period
     let mostCompletedTasks: [RankedTask]
     let activityData: [Date: Int]
+    let thisWeekCompletions: WeeklyCompletions
+    let lastWeekCompletions: WeeklyCompletions
 
     var currentStreak: Int { activeStreak?.days ?? 0 }
     var longestStreak: Int { recordStreak?.days ?? 0 }

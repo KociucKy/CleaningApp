@@ -8,6 +8,7 @@ struct HomeListEntranceModifier: ViewModifier {
 
     let index: Int
     let startedAt: Date?
+    private let scrollViewport: CGRect?
 
     @State private var entranceTrigger = 0
     @State private var lastStartedAt: Date?
@@ -15,15 +16,16 @@ struct HomeListEntranceModifier: ViewModifier {
 
     // MARK: - Init
 
-    init(index: Int, startedAt: Date?) {
+    init(index: Int, startedAt: Date?, scrollViewport: CGRect? = nil) {
         self.index = index
         self.startedAt = startedAt
+        self.scrollViewport = scrollViewport
     }
 
     // MARK: - Body
 
     func body(content: Content) -> some View {
-        content
+        scrollScaled(content)
             .keyframeAnimator(initialValue: 1.0, trigger: entranceTrigger) { [reduceMotion] content, progress in
                 content
                     .opacity(reduceMotion ? 1 : progress)
@@ -37,6 +39,21 @@ struct HomeListEntranceModifier: ViewModifier {
             .onChange(of: startedAt) { _, date in
                 reveal(at: date)
             }
+    }
+
+    @ViewBuilder
+    private func scrollScaled(_ content: Content) -> some View {
+        if let scrollViewport {
+            content.visualEffect { [reduceMotion] content, geometry in
+                let frame = geometry.frame(in: .global)
+                guard !reduceMotion, scrollViewport.height > 0, frame.height > 0 else { return content.scaleEffect(1) }
+                let visibleHeight = max(0, min(frame.maxY, scrollViewport.maxY) - max(frame.minY, scrollViewport.minY))
+                let visibility = min(1, visibleHeight / min(frame.height, 160))
+                return content.scaleEffect(0.88 + 0.12 * visibility)
+            }
+        } else {
+            content
+        }
     }
 
     // MARK: - Actions
