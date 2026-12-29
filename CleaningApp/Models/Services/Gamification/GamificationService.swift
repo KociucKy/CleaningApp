@@ -12,7 +12,6 @@ enum GamificationService {
         let currentStreak: GamificationStats.Streak?
         let longestStreak: GamificationStats.Streak?
         let rankings: [GamificationStats.RankedTask]
-        let weeklyRoomCompletions: [GamificationStats.RoomCompletions]
     }
 
     // MARK: - Properties
@@ -32,19 +31,21 @@ enum GamificationService {
 
         let summary = History(
             completionsByDay: completionsByDay, currentStreak: streaks.current, longestStreak: streaks.longest,
-            rankings: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID),
-            weeklyRoomCompletions: roomCompletions(
-                in: history.lazy.filter { $0.completedAt >= schedule.week.start && $0.completedAt < schedule.week.end },
-                schedule: schedule
-            )
+            rankings: mostCompletedTasks(in: history, namesByID: schedule.taskNamesByID)
         )
-        return makeStats(schedule: schedule, now: now, calendar: calendar, history: summary)
+        return makeStats(schedule: schedule, now: now, calendar: calendar, history: summary) { start in
+            history.filter { $0.completedAt >= start }
+        }
     }
 
     static func makeStats(
-        schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar, history: History
+        schedule: ScheduleReadSnapshot, now: Date, calendar: Calendar, history: History,
+        completionsSince: (Date) -> [CompletedTask]
     ) -> GamificationStats {
         let today = calendar.startOfDay(for: now)
+        let weekStart = schedule.week.start
+        let priorWeekStart = calendar.date(byAdding: .weekOfYear, value: -1, to: weekStart) ?? weekStart
+        let recentCompletions = completionsSince(priorWeekStart)
 
         return GamificationStats(
             activeStreak: history.currentStreak,
@@ -58,14 +59,37 @@ enum GamificationService {
             ),
             mostCompletedTasks: history.rankings,
             activityData: activityData(
-                weekStart: schedule.week.start, today: today,
+                weekStart: weekStart, today: today,
                 completionsByDay: history.completionsByDay, calendar: calendar
             ),
-            weeklyRoomCompletions: history.weeklyRoomCompletions
+            thisWeekCompletions: weeklyCompletions(
+                in: weekStart ..< schedule.week.end, completions: recentCompletions,
+                counts: history.completionsByDay, schedule: schedule, calendar: calendar
+            ),
+            lastWeekCompletions: weeklyCompletions(
+                in: priorWeekStart ..< weekStart, completions: recentCompletions,
+                counts: history.completionsByDay, schedule: schedule, calendar: calendar
+            )
         )
     }
 
-    static func roomCompletions(
+    // MARK: - Private
+
+    private static func weeklyCompletions(
+        in week: Range<Date>, completions: [CompletedTask], counts: [Date: Int],
+        schedule: ScheduleReadSnapshot, calendar: Calendar
+    ) -> GamificationStats.WeeklyCompletions {
+        GamificationStats.WeeklyCompletions(
+            rooms: roomCompletions(
+                in: completions.lazy.filter { week.contains($0.completedAt) }, schedule: schedule
+            ),
+            days: weekDates(in: week, calendar: calendar).map {
+                GamificationStats.Bucket(date: $0, completed: counts[$0, default: 0])
+            }
+        )
+    }
+
+    private static func roomCompletions(
         in completions: some Sequence<CompletedTask>, schedule: ScheduleReadSnapshot
     ) -> [GamificationStats.RoomCompletions] {
         let grouped = Dictionary(grouping: completions) { completion in
@@ -88,8 +112,6 @@ enum GamificationService {
         }
     }
 
-    // MARK: - Private
-
     private static func completionCounts(in history: [CompletedTask], calendar: Calendar) -> [Date: Int] {
         history.reduce(into: [:]) { counts, completion in
             counts[calendar.startOfDay(for: completion.completedAt), default: 0] += 1
@@ -100,11 +122,7 @@ enum GamificationService {
         in schedule: ScheduleReadSnapshot, calendar: Calendar
     ) -> [GamificationStats.Weekday] {
         let entriesByDay = Dictionary(grouping: schedule.entries) { calendar.startOfDay(for: $0.date) }
-        let week = schedule.week
-        return (0 ..< 7).compactMap { offset -> GamificationStats.Weekday? in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: week.start),
-                  date < week.end else { return nil }
-            let day = calendar.startOfDay(for: date)
+        return weekDates(in: schedule.week.start ..< schedule.week.end, calendar: calendar).map { day in
             let entries = entriesByDay[day, default: []]
             return GamificationStats.Weekday(
                 date: day,
@@ -112,6 +130,14 @@ enum GamificationService {
                 remaining: entries.count { $0.status == .planned },
                 skipped: entries.count { $0.status == .skipped }
             )
+        }
+    }
+
+    private static func weekDates(in week: Range<Date>, calendar: Calendar) -> [Date] {
+        (0 ..< 7).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: offset, to: week.lowerBound),
+                  date < week.upperBound else { return nil }
+            return calendar.startOfDay(for: date)
         }
     }
 

@@ -5,18 +5,44 @@ import SwiftUI
 
 @MainActor
 struct HomeActivityChartsView: View {
+    // MARK: - Types
+
+    @MainActor
+    private enum Week: Hashable {
+        case current
+        case previous
+    }
+
     // MARK: - Properties
 
-    let rooms: [GamificationStats.RoomCompletions]
-    let days: [GamificationStats.Bucket]
+    let thisWeek: GamificationStats.WeeklyCompletions
+    let lastWeek: GamificationStats.WeeklyCompletions
+    let entranceIndex: Int
+    let entranceStartedAt: Date?
+    let scrollViewport: CGRect
+    @State private var selectedWeek: Week = .current
     @State private var selectedRoomID: GamificationStats.RoomCompletionID?
     @State private var selectedDate: Date?
+    @State private var readoutHeight: CGFloat = 0
     @Environment(\.calendar) private var calendar
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption) private var dailyChartHeight = 120.0
 
     private let roomColors: [Color] = [.blue, .teal, .purple, .orange, .pink, .indigo, .green, .brown]
     private let donutDiameter = 136.0
     private let donutInnerRadius = 0.74
+
+    private var completions: GamificationStats.WeeklyCompletions {
+        selectedWeek == .current ? thisWeek : lastWeek
+    }
+
+    private var rooms: [GamificationStats.RoomCompletions] {
+        completions.rooms
+    }
+
+    private var days: [GamificationStats.Bucket] {
+        completions.days
+    }
 
     private var total: Int {
         rooms.reduce(0) { $0 + $1.completed }
@@ -38,59 +64,84 @@ struct HomeActivityChartsView: View {
         return dates
     }
 
+    private var interactionTransaction: Transaction {
+        var transaction = Transaction(animation: reduceMotion ? nil : .smooth(duration: 0.32))
+        transaction.disablesAnimations = reduceMotion
+        return transaction
+    }
+
     // MARK: - Body
 
     var body: some View {
         Section("home.activity.charts.title") {
-            if rooms.isEmpty {
-                Label("home.activity.charts.empty", systemImage: "chart.bar")
-                    .foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("home.activity.charts.by_room")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 20) {
-                            donut
-                            roomLegend.fixedSize(horizontal: true, vertical: false)
-                        }
-                        VStack(spacing: 16) {
-                            donut
-                            roomLegend
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 0) {
+                Picker("home.activity.charts.period", selection: Binding(get: { selectedWeek }, set: selectWeek)) {
+                    Text("home.activity.this_week").tag(Week.current)
+                    Text("home.activity.last_week").tag(Week.previous)
                 }
-                .padding(.vertical, 10)
+                .pickerStyle(.segmented)
+                .padding(.vertical, 4)
+                .modifier(entrance(offset: 0))
 
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("home.activity.charts.by_day")
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    dailyChart
-                    if let day = selectedDay {
-                        LabeledContent {
-                            Text(day.completed, format: .number)
-                                .monospacedDigit()
-                        } label: {
-                            Text(day.date, format: .dateTime.weekday(.wide))
-                        }
-                        .font(.subheadline)
-                        .accessibilityElement(children: .combine)
+                if rooms.isEmpty {
+                    Label("home.activity.charts.empty", systemImage: "chart.bar")
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 6)
+                        .modifier(entrance(offset: 1))
+                        .transition(.opacity)
+                } else {
+                    Divider().padding(.top, 8)
+                    roomChart
+                        .padding(.vertical, 10)
+                        .modifier(entrance(offset: 1))
+                        .transition(.opacity)
+
+                    Divider()
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("home.activity.charts.by_day")
+                            .font(.headline)
+                            .accessibilityAddTraits(.isHeader)
+                        dailyChart
+                            .id(selectedWeek)
+                            .transition(.opacity)
+                            .padding(.top, 12)
+                        dailyReadout
                     }
+                    .padding(.vertical, 10)
+                    .modifier(entrance(offset: 2))
+                    .transition(.opacity)
                 }
-                .padding(.vertical, 10)
             }
+            .padding(16)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+            .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
+            .listRowBackground(Color.clear)
         }
-        .onChange(of: days.first?.date) {
-            selectedRoomID = nil
-            selectedDate = nil
+        .onChange(of: thisWeek.days.first?.date) {
+            clearSelections()
         }
     }
 
     // MARK: - Views
+
+    private var roomChart: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("home.activity.charts.by_room")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 20) {
+                    donut
+                    roomLegend.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(spacing: 16) {
+                    donut
+                    roomLegend
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
 
     private var donut: some View {
         let selection = selectedRoom
@@ -103,7 +154,8 @@ struct HomeActivityChartsView: View {
                 outerRadius: .ratio(1),
                 angularInset: rooms.count > 1 ? 1 : 0
             )
-            .foregroundStyle(roomColors[index % roomColors.count].opacity(opacity))
+            .foregroundStyle(roomColors[index % roomColors.count])
+            .opacity(opacity)
         }
         .chartOverlay { proxy in
             GeometryReader { geometry in
@@ -121,6 +173,7 @@ struct HomeActivityChartsView: View {
             Text(count, format: .number)
                 .font(.largeTitle.weight(.semibold))
                 .monospacedDigit()
+                .contentTransition(.numericText(value: Double(count)))
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .frame(width: donutDiameter * 0.62)
@@ -153,6 +206,7 @@ struct HomeActivityChartsView: View {
                             .monospacedDigit()
                             .foregroundStyle(.secondary)
                             .fixedSize()
+                            .contentTransition(.numericText(value: Double(room.completed)))
                     }
                     .padding(4)
                     .background(isSelected ? Color.secondary.opacity(0.14) : .clear, in: .rect(cornerRadius: 6))
@@ -172,7 +226,8 @@ struct HomeActivityChartsView: View {
                 x: .value(String(localized: "home.activity.date_axis"), day.date, unit: .day, calendar: calendar),
                 y: .value(String(localized: "home.activity.completed_tasks"), day.completed)
             )
-            .foregroundStyle(Color.accentColor.opacity(selection == nil || selection == day.date ? 1 : 0.3))
+            .foregroundStyle(.tint)
+            .opacity(selection == nil || selection == day.date ? 1 : 0.3)
             .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
             .accessibilityValue(Text(day.completed, format: .number))
         }
@@ -198,7 +253,9 @@ struct HomeActivityChartsView: View {
                               let date = proxy.value(atX: tap.location.x - plot.minX, as: Date.self),
                               let day = days.first(where: { calendar.isDate($0.date, inSameDayAs: date) })
                         else { return }
-                        selectedDate = selectedDate == day.date ? nil : day.date
+                        withTransaction(interactionTransaction) {
+                            selectedDate = selectedDate == day.date ? nil : day.date
+                        }
                     })
             }
             .accessibilityHidden(true)
@@ -210,18 +267,81 @@ struct HomeActivityChartsView: View {
         room.name.map { Text(verbatim: $0) } ?? Text("home.activity.charts.unknown_room")
     }
 
-    // MARK: - Actions
+    private func entrance(offset: Int) -> HomeListEntranceModifier {
+        HomeListEntranceModifier(
+            index: entranceIndex + offset, startedAt: entranceStartedAt, scrollViewport: scrollViewport
+        )
+    }
+}
 
-    private func toggleRoom(_ room: GamificationStats.RoomCompletions) {
-        selectedRoomID = selectedRoomID == room.id ? nil : room.id
+// MARK: - Daily Readout
+
+private extension HomeActivityChartsView {
+    var dailyReadout: some View {
+        ZStack {
+            ForEach(days, id: \.date) { day in
+                dayReadout(for: day)
+                    .hidden()
+                    .accessibilityHidden(true)
+            }
+
+            if let day = selectedDay {
+                dayReadout(for: day)
+                    .accessibilityElement(children: .combine)
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+            }
+        }
+        .font(.subheadline)
+        .padding(.top, 12)
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            readoutHeight = height
+        }
+        .frame(height: selectedDay == nil ? 0 : readoutHeight, alignment: .top)
+        .clipped()
+        .accessibilityHidden(selectedDay == nil)
     }
 
-    private func selectRoom(at location: CGPoint, in plot: CGRect, proxy: ChartProxy) {
+    func dayReadout(for day: GamificationStats.Bucket) -> some View {
+        LabeledContent {
+            Text(day.completed, format: .number)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(day.completed)))
+        } label: {
+            Text(day.date, format: .dateTime.weekday(.wide))
+                .contentTransition(.opacity)
+        }
+    }
+
+    // MARK: - Actions
+
+    private func selectWeek(_ week: Week) {
+        guard selectedWeek != week else { return }
+        withTransaction(interactionTransaction) {
+            selectedWeek = week
+            clearSelections()
+        }
+    }
+
+    func clearSelections() {
+        selectedRoomID = nil
+        selectedDate = nil
+    }
+
+    func toggleRoom(_ room: GamificationStats.RoomCompletions) {
+        withTransaction(interactionTransaction) {
+            selectedRoomID = selectedRoomID == room.id ? nil : room.id
+        }
+    }
+
+    func selectRoom(at location: CGPoint, in plot: CGRect, proxy: ChartProxy) {
         let radius = min(plot.width, plot.height) / 2
         let distance = hypot(location.x - plot.midX, location.y - plot.midY)
         guard distance <= radius else { return }
         guard distance >= radius * donutInnerRadius else {
-            selectedRoomID = nil
+            withTransaction(interactionTransaction) {
+                selectedRoomID = nil
+            }
             return
         }
         let point = CGPoint(x: location.x - plot.minX, y: location.y - plot.minY)

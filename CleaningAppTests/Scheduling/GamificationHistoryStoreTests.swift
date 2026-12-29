@@ -94,7 +94,7 @@ struct GamificationHistoryStoreTests {
 
         let edited = CompletedTask(
             id: next.id, taskId: secondTask, taskName: "Floor",
-            completedAt: try #require(calendar.date(byAdding: .day, value: -3, to: today))
+            completedAt: try #require(calendar.date(byAdding: .day, value: -4, to: today))
         )
         store.apply(inserting: nil, deleting: nil, updating: edited)
         history.removeAll { $0.id == edited.id }
@@ -180,7 +180,8 @@ struct GamificationHistoryStoreTests {
 
     private func compare(_ actual: GamificationStats, _ expected: GamificationStats) {
         #expect(actual.activityData == expected.activityData)
-        #expect(actual.weeklyRoomCompletions == expected.weeklyRoomCompletions)
+        #expect(actual.thisWeekCompletions == expected.thisWeekCompletions)
+        #expect(actual.lastWeekCompletions == expected.lastWeekCompletions)
         #expect(actual.currentStreak == expected.currentStreak)
         #expect(actual.longestStreak == expected.longestStreak)
         #expect(actual.activeStreak?.dates == expected.activeStreak?.dates)

@@ -1765,13 +1765,29 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No tasks completed this week yet."
+            "value" : "No completed tasks."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "W tym tygodniu nie ukończono jeszcze żadnych zadań."
+            "value" : "Brak ukończonych zadań."
+          }
+        }
+      }
+    },
+    "home.activity.charts.period" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Week"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tydzień"
           }
         }
       }
@@ -1781,13 +1797,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This week’s completions"
+            "value" : "Weekly completions"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zadania ukończone w tym tygodniu"
+            "value" : "Zadania ukończone w tygodniu"
           }
         }
       }
@@ -1916,6 +1932,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ostatnie 12 tygodni"
+          }
+        }
+      }
+    },
+    "home.activity.last_week" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last week"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W zeszłym tygodniu"
           }
         }
       }

@@ -17,7 +17,6 @@ struct HomeView: View {
     @State private var isEntranceActive = false
     @Environment(\.homeCompletionConfettiTrigger) private var homeCompletionConfettiTrigger
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.tabBarSelection) private var selectedTab
 
     // MARK: - Init
@@ -66,11 +65,11 @@ struct HomeView: View {
                     if let stats = presenter.gamificationStats {
                         HomeActivityHeatmapView(activityData: stats.activityData)
                             .padding(.vertical, 6)
-                            .visualEffect { [scrollViewport, reduceMotion] content, geometry in
-                                let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
-                                return content.scaleEffect(reduceMotion ? 1 : scale)
-                            }
-                            .modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 1, startedAt: entranceStartedAt))
+                            .modifier(HomeListEntranceModifier(
+                                index: presenter.todayScheduledTaskRows.count + 1,
+                                startedAt: entranceStartedAt,
+                                scrollViewport: scrollViewport
+                            ))
                     } else if presenter.isActivityUnavailable {
                         Text("home.activity.unavailable")
                             .foregroundStyle(.secondary)
@@ -85,16 +84,22 @@ struct HomeView: View {
                 if let stats = presenter.gamificationStats {
                     Section("home.activity.summary_title") {
                         HomeActivityView(stats: stats)
-                            .visualEffect { [scrollViewport, reduceMotion] content, geometry in
-                                let scale = Self.scrollScale(frame: geometry.frame(in: .global), viewport: scrollViewport)
-                                return content.scaleEffect(reduceMotion ? 1 : scale)
-                            }
-                            .modifier(HomeListEntranceModifier(index: presenter.todayScheduledTaskRows.count + 2, startedAt: entranceStartedAt))
+                            .modifier(HomeListEntranceModifier(
+                                index: presenter.todayScheduledTaskRows.count + 2,
+                                startedAt: entranceStartedAt,
+                                scrollViewport: scrollViewport
+                            ))
                             .padding(2)
                             .removeListRowFormatting()
                     }
 
-                    HomeActivityChartsView(rooms: stats.weeklyRoomCompletions, days: stats.dailyCompletionsThisWeek)
+                    HomeActivityChartsView(
+                        thisWeek: stats.thisWeekCompletions,
+                        lastWeek: stats.lastWeekCompletions,
+                        entranceIndex: presenter.todayScheduledTaskRows.count + 3,
+                        entranceStartedAt: entranceStartedAt,
+                        scrollViewport: scrollViewport
+                    )
                 }
             }
         }
@@ -199,13 +204,6 @@ struct HomeView: View {
         .accessibilityLabel(task.accessibilityLabel)
         .accessibilityValue(task.statusDescription)
         .accessibilityHint(task.isCompleted ? Text("Undo completion") : Text("Mark as completed"))
-    }
-
-    private nonisolated static func scrollScale(frame: CGRect, viewport: CGRect) -> CGFloat {
-        guard viewport.height > 0, frame.height > 0 else { return 1 }
-        let visibleHeight = max(0, min(frame.maxY, viewport.maxY) - max(frame.minY, viewport.minY))
-        let visibility = min(1, visibleHeight / min(frame.height, 160))
-        return 0.88 + 0.12 * visibility
     }
 
     @ViewBuilder
