@@ -1776,6 +1776,38 @@
         }
       }
     },
+    "home.activity.charts.one_day" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete tasks on another day to see a daily trend."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończ zadania w innym dniu, aby zobaczyć wykres dzienny."
+          }
+        }
+      }
+    },
+    "home.activity.charts.one_room" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Complete tasks in another room to see a breakdown."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukończ zadania w innym pomieszczeniu, aby zobaczyć podział."
+          }
+        }
+      }
+    },
     "home.activity.charts.period" : {
       "localizations" : {
         "en" : {

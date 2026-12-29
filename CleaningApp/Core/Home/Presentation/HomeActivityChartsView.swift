@@ -37,11 +37,15 @@ struct HomeActivityChartsView: View {
     }
 
     private var rooms: [GamificationStats.RoomCompletions] {
-        completions.rooms
+        completions.rooms.filter { $0.completed > 0 }
     }
 
     private var days: [GamificationStats.Bucket] {
         completions.days
+    }
+
+    private var activeDays: [GamificationStats.Bucket] {
+        days.filter { $0.completed > 0 }
     }
 
     private var total: Int {
@@ -83,34 +87,17 @@ struct HomeActivityChartsView: View {
                 .padding(.vertical, 4)
                 .modifier(entrance(offset: 0))
 
-                if rooms.isEmpty {
-                    Label("home.activity.charts.empty", systemImage: "chart.bar")
-                        .foregroundStyle(.secondary)
-                        .padding(.vertical, 6)
-                        .modifier(entrance(offset: 1))
-                        .transition(.opacity)
-                } else {
-                    Divider().padding(.top, 8)
-                    roomChart
-                        .padding(.vertical, 10)
-                        .modifier(entrance(offset: 1))
-                        .transition(.opacity)
+                Divider().padding(.top, 8)
+                roomChart
+                    .padding(.vertical, 10)
+                    .modifier(entrance(offset: 1))
+                    .transition(.opacity)
 
-                    Divider()
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("home.activity.charts.by_day")
-                            .font(.headline)
-                            .accessibilityAddTraits(.isHeader)
-                        dailyChart
-                            .id(selectedWeek)
-                            .transition(.opacity)
-                            .padding(.top, 12)
-                        dailyReadout
-                    }
+                Divider()
+                dailyChartSection
                     .padding(.vertical, 10)
                     .modifier(entrance(offset: 2))
                     .transition(.opacity)
-                }
             }
             .padding(16)
             .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
@@ -121,29 +108,80 @@ struct HomeActivityChartsView: View {
             clearSelections()
         }
     }
+}
 
-    // MARK: - Views
+// MARK: - Charts
 
-    private var roomChart: some View {
-        VStack(alignment: .leading, spacing: 16) {
+private extension HomeActivityChartsView {
+    var roomChart: some View {
+        VStack(alignment: .leading, spacing: 12) {
             Text("home.activity.charts.by_room")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) {
-                    donut
-                    roomLegend.fixedSize(horizontal: true, vertical: false)
+            if rooms.isEmpty {
+                chartPlaceholder("home.activity.charts.empty", symbol: "chart.pie")
+            } else if let room = rooms.first, rooms.count == 1 {
+                LabeledContent {
+                    Text(room.completed, format: .number).monospacedDigit()
+                } label: {
+                    roomName(room)
                 }
-                VStack(spacing: 16) {
-                    donut
-                    roomLegend
+                chartPlaceholder("home.activity.charts.one_room", symbol: "chart.pie")
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 20) {
+                        donut
+                        roomLegend.fixedSize(horizontal: true, vertical: false)
+                    }
+                    VStack(spacing: 16) {
+                        donut
+                        roomLegend
+                    }
                 }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
     }
 
-    private var donut: some View {
+    var dailyChartSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("home.activity.charts.by_day")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            if activeDays.isEmpty {
+                chartPlaceholder("home.activity.charts.empty", symbol: "chart.bar")
+                    .padding(.top, 12)
+            } else if let day = activeDays.first, activeDays.count == 1 {
+                dayReadout(for: day)
+                    .font(.subheadline)
+                    .accessibilityElement(children: .combine)
+                    .padding(.top, 12)
+                chartPlaceholder("home.activity.charts.one_day", symbol: "chart.bar")
+                    .padding(.top, 8)
+            } else {
+                dailyChart
+                    .id(selectedWeek)
+                    .transition(.opacity)
+                    .padding(.top, 12)
+                dailyReadout
+            }
+        }
+    }
+
+    func chartPlaceholder(_ message: LocalizedStringKey, symbol: String) -> some View {
+        Label {
+            Text(message)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol)
+                .font(.subheadline)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(.secondary)
+    }
+
+    var donut: some View {
         let selection = selectedRoom
         let count = selection?.completed ?? total
         return Chart(Array(rooms.enumerated()), id: \.element.id) { index, room in
@@ -188,7 +226,7 @@ struct HomeActivityChartsView: View {
         }
     }
 
-    private var roomLegend: some View {
+    var roomLegend: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(Array(rooms.enumerated()), id: \.element.id) { index, room in
                 let isSelected = selectedRoomID == room.id
@@ -219,7 +257,7 @@ struct HomeActivityChartsView: View {
         .font(.subheadline)
     }
 
-    private var dailyChart: some View {
+    var dailyChart: some View {
         let selection = selectedDay?.date
         return Chart(days, id: \.date) { day in
             BarMark(
@@ -263,11 +301,11 @@ struct HomeActivityChartsView: View {
         .frame(height: dailyChartHeight)
     }
 
-    private func roomName(_ room: GamificationStats.RoomCompletions) -> Text {
+    func roomName(_ room: GamificationStats.RoomCompletions) -> Text {
         room.name.map { Text(verbatim: $0) } ?? Text("home.activity.charts.unknown_room")
     }
 
-    private func entrance(offset: Int) -> HomeListEntranceModifier {
+    func entrance(offset: Int) -> HomeListEntranceModifier {
         HomeListEntranceModifier(
             index: entranceIndex + offset, startedAt: entranceStartedAt, scrollViewport: scrollViewport
         )
