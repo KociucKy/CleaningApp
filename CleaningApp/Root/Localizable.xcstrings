@@ -2256,6 +2256,38 @@
         }
       }
     },
+    "home.next_task.complete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark complete"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oznacz jako wykonane"
+          }
+        }
+      }
+    },
+    "home.next_task.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next up"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następne zadanie"
+          }
+        }
+      }
+    },
     "home.progress.title" : {
       "localizations" : {
         "en" : {
