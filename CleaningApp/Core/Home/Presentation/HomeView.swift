@@ -65,7 +65,18 @@ struct HomeView: View {
                         Button {
                             presenter.onViewScheduleTapped()
                         } label: {
-                            Label("home.next_task.view_schedule", systemImage: "calendar")
+                            HStack {
+                                Label("home.next_task.view_schedule", systemImage: "calendar")
+                                Spacer()
+                                if presenter.otherRemainingTaskCount > 0 {
+                                    Text(String.localizedStringWithFormat(
+                                        String(localized: "home.next_task.more_count"),
+                                        Int64(presenter.otherRemainingTaskCount)
+                                    ))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
                 }
@@ -293,4 +304,42 @@ struct HomeView: View {
     )
     let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
     return builder.tabBarView()
+}
+
+#Preview("In progress") {
+    homeDashboardPreview(completedCount: 1)
+}
+
+#Preview("All completed") {
+    homeDashboardPreview(completedCount: 3)
+}
+
+@MainActor
+private func homeDashboardPreview(completedCount: Int) -> some View {
+    let room = RoomEntity(name: "Kitchen", icon: "Kitchen", isCustom: false)
+    let tasks = ["Wipe the counters", "Clean the sink", "Sweep the floor"].map { name in
+        RoomTaskEntity(name: name, room: room, frequencyEncoded: FrequencyEncoder().encode(.daily), estimatedDuration: 10)
+    }
+    let preview = DevPreview(
+        roomRepository: MockRoomRepository(items: [room]),
+        taskRepository: MockRoomTaskRepository(items: tasks)
+    )
+    let today = Calendar.current.startOfDay(for: .now)
+    for (index, task) in tasks.enumerated() {
+        let occurrence = ScheduledTask(
+            taskId: task.id, scheduledDate: today, status: index < completedCount ? .completed : .planned
+        )
+        try? preview.scheduledTaskManager.save(occurrence)
+        if index < completedCount {
+            try? preview.completedTaskManager.save(CompletedTask(
+                taskId: task.id, roomId: room.id, roomName: room.name, taskName: task.name,
+                scheduledTaskId: occurrence.id, completedAt: today
+            ))
+        }
+    }
+    let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
+    return RouterView { router in
+        builder.homeView(router: router)
+    }
+    .modifier(HomeCompletionCelebrationModifier())
 }

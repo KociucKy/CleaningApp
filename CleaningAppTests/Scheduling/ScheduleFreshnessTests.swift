@@ -206,17 +206,20 @@ struct ScheduleFreshnessTests {
 
         #expect(first == presenter.todayScheduledTaskRows.first { $0.status == .planned })
         #expect(presenter.remainingTaskCount == 2)
+        #expect(presenter.otherRemainingTaskCount == 1)
         #expect(presenter.remainingMinutes == 20)
 
         presenter.onCompletionToggled(first, at: today)
         let next = try #require(presenter.nextTask)
         #expect(next.id != first.id)
         #expect(presenter.remainingTaskCount == 1)
+        #expect(presenter.otherRemainingTaskCount == 0)
         #expect(presenter.remainingMinutes == next.duration)
 
         presenter.onCompletionToggled(next, at: today)
         #expect(presenter.nextTask == nil)
         #expect(presenter.remainingTaskCount == 0)
+        #expect(presenter.otherRemainingTaskCount == 0)
         #expect(presenter.remainingMinutes == 0)
         #expect(presenter.todayEstimatedMinutes == 20)
     }

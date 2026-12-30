@@ -52,6 +52,10 @@ final class HomeViewPresenter {
         todayScheduledTaskRows.count { $0.status == .planned }
     }
 
+    var otherRemainingTaskCount: Int {
+        max(0, remainingTaskCount - 1)
+    }
+
     var remainingMinutes: Int {
         todayScheduledTaskRows.reduce(0) { total, task in
             total + (task.status == .planned ? task.duration : 0)
