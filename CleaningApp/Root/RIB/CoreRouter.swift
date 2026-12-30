@@ -94,6 +94,10 @@ struct CoreRouter {
 		builder.tabBarSelection.selectedTabID = String(localized: "tab.rooms")
 	}
 
+	func showSchedule() {
+		builder.tabBarSelection.selectedTabID = String(localized: "tab.schedule")
+	}
+
 	// MARK: - Schedule
 
 	func presentScheduleTaskRescheduleSheet(

@@ -138,6 +138,7 @@
 		66E20DDFEE9219F380E22AAD /* RoomEntity+Mock.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBCB84AA7DEA6877F050EB2D /* RoomEntity+Mock.swift */; };
 		68037E026B53E248A76ABCFD /* SchedulePresenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FC0BC18A192FA4C9DBAC7C3 /* SchedulePresenterTests.swift */; };
 		6845A16780FB0154EC25D9A1 /* MonthlyRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A56D65D174BD2AC257395FC3 /* MonthlyRecoveryTests.swift */; };
+		68ED341878E23BAD0097215E /* HomeNextTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B65281C3CBD3F3FE5452077 /* HomeNextTaskView.swift */; };
 		69534D7AFD21A196EE86962E /* LogKit in Frameworks */ = {isa = PBXBuildFile; productRef = 65750B7A5986D2A2D68B50C2 /* LogKit */; };
 		69F3FEC4D16414E30CA72F77 /* OnbNotificationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82FEC69AB80185DCF65F978C /* OnbNotificationView.swift */; };
 		6A87A0914AA8ED9402117CC4 /* ActivityStreakIndex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07355DC6256A9F1E055773AA /* ActivityStreakIndex.swift */; };
@@ -410,6 +411,7 @@
 		19881F72191186B6A4A89ADE /* HomeActivityRankedTasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityRankedTasksView.swift; sourceTree = "<group>"; };
 		1A09B9DD9A3388699DACEDDA /* HomeActivityPeriodDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeActivityPeriodDetailsView.swift; sourceTree = "<group>"; };
 		1A837302FCB535268E83AAFB /* ScheduleFreshStartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleFreshStartView.swift; sourceTree = "<group>"; };
+		1B65281C3CBD3F3FE5452077 /* HomeNextTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeNextTaskView.swift; sourceTree = "<group>"; };
 		1C1CC7561CB8AB09A62ED729 /* RoomMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomMapper.swift; sourceTree = "<group>"; };
 		1C37BD085DEBD470E1AB6246 /* SwiftDataRoomPlanTransactionRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftDataRoomPlanTransactionRepository.swift; sourceTree = "<group>"; };
 		1C53ECC62CF234163BA9CD9E /* RoomsDetailsPresenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsDetailsPresenterTests.swift; sourceTree = "<group>"; };
@@ -1750,6 +1752,7 @@
 				717297A68E23A0993ACE2D39 /* HomeCompletionCelebrationModifier.swift */,
 				E13C25CA079738AEED5D459E /* HomeCompletionConfettiView.swift */,
 				8CCB6EEBB27C13FB2021C5A3 /* HomeListEntranceModifier.swift */,
+				1B65281C3CBD3F3FE5452077 /* HomeNextTaskView.swift */,
 				412CB179AA27D706A4C3A4A3 /* HomeView.swift */,
 				4B57201C3ADFF355EE94767B /* HomeViewPresenter.swift */,
 			);
@@ -2105,6 +2108,7 @@
 				38EFBC15BD5AD5DECE7A2BAA /* HomeCompletionConfettiView.swift in Sources */,
 				5E303E39EEC1FBD73AB1FCA5 /* HomeInteractor.swift in Sources */,
 				DC6C04B74CC1DC3FE7C5C1BB /* HomeListEntranceModifier.swift in Sources */,
+				68ED341878E23BAD0097215E /* HomeNextTaskView.swift in Sources */,
 				238A0C206F55340CB3AA64AE /* HomeRouter.swift in Sources */,
 				719A3716C8C8798E37664570 /* HomeView.swift in Sources */,
 				B6A3028E4B7EAC772A5BC130 /* HomeViewPresenter.swift in Sources */,
