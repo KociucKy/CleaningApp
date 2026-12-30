@@ -44,6 +44,20 @@ final class HomeViewPresenter {
         todayScheduledTaskRows.reduce(0) { $0 + $1.duration }
     }
 
+    var nextTask: ScheduleTaskRow? {
+        todayScheduledTaskRows.first { $0.status == .planned }
+    }
+
+    var remainingTaskCount: Int {
+        todayScheduledTaskRows.count { $0.status == .planned }
+    }
+
+    var remainingMinutes: Int {
+        todayScheduledTaskRows.reduce(0) { total, task in
+            total + (task.status == .planned ? task.duration : 0)
+        }
+    }
+
     var emptyState: EmptyState? {
         guard todayScheduledTaskRows.isEmpty, let hasConfiguredTasks else { return nil }
         return hasConfiguredTasks ? .restDay : .needsSetup

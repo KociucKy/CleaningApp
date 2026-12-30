@@ -190,6 +190,37 @@ struct ScheduleFreshnessTests {
         #expect(router.messages.isEmpty)
     }
 
+    @Test func homeShowsNextPlannedTaskAndRemainingWork() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let today = try fixture.date(20)
+        let otherTask = RoomTask(name: "Quick task", roomId: fixture.task.roomId, frequency: .daily,
+                                 estimatedDuration: .fiveMinutes, createdAt: fixture.task.createdAt)
+        try fixture.tasks.save(otherTask)
+        try fixture.scheduled.save(ScheduledTask(taskId: fixture.task.id, scheduledDate: today))
+        try fixture.scheduled.save(ScheduledTask(taskId: otherTask.id, scheduledDate: today))
+        let presenter = HomeViewPresenter(
+            interactor: HomeTestInteractor(fixture: fixture), router: HomeTestRouter(), calendar: fixture.calendar
+        )
+        presenter.refreshToday(today: today)
+        let first = try #require(presenter.nextTask)
+
+        #expect(first == presenter.todayScheduledTaskRows.first { $0.status == .planned })
+        #expect(presenter.remainingTaskCount == 2)
+        #expect(presenter.remainingMinutes == 20)
+
+        presenter.onCompletionToggled(first, at: today)
+        let next = try #require(presenter.nextTask)
+        #expect(next.id != first.id)
+        #expect(presenter.remainingTaskCount == 1)
+        #expect(presenter.remainingMinutes == next.duration)
+
+        presenter.onCompletionToggled(next, at: today)
+        #expect(presenter.nextTask == nil)
+        #expect(presenter.remainingTaskCount == 0)
+        #expect(presenter.remainingMinutes == 0)
+        #expect(presenter.todayEstimatedMinutes == 20)
+    }
+
     @Test(arguments: [false, true])
     func reopeningHomeKeepsTodaysChecklistAndResumesBacklogTomorrow(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
