@@ -1175,6 +1175,7 @@
       }
     },
     "Estimated time: ~%lld min" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
@@ -2438,6 +2439,7 @@
       }
     },
     "home.tasks.title" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5777,6 +5779,7 @@
       }
     },
     "Undo completion" : {
+      "extractionState" : "stale",
       "localizations" : {
         "pl" : {
           "stringUnit" : {
