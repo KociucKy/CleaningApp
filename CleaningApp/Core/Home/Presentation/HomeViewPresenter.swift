@@ -100,6 +100,10 @@ final class HomeViewPresenter {
         router.showRooms()
     }
 
+    func onViewScheduleTapped() {
+        router.showSchedule()
+    }
+
     func onCompletionToggled(_ row: ScheduleTaskRow, at date: Date = .now) {
         guard canPerformTaskAction(row, at: date) else { return }
 

@@ -221,6 +221,16 @@ struct ScheduleFreshnessTests {
         #expect(presenter.todayEstimatedMinutes == 20)
     }
 
+    @Test func homeOpensSchedule() throws {
+        let fixture = try Fixture(useSwiftData: false)
+        let router = HomeTestRouter()
+        let presenter = HomeViewPresenter(interactor: HomeTestInteractor(fixture: fixture), router: router)
+
+        presenter.onViewScheduleTapped()
+
+        #expect(router.scheduleRequests == 1)
+    }
+
     @Test(arguments: [false, true])
     func reopeningHomeKeepsTodaysChecklistAndResumesBacklogTomorrow(useSwiftData: Bool) throws {
         let fixture = try Fixture(useSwiftData: useSwiftData)
@@ -873,9 +883,11 @@ struct ScheduleFreshnessTests {
     private final class HomeTestRouter: HomeRouter {
         var messages: [String] = []
         private(set) var roomsRequests = 0
+        private(set) var scheduleRequests = 0
         func dismissScreen() {}
         func presentDevSettings() {}
         func showRooms() { roomsRequests += 1 }
+        func showSchedule() { scheduleRequests += 1 }
         func showError(message: String) { messages.append(message) }
     }
 

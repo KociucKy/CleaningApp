@@ -34,16 +34,20 @@ struct HomeView: View {
                 Section("home.progress.title") {
                     VStack(alignment: .leading, spacing: 12) {
                         progressSummary(total: presenter.todayScheduledTaskRows.count)
-                        Text("Estimated time: ~\(presenter.todayEstimatedMinutes) min")
+                        if presenter.remainingMinutes > 0 {
+                            Text(String(localized: .init(
+                                "home.progress.remaining_time", defaultValue: "Time left: ~\(presenter.remainingMinutes) min"
+                            )))
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        }
                     }
                     .padding(.vertical, 4)
                     .modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
                 }
             }
 
-            Section("home.tasks.title") {
+            Section {
                 if let message = presenter.scheduleLoadError {
                     ContentUnavailableView {
                         Label("schedule.error.load_title", systemImage: "exclamationmark.triangle")
@@ -56,7 +60,14 @@ struct HomeView: View {
                         .buttonStyle(.borderedProminent)
                     }
                 } else {
-                    taskRows
+                    taskContent
+                    if presenter.todayScheduledTaskRows.isNotEmpty {
+                        Button {
+                            presenter.onViewScheduleTapped()
+                        } label: {
+                            Label("home.next_task.view_schedule", systemImage: "calendar")
+                        }
+                    }
                 }
             }
 
@@ -66,7 +77,7 @@ struct HomeView: View {
                         HomeActivityHeatmapView(activityData: stats.activityData)
                             .padding(.vertical, 6)
                             .modifier(HomeListEntranceModifier(
-                                index: presenter.todayScheduledTaskRows.count + 1,
+                                index: 2,
                                 startedAt: entranceStartedAt,
                                 scrollViewport: scrollViewport
                             ))
@@ -85,7 +96,7 @@ struct HomeView: View {
                     Section("home.activity.summary_title") {
                         HomeActivityView(stats: stats)
                             .modifier(HomeListEntranceModifier(
-                                index: presenter.todayScheduledTaskRows.count + 2,
+                                index: 3,
                                 startedAt: entranceStartedAt,
                                 scrollViewport: scrollViewport
                             ))
@@ -96,7 +107,7 @@ struct HomeView: View {
                     HomeActivityChartsView(
                         thisWeek: stats.thisWeekCompletions,
                         lastWeek: stats.lastWeekCompletions,
-                        entranceIndex: presenter.todayScheduledTaskRows.count + 3,
+                        entranceIndex: 4,
                         entranceStartedAt: entranceStartedAt,
                         scrollViewport: scrollViewport
                     )
@@ -168,42 +179,45 @@ struct HomeView: View {
     // MARK: - Views
 
     @ViewBuilder
-    private var taskRows: some View {
-        if let emptyState = presenter.emptyState {
+    private var taskContent: some View {
+        if let task = presenter.nextTask {
+            HomeNextTaskView(task: task) {
+                presenter.onCompletionToggled(task)
+            }
+            .contextMenu {
+                Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
+                    presenter.onMoveToTomorrowTapped(task)
+                }
+                Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
+                    presenter.onSkipTaskTapped(task)
+                }
+            }
+            .accessibilityAction(named: Text("Move to tomorrow")) {
+                presenter.onMoveToTomorrowTapped(task)
+            }
+            .accessibilityAction(named: Text("schedule.action.skip")) {
+                presenter.onSkipTaskTapped(task)
+            }
+            .disabled(!presenter.areTaskActionsEnabled)
+            .padding(.horizontal, 16)
+            .modifier(HomeListEntranceModifier(index: 1, startedAt: entranceStartedAt))
+            .removeListRowFormatting()
+        } else if let emptyState = presenter.emptyState {
             emptyStateView(emptyState)
                 .modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
+        } else if presenter.todayScheduledTaskRows.isNotEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Label("home.completed.title", systemImage: "checkmark.seal.fill")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.green)
+                Text("home.completed.subtitle")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 8)
+            .accessibilityElement(children: .combine)
+            .modifier(HomeListEntranceModifier(index: 1, startedAt: entranceStartedAt))
         }
-        ForEach(Array(presenter.todayScheduledTaskRows.enumerated()), id: \.element.id) { index, row in
-            scheduledTaskCard(row)
-                .modifier(HomeListEntranceModifier(index: index + 1, startedAt: entranceStartedAt))
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    if !row.isCompleted, presenter.areTaskActionsEnabled {
-                        Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
-                            presenter.onMoveToTomorrowTapped(row)
-                        }
-                        .tint(.accentColor)
-                        Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
-                            presenter.onSkipTaskTapped(row)
-                        }
-                        .tint(.orange)
-                    }
-                }
-        }
-        .disabled(!presenter.areTaskActionsEnabled)
-    }
-
-    private func scheduledTaskCard(_ task: ScheduleTaskRow) -> some View {
-        Button {
-            presenter.onCompletionToggled(task)
-        } label: {
-            ScheduleTaskCardView(task: task)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(task.accessibilityLabel)
-        .accessibilityValue(task.statusDescription)
-        .accessibilityHint(task.isCompleted ? Text("Undo completion") : Text("Mark as completed"))
     }
 
     @ViewBuilder
