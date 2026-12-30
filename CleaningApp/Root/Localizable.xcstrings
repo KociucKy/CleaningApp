@@ -2288,6 +2288,22 @@
         }
       }
     },
+    "home.next_task.actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Task actions"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opcje zadania"
+          }
+        }
+      }
+    },
     "home.next_task.complete" : {
       "localizations" : {
         "en" : {

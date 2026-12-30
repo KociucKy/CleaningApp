@@ -192,23 +192,12 @@ struct HomeView: View {
     @ViewBuilder
     private var taskContent: some View {
         if let task = presenter.nextTask {
-            HomeNextTaskView(task: task) {
-                presenter.onCompletionToggled(task)
-            }
-            .contextMenu {
-                Button("Move to tomorrow", systemImage: "calendar.badge.clock") {
-                    presenter.onMoveToTomorrowTapped(task)
-                }
-                Button("schedule.action.skip", systemImage: "arrowshape.turn.up.right") {
-                    presenter.onSkipTaskTapped(task)
-                }
-            }
-            .accessibilityAction(named: Text("Move to tomorrow")) {
-                presenter.onMoveToTomorrowTapped(task)
-            }
-            .accessibilityAction(named: Text("schedule.action.skip")) {
-                presenter.onSkipTaskTapped(task)
-            }
+            HomeNextTaskView(
+                task: task,
+                onComplete: { presenter.onCompletionToggled(task) },
+                onMoveToTomorrow: { presenter.onMoveToTomorrowTapped(task) },
+                onSkip: { presenter.onSkipTaskTapped(task) }
+            )
             .disabled(!presenter.areTaskActionsEnabled)
             .padding(.horizontal, 16)
             .modifier(HomeListEntranceModifier(index: 1, startedAt: entranceStartedAt))
