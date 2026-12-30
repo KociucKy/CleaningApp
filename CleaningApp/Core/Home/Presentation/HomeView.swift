@@ -80,6 +80,10 @@ struct HomeView: View {
                         }
                     }
                 }
+            } header: {
+                if presenter.scheduleLoadError == nil, presenter.nextTask != nil {
+                    Text("home.next_task.title")
+                }
             }
 
             if presenter.scheduleLoadError == nil {
@@ -199,9 +203,7 @@ struct HomeView: View {
                 onSkip: { presenter.onSkipTaskTapped(task) }
             )
             .disabled(!presenter.areTaskActionsEnabled)
-            .padding(.horizontal, 16)
             .modifier(HomeListEntranceModifier(index: 1, startedAt: entranceStartedAt))
-            .removeListRowFormatting()
         } else if let emptyState = presenter.emptyState {
             emptyStateView(emptyState)
                 .modifier(HomeListEntranceModifier(index: 0, startedAt: entranceStartedAt))
