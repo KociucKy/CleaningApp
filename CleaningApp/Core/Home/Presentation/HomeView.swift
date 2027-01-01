@@ -262,25 +262,7 @@ struct HomeView: View {
 		}
 	}
 	
-	private func progressSummary(total: Int) -> some View {
-		let completed = presenter.completedTaskCount
-		return VStack(alignment: .leading, spacing: FKSpacing.default) {
-			ScheduleProgressView(
-				completedTaskCount: completed,
-				total: total,
-				height: Layout.progressBarHeight,
-				fillColor: completed == total ? .green : .accentColor
-			)
-			HStack(alignment: .firstTextBaseline) {
-				Text("\(completed) of \(total) completed")
-				Spacer(minLength: FKSpacing.default)
-				Text(Double(completed) / Double(total), format: .percent.precision(.fractionLength(0)))
-					.monospacedDigit()
-					.accessibilityHidden(true)
-			}
-			.font(.subheadline.weight(.medium))
-		}
-	}
+
 }
 
 // MARK: - Actions
