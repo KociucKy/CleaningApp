@@ -59,3 +59,41 @@ struct HomeSummaryView: View {
 		}
 	}
 }
+
+// MARK: - Previews
+
+#Preview("No tasks done") {
+	List {
+		HomeSummaryView(
+			entranceIndex: 0,
+			entranceStartedAt: .now,
+			completedTaskCount: 0,
+			todayScheduledTaskRowsCount: 4,
+			remainingMinutes: 20
+		)
+	}
+}
+
+#Preview("Half done") {
+	List {
+		HomeSummaryView(
+			entranceIndex: 0,
+			entranceStartedAt: .now,
+			completedTaskCount: 1,
+			todayScheduledTaskRowsCount: 2,
+			remainingMinutes: 10
+		)
+	}
+}
+
+#Preview("All tasks done") {
+	List {
+		HomeSummaryView(
+			entranceIndex: 0,
+			entranceStartedAt: .now,
+			completedTaskCount: 6,
+			todayScheduledTaskRowsCount: 6,
+			remainingMinutes: 41
+		)
+	}
+}
