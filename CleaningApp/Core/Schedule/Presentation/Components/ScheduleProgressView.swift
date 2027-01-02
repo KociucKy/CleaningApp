@@ -28,19 +28,21 @@ struct ScheduleProgressView: View {
 
         func makeBody(configuration: Configuration) -> some View {
             let progress = configuration.fractionCompleted ?? 0
-            return Capsule()
-                .fill(.secondary.opacity(0.2))
-                .overlay(alignment: .leading) {
-                    Capsule()
-                        .fill(fillColor)
-                        .scaleEffect(x: progress, anchor: .leading)
-                        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: progress)
+            return GeometryReader { geometry in
+                Capsule()
+                    .fill(.secondary.opacity(0.2))
+                    .overlay(alignment: .leading) {
+                        Capsule()
+                            .fill(fillColor)
+                            .frame(width: geometry.size.width * progress)
+                            .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: progress)
+                    }
                 }
-                .frame(height: height)
-                .accessibilityRepresentation {
-                    ProgressView(value: progress)
-                        .progressViewStyle(.linear)
-                }
+            .frame(height: height)
+            .accessibilityRepresentation {
+                ProgressView(value: progress)
+                    .progressViewStyle(.linear)
+            }
         }
     }
 }
