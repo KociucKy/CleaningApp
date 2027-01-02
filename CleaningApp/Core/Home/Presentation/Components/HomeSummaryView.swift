@@ -11,7 +11,7 @@ struct HomeSummaryView: View {
 	// MARK: - Properties
 
 	var entranceIndex: Int
-	var entranceStartedAt: Date
+	var entranceStartedAt: Date?
 	var completedTaskCount: Int
 	var todayScheduledTaskRowsCount: Int
 	var remainingMinutes: Int

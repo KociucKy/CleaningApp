@@ -173,22 +173,13 @@ struct HomeView: View {
 
 	private var progressSummarySection: some View {
 		Section("home.progress.title") {
-			VStack(alignment: .leading, spacing: FKSpacing.medium) {
-				progressSummary(total: presenter.todayScheduledTaskRows.count)
-				if presenter.remainingMinutes > 0 {
-					Text(String(localized: .init(
-						"home.progress.remaining_time",
-						defaultValue: "Time left: ~\(presenter.remainingMinutes) min"
-					)))
-					.font(.subheadline)
-					.foregroundStyle(.secondary)
-				}
-			}
-			.padding(.vertical, FKSpacing.extraSmall)
-			.modifier(HomeListEntranceModifier(
-				index: EntranceIndex.firstSection.rawValue,
-				startedAt: entranceStartedAt
-			))
+			HomeSummaryView(
+				entranceIndex: EntranceIndex.firstSection.rawValue,
+				entranceStartedAt: entranceStartedAt,
+				completedTaskCount: presenter.completedTaskCount,
+				todayScheduledTaskRowsCount: presenter.todayScheduledTaskRows.count,
+				remainingMinutes: presenter.remainingMinutes
+			)
 		}
 	}
 
@@ -283,7 +274,6 @@ private extension HomeView {
 
 private extension HomeView {
 	enum Layout {
-		static let progressBarHeight: CGFloat = 12
 		static let activitySummaryInset: CGFloat = 2
 	}
 	
