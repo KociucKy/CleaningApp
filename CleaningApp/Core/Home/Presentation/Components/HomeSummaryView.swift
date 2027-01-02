@@ -26,7 +26,7 @@ struct HomeSummaryView: View {
 					"home.progress.remaining_time",
 					defaultValue: "Time left: ~\(remainingMinutes) min"
 				)))
-				.font(.subheadline)
+				.font(FKTypography.secondaryLabel)
 				.foregroundStyle(.secondary)
 			}
 		}
@@ -55,7 +55,8 @@ struct HomeSummaryView: View {
 					.monospacedDigit()
 					.accessibilityHidden(true)
 			}
-			.font(.subheadline.weight(.medium))
+			.font(FKTypography.secondaryLabel)
+			.fontWeight(.medium)
 		}
 	}
 }
