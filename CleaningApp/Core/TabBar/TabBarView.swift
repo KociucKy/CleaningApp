@@ -18,6 +18,7 @@ struct TabBarScreen: Identifiable {
     let title: String
     let systemImage: String
     let role: TabRole?
+    let minimizeBehavior: TabBarMinimizeBehavior
     @ViewBuilder var screen: () -> AnyView
 
     // MARK: - Init
@@ -26,11 +27,13 @@ struct TabBarScreen: Identifiable {
         title: String,
         systemImage: String,
         role: TabRole? = nil,
+        minimizeBehavior: TabBarMinimizeBehavior = .automatic,
         screen: @escaping () -> AnyView
     ) {
         self.title = title
         self.systemImage = systemImage
         self.role = role
+        self.minimizeBehavior = minimizeBehavior
         self.screen = screen
     }
 }
@@ -40,13 +43,13 @@ struct TabBarScreen: Identifiable {
 struct TabBarView: View {
     // MARK: - Properties
 
-    var tabs: [TabBarScreen]
-    @State private var selectedTabID: String?
+	@Bindable var selection: TabBarSelection
+	var tabs: [TabBarScreen]
 
     // MARK: - Body
 
     var body: some View {
-        TabView(selection: $selectedTabID) {
+		TabView(selection: $selection.selectedTabID) {
             ForEach(tabs) { tab in
                 if let role = tab.role {
                     Tab(value: tab.id, role: role) {
@@ -59,7 +62,11 @@ struct TabBarView: View {
                 }
             }
         }
-        .environment(\.tabBarSelection, selectedTabID)
+        .tabBarMinimizeBehavior(
+            tabs.first(where: { $0.id == selection.selectedTabID })?.minimizeBehavior
+                ?? tabs.first?.minimizeBehavior ?? .automatic
+        )
+		.environment(\.tabBarSelection, selection.selectedTabID)
     }
 
     // MARK: - Views

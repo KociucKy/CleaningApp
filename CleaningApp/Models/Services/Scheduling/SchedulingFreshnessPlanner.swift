@@ -32,4 +32,26 @@ final class SchedulingFreshnessPlanner {
         }
         return hasPlan ? .none : .refresh
     }
+
+    static func protectedDay(in input: SchedulingInput) -> Date? {
+        let today = input.calendar.startOfDay(for: input.today)
+        let todaysOccurrences = input.scheduledTasks.filter {
+            input.calendar.isDate($0.scheduledDate, inSameDayAs: today)
+        }
+        let hasCompletionToday = input.completedTasks.contains {
+            input.calendar.isDate($0.completedAt, inSameDayAs: today)
+        }
+        if hasCompletionToday || todaysOccurrences.contains(where: { $0.status != .postponed }) {
+            return today
+        }
+
+        // A postponed occurrence on its own can be backlog that was never assigned.
+        let todaysIDs = Set(todaysOccurrences.map(\.id))
+        guard !todaysIDs.isEmpty else { return nil }
+        let hasMovedAssignment = input.scheduledTasks.contains { successor in
+            guard let sourceID = successor.sourceOccurrenceId else { return false }
+            return successor.scheduledDate >= today && successor.status != .cancelled && todaysIDs.contains(sourceID)
+        }
+        return hasMovedAssignment ? today : nil
+    }
 }

@@ -56,40 +56,29 @@ struct SchedulingOccurrenceChainTests {
         #expect(analyzer.backlogOccurrences(in: [restored, cancelled]).isEmpty)
     }
 
-    @Test func homeShowsOnlyUnresolvedBacklogLeaves() throws {
-        let task = RoomTask(name: "Windows", roomId: UUID(), frequency: .weekly,
-                            estimatedDuration: .fifteenMinutes)
-        let moved = try occurrence(taskID: task.id, day: 19, status: .postponed)
-        let completed = try occurrence(taskID: task.id, day: 20, status: .completed, sourceID: moved.id)
-        let pending = try occurrence(taskID: task.id, day: 21, status: .postponed)
-        let presenter = HomeViewPresenter(
-            interactor: HomeTestInteractor(task: task, occurrences: [moved, completed, pending]),
-            router: HomeTestRouter()
+    @Test func activeBacklogContainsOnlyUnresolvedLeaves() throws {
+        let taskID = UUID()
+        let moved = try occurrence(taskID: taskID, day: 19, status: .postponed)
+        let completed = try occurrence(taskID: taskID, day: 20, status: .completed, sourceID: moved.id)
+        let pending = try occurrence(taskID: taskID, day: 21, status: .postponed)
+
+        let active = try service.activeBacklogOccurrences(
+            in: [moved, completed, pending], asOf: date(day: 25), calendar: calendar
         )
 
-        presenter.fetchAllRooms(today: try date(day: 25))
-
-        #expect(presenter.backlogScheduledTaskCount == 1)
-        #expect(presenter.backlogScheduledTaskRows.map(\.id) == [pending.id])
+        #expect(active.map(\.id) == [pending.id])
     }
 
-    @Test func homeShowsBacklogOnlyWhenItsScheduledDayArrives() throws {
-        let task = RoomTask(name: "Windows", roomId: UUID(), frequency: .weekly,
-                            estimatedDuration: .fifteenMinutes)
-        let skipped = try occurrence(taskID: task.id, day: 20, status: .skipped)
-        let deferred = try occurrence(taskID: task.id, day: 21, status: .postponed, sourceID: skipped.id)
-        let presenter = HomeViewPresenter(
-            interactor: HomeTestInteractor(task: task, occurrences: [skipped, deferred]),
-            router: HomeTestRouter()
-        )
+    @Test func backlogIsActiveOnlyWhenItsScheduledDayArrives() throws {
+        let taskID = UUID()
+        let skipped = try occurrence(taskID: taskID, day: 20, status: .skipped)
+        let deferred = try occurrence(taskID: taskID, day: 21, status: .postponed, sourceID: skipped.id)
+        let occurrences = [skipped, deferred]
+        let earlierDay = try date(day: 20)
+        let scheduledDay = try date(day: 21)
 
-        presenter.fetchAllRooms(today: try date(day: 20))
-        #expect(presenter.backlogScheduledTaskRows.isEmpty)
-        #expect(presenter.backlogScheduledTaskCount == 0)
-
-        presenter.fetchAllRooms(today: try date(day: 21))
-        #expect(presenter.backlogScheduledTaskRows.map(\.id) == [deferred.id])
-        #expect(presenter.backlogScheduledTaskCount == 1)
+        #expect(service.activeBacklogOccurrences(in: occurrences, asOf: earlierDay, calendar: calendar).isEmpty)
+        #expect(service.activeBacklogOccurrences(in: occurrences, asOf: scheduledDay, calendar: calendar) == [deferred])
     }
 
     @Test func activeBacklogUsesLocalCalendarDaysAcrossDaylightSaving() throws {
@@ -108,19 +97,16 @@ struct SchedulingOccurrenceChainTests {
         #expect(service.activeBacklogOccurrences(in: [pending], asOf: startOfDay, calendar: localCalendar) == [pending])
     }
 
-    @Test func homeBacklogCountMatchesVisibleRowsForMissingTasks() throws {
-        let task = RoomTask(name: "Windows", roomId: UUID(), frequency: .weekly,
+    @Test func scheduleReadOmitsBacklogForMissingTasks() throws {
+        let room = Room(name: "Kitchen", kind: .kitchen)
+        let task = RoomTask(name: "Windows", roomId: room.id, frequency: .weekly,
                             estimatedDuration: .fifteenMinutes)
         let missingTaskOccurrence = try occurrence(taskID: UUID(), day: 19, status: .postponed)
-        let presenter = HomeViewPresenter(
-            interactor: HomeTestInteractor(task: task, occurrences: [missingTaskOccurrence]),
-            router: HomeTestRouter()
-        )
+        let input = try ScheduleReadService.Input(
+            today: date(day: 20), calendar: calendar, rooms: [room], tasks: [task],
+            occurrences: [missingTaskOccurrence], completions: [])
 
-        presenter.fetchAllRooms(today: try date(day: 20))
-
-        #expect(presenter.backlogScheduledTaskRows.isEmpty)
-        #expect(presenter.backlogScheduledTaskCount == 0)
+        #expect(try ScheduleReadService.makeSnapshot(input: input).entries.isEmpty)
     }
 
     @Test func completedSuccessorDoesNotResurrectBacklogOnRefresh() throws {
@@ -244,28 +230,5 @@ struct SchedulingOccurrenceChainTests {
 
     private func date(day: Int) throws -> Date {
         try #require(calendar.date(from: DateComponents(year: 2026, month: 10, day: day)))
-    }
-
-    private struct HomeTestInteractor: HomeInteractor {
-        let task: RoomTask
-        let occurrences: [ScheduledTask]
-        var onboardingCompletionToken: Int { 0 }
-        var scheduleRevision: Int { 0 }
-
-		func ensureScheduleCurrent(today: Date) throws {}
-        func fetchAllRooms() throws -> [Room] { [] }
-        func fetchAllRoomTasks() throws -> [RoomTask] { [task] }
-        func fetchAllScheduledTasks() throws -> [ScheduledTask] { occurrences }
-        func activeBacklogOccurrences(in scheduledTasks: [ScheduledTask], asOf date: Date) -> [ScheduledTask] {
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
-            return SchedulingService().activeBacklogOccurrences(in: scheduledTasks, asOf: date, calendar: calendar)
-        }
-    }
-
-    private struct HomeTestRouter: HomeRouter {
-        func dismissScreen() {}
-        func presentDevSettings() {}
-        func showError(message: String) {}
     }
 }

@@ -27,6 +27,7 @@ struct Dependencies {
 		let recurrenceCalculator = SchedulingRecurrenceCalculator()
 		let monthlyPlanner = SchedulingMonthlyQuotaPlanner()
 		let scheduleChanges = ScheduleChangeTracker()
+		let activityHistory = GamificationHistoryStore()
 		// swiftlint:disable:next force_try
 		let modelContainer = try! ModelContainer(
 			for: RoomEntity.self,
@@ -39,7 +40,7 @@ struct Dependencies {
 		let services = Self.makePersistenceServices(
 			config: config,
 			modelContainer: modelContainer,
-			scheduleChanges: scheduleChanges
+			scheduleChanges: scheduleChanges, activityHistory: activityHistory
 		)
 		let schedulingService = SchedulingService(
 			recurrenceCalculator: recurrenceCalculator,
@@ -70,6 +71,7 @@ struct Dependencies {
 		services.register(in: dependencyContainer)
 		dependencyContainer.register(LogManager.self, service: logManager)
 		dependencyContainer.register(ScheduleChangeTracker.self, service: scheduleChanges)
+		dependencyContainer.register(GamificationHistoryStore.self, service: activityHistory)
 		dependencyContainer.register(SchedulingService.self, service: schedulingService)
 		dependencyContainer.register(CleaningScheduleCoordinator.self, service: cleaningScheduleCoordinator)
 		dependencyContainer.register(DailyScheduleLimitService.self, service: DailyScheduleLimitService(
@@ -106,7 +108,8 @@ struct Dependencies {
 	private static func makePersistenceServices(
 		config: BuildConfiguration,
 		modelContainer: ModelContainer,
-		scheduleChanges: ScheduleChangeTracker
+		scheduleChanges: ScheduleChangeTracker,
+		activityHistory: GamificationHistoryStore
 	) -> PersistenceServices {
 		switch config {
 		case .mock:
@@ -125,7 +128,7 @@ struct Dependencies {
 					repository: scheduledRepository, changes: scheduleChanges
 				),
 				completedTaskManager: CompletedTaskManager(
-					repository: completedRepository
+					repository: completedRepository, activityHistory: activityHistory
 				),
 				skippedTaskManager: SkippedTaskManager(
 					repository: skippedRepository, changes: scheduleChanges
@@ -133,7 +136,7 @@ struct Dependencies {
 				completionTransaction: CompletionTransactionManager(
 					repository: MockCompletionTransactionRepository(
 						scheduledRepository: scheduledRepository, completedRepository: completedRepository
-					), changes: scheduleChanges
+					), changes: scheduleChanges, activityHistory: activityHistory
 				),
 				skipTransaction: SkipTransactionManager(
 					repository: MockSkipTransactionRepository(
@@ -168,13 +171,14 @@ struct Dependencies {
 					repository: SwiftDataScheduledTaskRepository(container: modelContainer), changes: scheduleChanges
 				),
 				completedTaskManager: CompletedTaskManager(
-					repository: SwiftDataCompletedTaskRepository(container: modelContainer)
+					repository: SwiftDataCompletedTaskRepository(container: modelContainer), activityHistory: activityHistory
 				),
 				skippedTaskManager: SkippedTaskManager(
 					repository: SwiftDataSkippedTaskRepository(container: modelContainer), changes: scheduleChanges
 				),
 				completionTransaction: CompletionTransactionManager(
-					repository: SwiftDataCompletionTransactionRepository(container: modelContainer), changes: scheduleChanges
+					repository: SwiftDataCompletionTransactionRepository(container: modelContainer), changes: scheduleChanges,
+					activityHistory: activityHistory
 				),
 				skipTransaction: SkipTransactionManager(
 					repository: SwiftDataSkipTransactionRepository(container: modelContainer), changes: scheduleChanges
@@ -258,11 +262,13 @@ final class DevPreview {
 	let onboardingState: OnboardingState
 	let onboardingFlowState: OnboardingFlowState
 	let scheduleChanges: ScheduleChangeTracker
+	let activityHistory: GamificationHistoryStore
 
 	var container: DependencyContainer {
 		let container = DependencyContainer()
 		container.register(RoomManager.self, service: roomManager)
 		container.register(ScheduleChangeTracker.self, service: scheduleChanges)
+		container.register(GamificationHistoryStore.self, service: activityHistory)
 		container.register(LogManager.self, service: logManager)
 		container.register(RoomTaskManager.self, service: roomTaskManager)
 		container.register(ScheduledTaskManager.self, service: scheduledTaskManager)
@@ -305,12 +311,15 @@ final class DevPreview {
 
 	init(
 		roomRepository: MockRoomRepository? = nil,
-		taskRepository: MockRoomTaskRepository? = nil
+		taskRepository: MockRoomTaskRepository? = nil,
+		completedRepository: MockCompletedTaskRepository? = nil
 	) {
 		let roomRepository = roomRepository ?? MockRoomRepository()
 		let taskRepository = taskRepository ?? MockRoomTaskRepository()
 		let scheduleChanges = ScheduleChangeTracker()
 		self.scheduleChanges = scheduleChanges
+		let activityHistory = GamificationHistoryStore()
+		self.activityHistory = activityHistory
 		roomManager = RoomManager(
 			repository: roomRepository
 		)
@@ -323,7 +332,7 @@ final class DevPreview {
 			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository), changes: scheduleChanges
 		)
 		self.dailyLimitTransaction = dailyLimitTransaction
-		let completedRepository = MockCompletedTaskRepository()
+		let completedRepository = completedRepository ?? MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = TaskPlanTransactionManager(repository: MockTaskPlanTransactionRepository(
 			tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository
@@ -332,11 +341,11 @@ final class DevPreview {
 			rooms: roomRepository, tasks: taskRepository, scheduled: scheduledRepository
 		), changes: scheduleChanges)
 		scheduledTaskManager = ScheduledTaskManager(repository: scheduledRepository, changes: scheduleChanges)
-		completedTaskManager = CompletedTaskManager(repository: completedRepository)
+		completedTaskManager = CompletedTaskManager(repository: completedRepository, activityHistory: activityHistory)
 		completionTransaction = CompletionTransactionManager(repository: MockCompletionTransactionRepository(
 			scheduledRepository: scheduledRepository,
 			completedRepository: completedRepository
-		), changes: scheduleChanges)
+		), changes: scheduleChanges, activityHistory: activityHistory)
 		skippedTaskManager = SkippedTaskManager(
 			repository: skippedRepository, changes: scheduleChanges
 		)

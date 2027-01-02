@@ -17,6 +17,10 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     let isBacklog: Bool
     let historyOnlyCompletionID: UUID?
 
+    var isCompleted: Bool {
+        status == .completed
+    }
+
     var accessibilityLabel: String {
         String(localized: .init(
             "schedule.accessibility.task_label", defaultValue: "\(name), \(roomName), \(duration) min"
@@ -37,6 +41,21 @@ struct ScheduleTaskRow: Identifiable, Equatable {
     }
 
     // MARK: - Init
+
+    init(entry: ScheduleReadEntry) {
+        self.init(
+            id: entry.id,
+            name: entry.task.name,
+            roomName: entry.room.name,
+            scheduledDate: entry.date,
+            duration: entry.task.learnedDuration ?? entry.task.estimatedDuration.rawValue,
+            symbolName: entry.room.customIcon ?? entry.room.kind.symbolName,
+            status: entry.status,
+            canUndoReschedule: entry.canUndoReschedule,
+            isBacklog: entry.isBacklog,
+            historyOnlyCompletionID: entry.historyOnlyCompletionID
+        )
+    }
 
     init(
         id: UUID,

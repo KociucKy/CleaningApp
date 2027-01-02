@@ -137,6 +137,14 @@ final class ScheduleReadService {
         let hasUpcoming = occurrences.contains {
             $0.status == .planned && $0.scheduledDate >= start && $0.scheduledDate < week.end
         }
-        return ScheduleReadSnapshot(entries: entries, hasUpcomingPlannedTasks: hasUpcoming)
+        return ScheduleReadSnapshot(
+            entries: entries,
+            week: week,
+            hasUpcomingPlannedTasks: hasUpcoming,
+            hasConfiguredTasks: tasks.contains { roomsByID[$0.roomId] != nil },
+            taskNamesByID: tasksByID.mapValues(\.name),
+            taskRoomIDsByID: tasksByID.mapValues(\.roomId),
+            roomNamesByID: roomsByID.mapValues(\.name)
+        )
     }
 }
