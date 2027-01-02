@@ -311,7 +311,8 @@ final class DevPreview {
 
 	init(
 		roomRepository: MockRoomRepository? = nil,
-		taskRepository: MockRoomTaskRepository? = nil
+		taskRepository: MockRoomTaskRepository? = nil,
+		completedRepository: MockCompletedTaskRepository? = nil
 	) {
 		let roomRepository = roomRepository ?? MockRoomRepository()
 		let taskRepository = taskRepository ?? MockRoomTaskRepository()
@@ -331,7 +332,7 @@ final class DevPreview {
 			repository: MockLimitPlanTransactionRepository(scheduled: scheduledRepository), changes: scheduleChanges
 		)
 		self.dailyLimitTransaction = dailyLimitTransaction
-		let completedRepository = MockCompletedTaskRepository()
+		let completedRepository = completedRepository ?? MockCompletedTaskRepository()
 		let skippedRepository = MockSkippedTaskRepository()
 		taskScheduleTransaction = TaskPlanTransactionManager(repository: MockTaskPlanTransactionRepository(
 			tasks: taskRepository, rooms: roomRepository, scheduled: scheduledRepository

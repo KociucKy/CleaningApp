@@ -243,66 +243,67 @@ private extension HomeView {
 
 // MARK: - Preview
 
-#Preview {
-	let container = DevPreview.shared.container
-	let builder = CoreBuilder(interactor: CoreInteractor(container: container))
-	
-	return RouterView { router in
-		builder.homeView(router: router)
-	}
-	.modifier(HomeCompletionCelebrationModifier())
-}
+#if DEBUG || DEV || MOCK
+    #Preview("Setup needed") {
+        HomePreviewData.builder(for: .setupNeeded).tabBarView()
+    }
 
-#Preview("Setup needed") {
-	let preview = DevPreview(
-		roomRepository: MockRoomRepository(items: []),
-		taskRepository: MockRoomTaskRepository(items: [])
-	)
-	let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
-	return builder.tabBarView()
-}
+    #Preview("Rooms without tasks") {
+        homePreview(.roomsWithoutTasks)
+    }
 
-#Preview("In progress") {
-	homeDashboardPreview(completedCount: 1)
-}
+    #Preview("Rest day") {
+        homePreview(.restDay)
+    }
 
-#Preview("All completed") {
-	homeDashboardPreview()
-}
+    #Preview("First task") {
+        homePreview(.firstTask)
+    }
 
-@MainActor
-private func homeDashboardPreview(completedCount: Int? = nil) -> some View {
-	let room = RoomEntity(name: "Kitchen", icon: "Kitchen", isCustom: false)
-	let estimatedDuration = 10
-	let tasks = ["Wipe the counters", "Clean the sink", "Sweep the floor"].map { name in
-		RoomTaskEntity(
-			name: name,
-			room: room,
-			frequencyEncoded: FrequencyEncoder().encode(.daily),
-			estimatedDuration: estimatedDuration
-		)
-	}
-	let preview = DevPreview(
-		roomRepository: MockRoomRepository(items: [room]),
-		taskRepository: MockRoomTaskRepository(items: tasks)
-	)
-	let today = Calendar.current.startOfDay(for: .now)
-	let completedTaskCount = completedCount ?? tasks.count
-	for (index, task) in tasks.enumerated() {
-		let occurrence = ScheduledTask(
-			taskId: task.id, scheduledDate: today, status: index < completedTaskCount ? .completed : .planned
-		)
-		try? preview.scheduledTaskManager.save(occurrence)
-		if index < completedTaskCount {
-			try? preview.completedTaskManager.save(CompletedTask(
-				taskId: task.id, roomId: room.id, roomName: room.name, taskName: task.name,
-				scheduledTaskId: occurrence.id, completedAt: today
-			))
-		}
-	}
-	let builder = CoreBuilder(interactor: CoreInteractor(container: preview.container))
-	return RouterView { router in
-		builder.homeView(router: router)
-	}
-	.modifier(HomeCompletionCelebrationModifier())
-}
+    #Preview("In progress") {
+        homePreview(.inProgress)
+    }
+
+    #Preview("Last task") {
+        homePreview(.lastTask)
+    }
+
+    #Preview("Many tasks and long names") {
+        homePreview(.manyTasks)
+    }
+
+    #Preview("All completed") {
+        homePreview(.allCompleted)
+    }
+
+    #Preview("Activity history") {
+        homePreview(.activityHistory)
+    }
+
+    #Preview("Schedule error") {
+        homePreview(.scheduleError)
+    }
+
+    #Preview("Activity unavailable") {
+        homePreview(.activityUnavailable)
+    }
+
+    #Preview("Activity history · Dark") {
+        homePreview(.activityHistory)
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("Activity history · Accessibility text") {
+        homePreview(.activityHistory)
+            .dynamicTypeSize(.accessibility2)
+    }
+
+    @MainActor
+    private func homePreview(_ scenario: HomePreviewData.Scenario) -> some View {
+        let builder = HomePreviewData.builder(for: scenario)
+        return RouterView { router in
+            builder.homeView(router: router)
+        }
+        .modifier(HomeCompletionCelebrationModifier())
+    }
+#endif
