@@ -76,6 +76,7 @@ struct HomeNextTaskView: View {
 
 // MARK: - Preview
 
+#if DEBUG || DEV || MOCK
 #Preview("Next task") {
     List {
         Section("home.next_task.title") {
@@ -95,3 +96,4 @@ struct HomeNextTaskView: View {
     }
     .dynamicTypeSize(.accessibility1)
 }
+#endif
