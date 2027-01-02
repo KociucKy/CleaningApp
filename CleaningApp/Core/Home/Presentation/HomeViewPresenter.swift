@@ -2,16 +2,15 @@ import Foundation
 
 // MARK: - HomeViewPresenter
 
+@MainActor
+enum HomeEmptyState: Equatable {
+	case needsSetup
+	case restDay
+}
+
 @Observable
 @MainActor
 final class HomeViewPresenter {
-    // MARK: - Types
-
-    @MainActor
-    enum EmptyState: Equatable {
-        case needsSetup
-        case restDay
-    }
 
     // MARK: - Properties
 
@@ -62,7 +61,7 @@ final class HomeViewPresenter {
         }
     }
 
-    var emptyState: EmptyState? {
+    var emptyState: HomeEmptyState? {
         guard todayScheduledTaskRows.isEmpty, let hasConfiguredTasks else { return nil }
         return hasConfiguredTasks ? .restDay : .needsSetup
     }

@@ -210,7 +210,7 @@ struct HomeView: View {
 			.disabled(!presenter.areTaskActionsEnabled)
 			.modifier(HomeListEntranceModifier(index: EntranceIndex.nextTask.rawValue, startedAt: entranceStartedAt))
 		} else if let emptyState = presenter.emptyState {
-			emptyStateView(emptyState)
+			HomeEmptyStateView(state: emptyState, onOpenRoomsTapped: presenter.onOpenRoomsTapped)
 				.modifier(HomeListEntranceModifier(
 					index: EntranceIndex.firstSection.rawValue,
 					startedAt: entranceStartedAt
@@ -229,31 +229,6 @@ struct HomeView: View {
 			.modifier(HomeListEntranceModifier(index: EntranceIndex.nextTask.rawValue, startedAt: entranceStartedAt))
 		}
 	}
-	
-	@ViewBuilder
-	private func emptyStateView(_ state: HomeViewPresenter.EmptyState) -> some View {
-		switch state {
-		case .needsSetup:
-			ContentUnavailableView {
-				Label("Set up your cleaning plan", systemImage: "house")
-			} description: {
-				Text("Add rooms and cleaning tasks to get started.")
-			} actions: {
-				Button("Open Rooms") {
-					presenter.onOpenRoomsTapped()
-				}
-				.buttonStyle(.borderedProminent)
-			}
-		case .restDay:
-			ContentUnavailableView {
-				Label("You have the day off!", systemImage: "sun.max")
-			} description: {
-				Text("Enjoy a well-earned rest.")
-			}
-		}
-	}
-	
-
 }
 
 // MARK: - Actions
