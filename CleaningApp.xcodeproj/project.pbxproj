@@ -183,6 +183,7 @@
 		86837E43A0089B26E566FB5E /* SkippedTaskRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93FB83C23FDBCF830D22DD63 /* SkippedTaskRepository.swift */; };
 		880EDDC030E84DDC00043839 /* HomeSummaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 880EDDBF30E84DDC00043839 /* HomeSummaryView.swift */; };
 		880EDDC230E921D900043839 /* HomeEmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 880EDDC130E921D900043839 /* HomeEmptyStateView.swift */; };
+		880EDDC430E9236200043839 /* HomeTaskContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 880EDDC330E9236200043839 /* HomeTaskContentView.swift */; };
 		888603AE70EBDD07281C290C /* center.svg in Resources */ = {isa = PBXBuildFile; fileRef = 4367AA79DD53134C2C3E29B7 /* center.svg */; };
 		89DC31823EE76FF28881636B /* RoomsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8749A8BFFF67D64AE8A0F3F0 /* RoomsView.swift */; };
 		8D9EAE7E454F2C46F18FE48E /* SettingsInteractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC96D5806BB285B6FAC8FC00 /* SettingsInteractor.swift */; };
@@ -566,6 +567,7 @@
 		8749A8BFFF67D64AE8A0F3F0 /* RoomsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoomsView.swift; sourceTree = "<group>"; };
 		880EDDBF30E84DDC00043839 /* HomeSummaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSummaryView.swift; sourceTree = "<group>"; };
 		880EDDC130E921D900043839 /* HomeEmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeEmptyStateView.swift; sourceTree = "<group>"; };
+		880EDDC330E9236200043839 /* HomeTaskContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeTaskContentView.swift; sourceTree = "<group>"; };
 		8834079B5E957AD219BD9406 /* OnboardingInteractorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingInteractorTests.swift; sourceTree = "<group>"; };
 		888FCA16EBB2BC22389FF88A /* OnbRoomSelectionPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnbRoomSelectionPresenter.swift; sourceTree = "<group>"; };
 		889AF99FDF4627D03B62EAB5 /* AppEntryPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEntryPoint.swift; sourceTree = "<group>"; };
@@ -1135,6 +1137,7 @@
 			children = (
 				880EDDBF30E84DDC00043839 /* HomeSummaryView.swift */,
 				880EDDC130E921D900043839 /* HomeEmptyStateView.swift */,
+				880EDDC330E9236200043839 /* HomeTaskContentView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -2275,6 +2278,7 @@
 				077994E312273C7A14B176B7 /* SkipHistoryIntegrityAnalyzer.swift in Sources */,
 				7CAD3414025132735CE42232 /* SkipTransactionManager.swift in Sources */,
 				C1A251ED793159BF0B26DBD9 /* SkipTransactionRepository.swift in Sources */,
+				880EDDC430E9236200043839 /* HomeTaskContentView.swift in Sources */,
 				A13717E8F3F42DF8615BF890 /* SkippedTask+Mock.swift in Sources */,
 				EF77B6D3CD4F5C3EE96F2112 /* SkippedTask.swift in Sources */,
 				382A635835A8925DF2738026 /* SkippedTaskEntity+Mock.swift in Sources */,

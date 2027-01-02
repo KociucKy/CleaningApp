@@ -33,37 +33,8 @@ struct HomeView: View {
 			if presenter.scheduleLoadError == nil, presenter.todayScheduledTaskRows.isNotEmpty {
 				progressSummarySection
 			}
+			nextTaskSection
 
-			Section {
-				if let message = presenter.scheduleLoadError {
-					scheduleErrorView(message: message)
-				} else {
-					taskContent
-					if presenter.todayScheduledTaskRows.isNotEmpty {
-						Button {
-							presenter.onViewScheduleTapped()
-						} label: {
-							HStack {
-								Label("home.next_task.view_schedule", systemImage: "calendar")
-								Spacer()
-								if presenter.otherRemainingTaskCount > 0 {
-									Text(String.localizedStringWithFormat(
-										String(localized: "home.next_task.more_count"),
-										Int64(presenter.otherRemainingTaskCount)
-									))
-									.font(.subheadline)
-									.foregroundStyle(.secondary)
-								}
-							}
-						}
-					}
-				}
-			} header: {
-				if presenter.scheduleLoadError == nil, presenter.nextTask != nil {
-					Text("home.next_task.title")
-				}
-			}
-			
 			if presenter.scheduleLoadError == nil {
 				Section("home.activity.title") {
 					if let stats = presenter.gamificationStats {
@@ -183,6 +154,40 @@ struct HomeView: View {
 		}
 	}
 
+	private var nextTaskSection: some View {
+		Section {
+			if let message = presenter.scheduleLoadError {
+				scheduleErrorView(message: message)
+			} else {
+				HomeTaskContentView(
+					task: presenter.nextTask,
+					emptyState: presenter.emptyState,
+					todayScheduledTaskRowsAreNotEmpty: presenter.todayScheduledTaskRows.isNotEmpty,
+					firstSectionEntranceIndex: EntranceIndex.firstSection.rawValue,
+					nextTasksEntranceIndex: EntranceIndex.nextTask.rawValue,
+					entranceStartedAt: entranceStartedAt,
+					areTaskActionsEnabled: presenter.areTaskActionsEnabled,
+					otherRemainingTaskCount: presenter.otherRemainingTaskCount,
+					onOpenRoomsTapped: presenter.onOpenRoomsTapped,
+					onViewScheduleTapped: presenter.onViewScheduleTapped,
+					onCompletionToggled: { task in
+						presenter.onCompletionToggled(task)
+					},
+					onMoveToTomorrowTapped: { task in
+						presenter.onMoveToTomorrowTapped(task)
+					},
+					onSkipTaskTapped: { task in
+						presenter.onSkipTaskTapped(task)
+					}
+				)
+			}
+		} header: {
+			if presenter.scheduleLoadError == nil, presenter.nextTask != nil {
+				Text("home.next_task.title")
+			}
+		}
+	}
+
 	@ViewBuilder
 	private func scheduleErrorView(message: String) -> some View {
 		ContentUnavailableView {
@@ -196,38 +201,6 @@ struct HomeView: View {
 			.buttonStyle(.borderedProminent)
 		}
 
-	}
-	
-	@ViewBuilder
-	private var taskContent: some View {
-		if let task = presenter.nextTask {
-			HomeNextTaskView(
-				task: task,
-				onComplete: { presenter.onCompletionToggled(task) },
-				onMoveToTomorrow: { presenter.onMoveToTomorrowTapped(task) },
-				onSkip: { presenter.onSkipTaskTapped(task) }
-			)
-			.disabled(!presenter.areTaskActionsEnabled)
-			.modifier(HomeListEntranceModifier(index: EntranceIndex.nextTask.rawValue, startedAt: entranceStartedAt))
-		} else if let emptyState = presenter.emptyState {
-			HomeEmptyStateView(state: emptyState, onOpenRoomsTapped: presenter.onOpenRoomsTapped)
-				.modifier(HomeListEntranceModifier(
-					index: EntranceIndex.firstSection.rawValue,
-					startedAt: entranceStartedAt
-				))
-		} else if presenter.todayScheduledTaskRows.isNotEmpty {
-			VStack(alignment: .leading, spacing: FKSpacing.default) {
-				Label("home.completed.title", systemImage: "checkmark.seal.fill")
-					.font(.title2.weight(.semibold))
-					.foregroundStyle(.green)
-				Text("home.completed.subtitle")
-					.font(.subheadline)
-					.foregroundStyle(.secondary)
-			}
-			.padding(.vertical, FKSpacing.default)
-			.accessibilityElement(children: .combine)
-			.modifier(HomeListEntranceModifier(index: EntranceIndex.nextTask.rawValue, startedAt: entranceStartedAt))
-		}
 	}
 }
 
