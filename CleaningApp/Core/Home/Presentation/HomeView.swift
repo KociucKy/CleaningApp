@@ -36,38 +36,10 @@ struct HomeView: View {
 			nextTaskSection
 
 			if presenter.scheduleLoadError == nil {
-				Section("home.activity.title") {
-					if let stats = presenter.gamificationStats {
-						HomeActivityHeatmapView(activityData: stats.activityData)
-							.padding(.vertical, FKSpacing.small)
-							.modifier(HomeListEntranceModifier(
-								index: EntranceIndex.activity.rawValue,
-								startedAt: entranceStartedAt,
-								scrollViewport: scrollViewport
-							))
-					} else if presenter.isActivityUnavailable {
-						Text("home.activity.unavailable")
-							.foregroundStyle(.secondary)
-						Button("schedule.action.try_again", systemImage: "arrow.clockwise") {
-							presenter.refreshToday()
-						}
-					} else {
-						ProgressView()
-					}
-				}
-				
+				activitySection
+
 				if let stats = presenter.gamificationStats {
-					Section("home.activity.summary_title") {
-						HomeActivityView(stats: stats)
-							.modifier(HomeListEntranceModifier(
-								index: EntranceIndex.activitySummary.rawValue,
-								startedAt: entranceStartedAt,
-								scrollViewport: scrollViewport
-							))
-							.padding(Layout.activitySummaryInset)
-							.removeListRowFormatting()
-					}
-					
+					gamificationStatsSection(stats: stats)
 					HomeActivityChartsView(
 						thisWeek: stats.thisWeekCompletions,
 						lastWeek: stats.lastWeekCompletions,
@@ -185,6 +157,41 @@ struct HomeView: View {
 			if presenter.scheduleLoadError == nil, presenter.nextTask != nil {
 				Text("home.next_task.title")
 			}
+		}
+	}
+
+	private var activitySection: some View {
+		Section("home.activity.title") {
+			if let stats = presenter.gamificationStats {
+				HomeActivityHeatmapView(activityData: stats.activityData)
+					.padding(.vertical, FKSpacing.small)
+					.modifier(HomeListEntranceModifier(
+						index: EntranceIndex.activity.rawValue,
+						startedAt: entranceStartedAt,
+						scrollViewport: scrollViewport
+					))
+			} else if presenter.isActivityUnavailable {
+				Text("home.activity.unavailable")
+					.foregroundStyle(.secondary)
+				Button("schedule.action.try_again", systemImage: "arrow.clockwise") {
+					presenter.refreshToday()
+				}
+			} else {
+				ProgressView()
+			}
+		}
+	}
+
+	private func gamificationStatsSection(stats: GamificationStats) -> some View {
+		Section("home.activity.summary_title") {
+			HomeActivityView(stats: stats)
+				.modifier(HomeListEntranceModifier(
+					index: EntranceIndex.activitySummary.rawValue,
+					startedAt: entranceStartedAt,
+					scrollViewport: scrollViewport
+				))
+				.padding(Layout.activitySummaryInset)
+				.removeListRowFormatting()
 		}
 	}
 
